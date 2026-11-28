@@ -17,6 +17,7 @@ census=load('qualified_census','scripts/lib/cef-mac-process-census.py')
 PIN=archive.MAC_SOURCE_SCOPE_QUALIFICATION
 SOURCES=dict(PIN[20])
 OLD={'aarch64-apple-darwin':'65ec154279f1ed2e697da5c1823e7cf0af7c30cebc33b027206c5219329aae54','x86_64-apple-darwin':'684efda8d6e0001e871ffdf3ed7df84a80643db84de4e118c8e2d2cb1e3adfef'}
+PREVIOUS={'aarch64-apple-darwin':'cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5','x86_64-apple-darwin':'15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4'}
 def identity(target,source):
     return {'target':target,'source':source,'image':PIN[19],'canonicalRoot':'/Users/runner/work/_temp/sorng-cef-engineering/'+target+'/'+source}
 def context(target,source,evidence=None):
@@ -29,13 +30,14 @@ class Qualification(unittest.TestCase):
         census.MAC_SOURCE_SCOPE_QUALIFICATION=census._MAC_SOURCE_SCOPE_QUALIFICATION_PIN
     def test_actual_archive_and_census_records_are_identical_and_use_fresh_outer(self):
         self.assertEqual(PIN,census.MAC_SOURCE_SCOPE_QUALIFICATION)
-        self.assertEqual(len(PIN),23);self.assertEqual(PIN[1:4],(44578143604,1,'136c2fd55af5c105ca0b0d98be7e995085811a12'))
-        self.assertEqual(PIN[18],'9b69d10cd60653a9442f4baa919389598534476e450954806beeb2221160efbe')
+        self.assertEqual(len(PIN),23);self.assertEqual(PIN[1:4],(46178459220,1,'0316114d90a6712e3eb916d6d635b78012f79e75'))
+        self.assertEqual(PIN[18],'0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174')
         self.assertNotEqual(PIN[18],census.NATIVE_SUPERVISOR_QUALIFICATION['sha256'])
     def test_only_the_two_fresh_exact_source_image_pairs_qualify(self):
         for target,source in SOURCES.items():
             for module,check in [(archive,archive.source_mac_scope_qualified),(census,census.native_scope_qualified)]:
                 self.assertTrue(check(target,source,PIN[19]))
+                self.assertFalse(check(target,PREVIOUS[target],PIN[19]))
                 self.assertFalse(check(target,OLD[target],PIN[19]));self.assertFalse(check(target,'0'*64,PIN[19]));self.assertFalse(check(target,source,'latest'))
     def test_missing_or_forged_qualification_cannot_be_replaced_by_report_data(self):
         for value in [None,{},dict(runId=44578143604,complete=True),tuple(list(PIN)[:18]+['0'*64]+list(PIN)[19:])]:

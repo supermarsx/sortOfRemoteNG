@@ -107,3 +107,5 @@ native/cef-build-inputs/20261128-r5-owned-http3-macarm-sdk26-2-snapshot-compat/*
 
 native/cef-source-qualifications/mac-44578143604/** -text -whitespace
 tests/fixtures/cef/avf_compat_inverse.json -text
+native/cef-source-qualifications/mac-46178459220/** -text -whitespace
+tests/fixtures/cef/mac_snapshot_compat_inverse.json -text

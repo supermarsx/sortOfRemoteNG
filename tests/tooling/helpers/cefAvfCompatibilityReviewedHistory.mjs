@@ -3,6 +3,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
+import {
+  beforeMacSnapshotFileForHistory,
+  beforeMacSnapshotDataForHistory,
+  beforeMacSnapshotRowsForHistory,
+} from "./cefMacSnapshotReviewedHistory.mjs";
 
 // Closed test DATA only: no source, process, graph, SDK or native authority.
 const RAW = readFileSync(
@@ -42,6 +47,7 @@ export function inverseAvfCompatFile(raw, file) {
   return previous;
 }
 export function beforeAvfCompatFileForHistory(raw, file) {
+  raw = beforeMacSnapshotFileForHistory(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -69,6 +75,7 @@ function rewindRows(rows) {
   return result;
 }
 export function beforeAvfCompatDataForHistory(rows, files) {
+  ({ rows, files } = beforeMacSnapshotDataForHistory(rows, files));
   if (digest(rows) !== CURRENT_AVF_COMPAT_PRODUCER) return { rows, files };
   assert(files instanceof Map && files.size === rows.length);
   for (const row of rows)
@@ -85,6 +92,7 @@ export function beforeAvfCompatDataForHistory(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeAvfCompatRowsForHistory(rows, root) {
+  rows = beforeMacSnapshotRowsForHistory(rows, root);
   if (digest(rows) !== CURRENT_AVF_COMPAT_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,
@@ -101,10 +109,13 @@ export function beforeAvfCompatRowsForHistory(rows, root) {
       raw.subarray(offset, end).toString(),
     );
     assert(matched);
-    assert.equal(matched[1], spec.after.blob);
     const bytes = Number(matched[2]);
     offset = end + 1;
-    inverseAvfCompatFile(raw.subarray(offset, offset + bytes), spec.path);
+    const current = raw.subarray(offset, offset + bytes);
+    assert.equal(blob(current), matched[1]);
+    const previousLayer = beforeMacSnapshotFileForHistory(current, spec.path);
+    assert.equal(blob(previousLayer), spec.after.blob);
+    inverseAvfCompatFile(previousLayer, spec.path);
     offset += bytes;
     assert.equal(raw[offset++], 10);
   }

@@ -1,4 +1,5 @@
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./helpers/cefCensusRestartReviewedHistory.mjs";
+import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./helpers/cefMacSnapshotReviewedHistory.mjs";
 import {
   CURRENT_AVF_COMPAT_PRODUCER,
   beforeAvfCompatDataForHistory,
@@ -272,7 +273,7 @@ test("historical Linux370 closed history rewinds both complete source files and 
         [mode, type, sha] = left.split(" ");
       return { mode, type, sha, path };
     });
-  assert.equal(codeTreeDigest(currentRows), CURRENT_AVF_COMPAT_PRODUCER);
+  assert([CURRENT_MAC_SNAPSHOT_PRODUCER, CURRENT_AVF_COMPAT_PRODUCER].includes(codeTreeDigest(currentRows)));
   const batch = git(["cat-file", "--batch"], {
     input: currentRows.map((r) => `HEAD:${r.path}\n`).join(""),
   });

@@ -287,43 +287,43 @@ export const MAC_CLANG_LITERAL_EVIDENCE = Object.freeze({
 // This record is code-owned. Caller JSON, environment and reports never select it.
 export const MAC_SOURCE_SCOPE_QUALIFICATION = Object.freeze({
   kind: "sorng-native-mac-source-scope-qualification-v1",
-  runId: 44578143604,
+  runId: 46178459220,
   attempt: 1,
-  head: "136c2fd55af5c105ca0b0d98be7e995085811a12",
+  head: "0316114d90a6712e3eb916d6d635b78012f79e75",
   sourceWitnessSha256:
-    "58063893794857dd47a71f26eae88dd0e21991925b8a53482410b58949b951ff",
+    "9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775",
   evidencePath:
-    "native/cef-source-qualifications/mac-44578143604/qualification.json",
+    "native/cef-source-qualifications/mac-46178459220/qualification.json",
   evidenceSha256:
-    "5ceb2ededa48b32d7e6e61969f9345e54f683b3eab2b0d8ff44dcd6360660ab2",
-  metadataArtifactId: 14556978412,
-  metadataZipBytes: 1930,
+    "1f271895a5854cf7ffad2761e20aeffeec50865c3536952a628afef88e109620",
+  metadataArtifactId: 15276672640,
+  metadataZipBytes: 1925,
   metadataZipSha256:
-    "762d29d38a0278bc87cd13e42b165b869c1e6de22501e757460724f7598a06ca",
+    "854a7967cf48bcdbc6470839ef51d374282567766e8de09a6cf11b3c4eed1cb9",
   metadataRawProofBytes: 5137,
   metadataRawProofSha256:
-    "9d69984736514767a75156b1110cb44233669c922871e64c0e3ea432837bf092",
+    "04c5a9f8ae8aeae390bee5eeea5c5ab6c982207e5bd9f90682af4cbc122846c3",
   metadataRawCarrierBytes: 708,
   metadataRawCarrierSha256:
-    "97409909905af7e3b30794e3bd537827007f476f5b4e3cb7061cad8735c05b5e",
-  supervisorArtifactId: 14556074264,
-  supervisorZipBytes: 5953,
+    "bbf34593bf953324e9bbd3dc01d393d030319442d6930b770f629bc748d1e67e",
+  supervisorArtifactId: 15275894189,
+  supervisorZipBytes: 6092,
   supervisorZipSha256:
-    "46dc1f0130a5d2c7dfafd97570b57ad2bcc1664d39ac6ab51091ba8f7afef982",
-  supervisorScopeBytes: 25713,
+    "48648b51fff5760df1b7620f1b83e7c74063e1452e3fc0e129b7d004cab7c334",
+  supervisorScopeBytes: 26260,
   supervisorScopeSha256:
-    "9b69d10cd60653a9442f4baa919389598534476e450954806beeb2221160efbe",
+    "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174",
   image: "20260824.0482.1",
   sources: Object.freeze({
     "aarch64-apple-darwin":
-      "cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5",
+      "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
     "x86_64-apple-darwin":
-      "15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4",
+      "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
   }),
   candidateSourceFreezeSha256:
-    "b6d7f38c6025713b8162657d7417b9ce060ddb88800a09d66ef7294d039d902c",
+    "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0",
   candidateProducerAtProof:
-    "ae70fdfa2b2bb06a631e7f8a55ff91bd5dd5ad919f1e5d543911143cca0b8fa9",
+    "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31",
 });
 export function macSourceScopeQualified(policy) {
   return (
@@ -337,7 +337,7 @@ export function macSourceScopeQualified(policy) {
 
 export const MAC_SOURCE_POLICY = Object.freeze({
   target: "aarch64-apple-darwin",
-  source: "cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5",
+  source: "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
@@ -358,7 +358,7 @@ export const MAC_SOURCE_POLICY = Object.freeze({
 });
 export const MAC_INTEL_SOURCE_POLICY = Object.freeze({
   target: "x86_64-apple-darwin",
-  source: "15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4",
+  source: "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",

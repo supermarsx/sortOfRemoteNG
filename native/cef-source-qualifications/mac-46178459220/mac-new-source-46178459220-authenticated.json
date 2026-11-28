@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "kind": "authenticated-held-mac-snapshot-source-proof",
+  "observedAt": "2026-11-28T19:01:24.073Z",
+  "runId": 46178459220,
+  "head": "0316114d90a6712e3eb916d6d635b78012f79e75",
+  "branch": "codex/mac-snapshot-source-proof-20261128",
+  "status": "completed",
+  "conclusion": "success",
+  "sourceWitnessSha256": "9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775",
+  "candidateProducer": "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31",
+  "candidateFreezeSha256": "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0",
+  "sources": {
+    "x86_64-apple-darwin": "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
+    "aarch64-apple-darwin": "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a"
+  },
+  "reports": {
+    "metadata": {
+      "artifact": {
+        "id": 15276672640,
+        "node_id": "MDg6QXJ0aWZhY3QxNTI3NjY3MjY0MA==",
+        "name": "cef-mac-clang-resource-proof-46178459220-1",
+        "size_in_bytes": 1925,
+        "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/15276672640",
+        "archive_download_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/15276672640/zip",
+        "expired": false,
+        "digest": "sha256:854a7967cf48bcdbc6470839ef51d374282567766e8de09a6cf11b3c4eed1cb9",
+        "created_at": "2026-11-28T18:56:31Z",
+        "updated_at": "2026-11-28T18:56:31Z",
+        "expires_at": "2026-12-12T18:56:29Z",
+        "workflow_run": {
+          "id": 46178459220,
+          "repository_id": 1010282954,
+          "head_repository_id": 1010282954,
+          "head_branch": "codex/mac-snapshot-source-proof-20261128",
+          "head_sha": "0316114d90a6712e3eb916d6d635b78012f79e75"
+        }
+      },
+      "raw": {
+        "proof.json": {
+          "bytes": 5137,
+          "sha256": "04c5a9f8ae8aeae390bee5eeea5c5ab6c982207e5bd9f90682af4cbc122846c3"
+        },
+        "carrier.json": {
+          "bytes": 708,
+          "sha256": "bbf34593bf953324e9bbd3dc01d393d030319442d6930b770f629bc748d1e67e"
+        }
+      },
+      "complete": true,
+      "sources": [
+        {
+          "target": "aarch64-apple-darwin",
+          "source": "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a"
+        },
+        {
+          "target": "x86_64-apple-darwin",
+          "source": "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45"
+        }
+      ]
+    },
+    "supervisor": {
+      "artifact": {
+        "id": 15275894189,
+        "node_id": "MDg6QXJ0aWZhY3QxNTI3NTg5NDE4OQ==",
+        "name": "cef-mac-new-source-supervisor-proof-46178459220-1",
+        "size_in_bytes": 6092,
+        "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/15275894189",
+        "archive_download_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/15275894189/zip",
+        "expired": false,
+        "digest": "sha256:48648b51fff5760df1b7620f1b83e7c74063e1452e3fc0e129b7d004cab7c334",
+        "created_at": "2026-11-28T18:58:34Z",
+        "updated_at": "2026-11-28T18:58:34Z",
+        "expires_at": "2026-12-12T18:58:32Z",
+        "workflow_run": {
+          "id": 46178459220,
+          "repository_id": 1010282954,
+          "head_repository_id": 1010282954,
+          "head_branch": "codex/mac-snapshot-source-proof-20261128",
+          "head_sha": "0316114d90a6712e3eb916d6d635b78012f79e75"
+        }
+      },
+      "raw": {
+        "proof.json": {
+          "bytes": 3156,
+          "sha256": "43bc3e2bb72dce370e8b35f0e3ab0cf4584ab85f4f66c1b5b336e7df7bfefb3c"
+        },
+        "scope-carrier.json": {
+          "bytes": 26260,
+          "sha256": "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174"
+        }
+      },
+      "complete": true,
+      "positiveSupervisorCases": [
+        {
+          "name": "normal",
+          "target": "x86_64-apple-darwin",
+          "complete": true,
+          "expectedDenial": false,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": null,
+          "foreignUntouched": null,
+          "proofMutationDenied": true,
+          "laterSessionJoined": true,
+          "poisonedFactoryRetryDenied": null,
+          "terminalCode": "NONE"
+        },
+        {
+          "name": "slice-stop",
+          "target": "x86_64-apple-darwin",
+          "complete": true,
+          "expectedDenial": false,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": null,
+          "foreignUntouched": null,
+          "proofMutationDenied": true,
+          "laterSessionJoined": null,
+          "poisonedFactoryRetryDenied": null,
+          "terminalCode": "NONE"
+        },
+        {
+          "name": "cancel",
+          "target": "x86_64-apple-darwin",
+          "complete": true,
+          "expectedDenial": true,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": null,
+          "foreignUntouched": null,
+          "proofMutationDenied": true,
+          "laterSessionJoined": null,
+          "poisonedFactoryRetryDenied": null,
+          "terminalCode": "CANCELLED"
+        },
+        {
+          "name": "reparent",
+          "target": "x86_64-apple-darwin",
+          "complete": true,
+          "expectedDenial": false,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": true,
+          "foreignUntouched": null,
+          "proofMutationDenied": true,
+          "laterSessionJoined": null,
+          "poisonedFactoryRetryDenied": null,
+          "terminalCode": "NONE"
+        },
+        {
+          "name": "foreign",
+          "target": "aarch64-apple-darwin",
+          "complete": true,
+          "expectedDenial": false,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": null,
+          "foreignUntouched": true,
+          "proofMutationDenied": true,
+          "laterSessionJoined": null,
+          "poisonedFactoryRetryDenied": null,
+          "terminalCode": "NONE"
+        },
+        {
+          "name": "worker-timeout",
+          "target": "x86_64-apple-darwin",
+          "complete": true,
+          "expectedDenial": true,
+          "helperJoined": true,
+          "rootJoined": true,
+          "uniformMicrosecondIdentity": true,
+          "reparentRetained": null,
+          "foreignUntouched": null,
+          "proofMutationDenied": true,
+          "laterSessionJoined": null,
+          "poisonedFactoryRetryDenied": true,
+          "terminalCode": "CENSUS_DEADLINE"
+        }
+      ]
+    }
+  },
+  "complete": true,
+  "productionPromotionApproved": false,
+  "nativeAcceptance": false,
+  "runtimeReady": false
+}

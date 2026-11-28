@@ -1,0 +1,127 @@
+{
+  "kind": "sorng-mac-source-scope-qualification-evidence",
+  "schemaVersion": 1,
+  "runId": 46178459220,
+  "runAttempt": 1,
+  "proofHead": "0316114d90a6712e3eb916d6d635b78012f79e75",
+  "workflow": ".github/workflows/cef-mac-clang-resource-proof.yml",
+  "branch": "codex/mac-snapshot-source-proof-20261128",
+  "candidateProducerAtProof": "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31",
+  "candidateSourceFreezeSha256": "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0",
+  "sourceWitnessSha256": "9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775",
+  "sources": {
+    "x86_64-apple-darwin": "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
+    "aarch64-apple-darwin": "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a"
+  },
+  "positiveSupervisorCases": {
+    "aarch64-apple-darwin": [
+      "foreign"
+    ],
+    "x86_64-apple-darwin": [
+      "normal",
+      "slice-stop",
+      "cancel",
+      "reparent",
+      "worker-timeout"
+    ]
+  },
+  "innerSupervisorProofIsDeterministicHistoricalBytes": true,
+  "currentSourceSupervisorEvidence": "mac-new-source-46178459220-supervisor-scope-carrier.json",
+  "currentSourceSupervisorSha256": "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174",
+  "bothSourceMetadataRoundtripsAnd52NegativesPassed": true,
+  "productionRefusalsOldNewWrongBeforeAfter": true,
+  "proofExecutionProductionAdmission": false,
+  "nativeARMRuntimeAcceptance": false,
+  "compilerSDKOrRuntimeQualification": false,
+  "limits": [
+    "ARM has one positive foreign-isolation integration case; Intel has five cases. ARM cancellation/timeout variants were not independently repeated.",
+    "Proof uses only creation-owned synthetic scratch inputs, not acquisition or compilation of Chromium/CEF.",
+    "All old/new/wrong production write/census contexts were denied during proof. Static production admission is an explicit source-controlled review decision, never a report-derived token.",
+    "The proof branch integration-only qualification exemptions are excluded from the production integration; production continues to require exact code-owned source qualification.",
+    "The held proof producer includes closed production gates and private integration-only exemptions. It is not the final production producer fingerprint or a source checkpoint migration authority."
+  ],
+  "preservedHistoricalRecords": [
+    "MAC_SOURCE_PROOF",
+    "MAC_INTEL_SOURCE_PROOF",
+    "MAC_NEARBY_LITERAL_PROOF",
+    "MAC_CLANG_LITERAL_PROOF",
+    "NATIVE_EVIDENCE",
+    "NATIVE_SUPERVISOR_QUALIFICATION",
+    "MAC_CENSUS_EVIDENCE",
+    "MAC_CENSUS_SUPERVISOR_QUALIFICATION",
+    "MAC_SOURCE_SCOPE_QUALIFICATION (run 43652853463, superseded for the AVFoundation sources)",
+    "MAC_SOURCE_SCOPE_QUALIFICATION (run 44578143604, superseded for the snapshot compatibility sources)"
+  ],
+  "evidence": [
+    {
+      "path": "mac-new-source-46178459220-metadata-proof.json",
+      "bytes": 5137,
+      "sha256": "04c5a9f8ae8aeae390bee5eeea5c5ab6c982207e5bd9f90682af4cbc122846c3"
+    },
+    {
+      "path": "mac-new-source-46178459220-metadata-carrier.json",
+      "bytes": 708,
+      "sha256": "bbf34593bf953324e9bbd3dc01d393d030319442d6930b770f629bc748d1e67e"
+    },
+    {
+      "path": "mac-new-source-46178459220-supervisor-proof.json",
+      "bytes": 3156,
+      "sha256": "43bc3e2bb72dce370e8b35f0e3ab0cf4584ab85f4f66c1b5b336e7df7bfefb3c"
+    },
+    {
+      "path": "mac-new-source-46178459220-supervisor-scope-carrier.json",
+      "bytes": 26260,
+      "sha256": "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174"
+    },
+    {
+      "path": "mac-new-source-46178459220-authenticated.json",
+      "bytes": 6973,
+      "sha256": "03274a70ab0d0dd77b8d70d0d97e801f464c5eb968ea4301c2ab5f242fcdd810"
+    },
+    {
+      "path": "mac-new-source-46178459220-run-before-auth.json",
+      "bytes": 14182,
+      "sha256": "1b263e02be23eac1f2810740056aa2cacce00b69a7068716476e5d3b9926110c"
+    },
+    {
+      "path": "mac-new-source-46178459220-run-after-auth.json",
+      "bytes": 14182,
+      "sha256": "1b263e02be23eac1f2810740056aa2cacce00b69a7068716476e5d3b9926110c"
+    },
+    {
+      "path": "mac-new-source-46178459220-jobs-before-auth.json",
+      "bytes": 7443,
+      "sha256": "432a719ff56130dfab6ab20a87f14e24e17e897a373e9600e806849561a4ca1c"
+    },
+    {
+      "path": "mac-new-source-46178459220-jobs-after-auth.json",
+      "bytes": 7443,
+      "sha256": "432a719ff56130dfab6ab20a87f14e24e17e897a373e9600e806849561a4ca1c"
+    },
+    {
+      "path": "mac-new-source-46178459220-artifacts-before-auth.json",
+      "bytes": 1887,
+      "sha256": "0541a4f4b8ac0915147075d16b3be128538021e5a3fb0979c69fc13daf443342"
+    },
+    {
+      "path": "mac-new-source-46178459220-artifacts-after-auth.json",
+      "bytes": 1887,
+      "sha256": "0541a4f4b8ac0915147075d16b3be128538021e5a3fb0979c69fc13daf443342"
+    },
+    {
+      "path": "mac-source-scope-proof-freeze.json",
+      "bytes": 46688,
+      "sha256": "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0"
+    },
+    {
+      "path": "proof-only-review-boundary.json",
+      "bytes": 1959,
+      "sha256": "ea0575c06ae55dc9a100c15a4363d687855e6fd533558a82aef9bd0b582de2ff"
+    },
+    {
+      "path": "authenticate-mac-new-source-46178459220.mjs",
+      "bytes": 7511,
+      "sha256": "e8afe2322bbc3d3fba468b3d8439494924fa819b1684c0cb04e520a8c92a693f"
+    }
+  ]
+}

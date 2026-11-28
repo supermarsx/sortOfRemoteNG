@@ -4976,7 +4976,7 @@ test("closed Unix profiles bind ARM outputs to reviewed x64 builders and distinc
   assert.equal(checkpointProfile().source, SOURCE_ID);
   assert.equal(
     checkpointProfile().inputs,
-    "native/cef-build-inputs/20261119-r5-owned-http3-macintel-sdk26-2-avfoundation-compat",
+    "native/cef-build-inputs/20261128-r5-owned-http3-macintel-sdk26-2-snapshot-compat",
   );
   for (const target of ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu"]) {
     const p = checkpointProfile(target);
@@ -5191,7 +5191,7 @@ test("historical Linux ARM image namespace retains fifteen raw payloads and four
   assert.equal(checkpointProfile().source, SOURCE_ID);
   assert.equal(
     checkpointProfile("aarch64-apple-darwin").source,
-    "cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5",
+    "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
   );
 });
 
@@ -14395,7 +14395,7 @@ test("Intel metadata exact current source policy accepts its freshly qualified n
   assert.match(policy.name, /v3-nearby-clang-literals$/);
   assert.equal(
     policy.source,
-    "15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4",
+    "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
   );
   assert.equal(policy.darwinWriteAdmitted, true);
   assert.notEqual(policy.kind, mac.MAC_SOURCE_POLICY.kind);

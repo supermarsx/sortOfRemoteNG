@@ -85,7 +85,7 @@ test("current-source qualification binds raw native artifacts and explicit limit
   );
   assert.equal(
     q.supervisorScopeSha256,
-    "9b69d10cd60653a9442f4baa919389598534476e450954806beeb2221160efbe",
+    "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174",
   );
 });
 test("current-source qualification refuses data clones missing proof and scope literal drift", () => {
