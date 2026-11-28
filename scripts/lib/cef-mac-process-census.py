@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-PRODUCTION_CENSUS_ADMITTED = True
+PRODUCTION_CENSUS_ADMITTED = False
 ACTIVE_NATIVE_MODE = None
 IMAGE = '20260824.0482.1'
 PYTHON = '/usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/bin/python3.14'
@@ -37,8 +37,8 @@ NATIVE_EVIDENCE = 'ec38df12b8469456d353614e2cb54e486ecc163b5ab15ddcb908b296d6fc1
 NATIVE_SUPERVISOR_QUALIFICATION = {'runId':41342489672,'artifactId':13097527087,
     'source':'ce297732e385466d4d8fe731e30441408fec6d30',
     'sha256':'43bc3e2bb72dce370e8b35f0e3ab0cf4584ab85f4f66c1b5b336e7df7bfefb3c'}
-NATIVE_SOURCES = {'x86_64-apple-darwin':'15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4',
-                  'aarch64-apple-darwin':'cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5'}
+NATIVE_SOURCES = {'x86_64-apple-darwin':'1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45',
+                  'aarch64-apple-darwin':'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'}
 # BEGIN CURRENT MAC SOURCE SCOPE QUALIFICATION
 # Fresh exact-source scratch scope only. Historical IO/ABI receipts are unchanged.
 # Tuple identity is code-owned; no JSON, environment or caller flag may replace it.
@@ -346,7 +346,7 @@ def native_context(root,raw):
     need(type(value)is dict and set(value)==fields and value['kind']=='mac-census-session' and
          value['mode'] in ('integration-proof','production') and value['target'] in NATIVE_SOURCES and
          value['source']==NATIVE_SOURCES[value['target']] and value['image']==IMAGE and
-         native_scope_qualified(value['target'],value['source'],value['image']) and
+         (value['mode']=='integration-proof' or native_scope_qualified(value['target'],value['source'],value['image'])) and
          value['evidence']==NATIVE_EVIDENCE and value['supervisorEvidence']==MAC_SOURCE_SCOPE_QUALIFICATION[18],'CENSUS_ROOT')
     expected='/Users/runner/work/_temp/sorng-cef-engineering/'+value['target']+'/'+value['source']
     need(value['canonicalRoot']==expected,'CENSUS_ROOT')

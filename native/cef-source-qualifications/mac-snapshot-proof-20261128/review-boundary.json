@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "kind": "held-mac-snapshot-native-proof-review-boundary",
+  "branch": "codex/mac-snapshot-source-proof-20261128",
+  "productionAdmitted": false,
+  "sourceMetadataWrites": false,
+  "sourceAcquisition": false,
+  "GNExecuted": false,
+  "sdkBuilt": false,
+  "nativeAcceptance": false,
+  "runtimeReady": false,
+  "historicalQualificationPreserved": true,
+  "privateIntegrationOnlyExemptions": [
+    {
+      "path": "scripts/lib/cef-engineering-checkpoint.mjs",
+      "predicate": "proofOnly || macSourceScopeQualified",
+      "reason": "Fixed new candidate source IDs are unqualified for production; this branch exercises the native scratch supervisor only."
+    },
+    {
+      "path": "scripts/lib/cef-mac-process-census.py",
+      "predicate": "value['mode']=='integration-proof' or native_scope_qualified",
+      "reason": "Fixed candidate IDs may exercise owned integration scratch while production requires the unchanged historical qualification and remains disabled."
+    }
+  ],
+  "promotionRequirements": [
+    "Do not cherry-pick this proof branch into main.",
+    "Never promote either private integration-only exemption into the production helper.",
+    "Authenticate successful exact-head native metadata and supervisor artifacts, sources, immutable candidate freeze, actual image and worker/tool pins.",
+    "Preserve historical receipts as historical evidence; create new qualification records from actual successful reports.",
+    "Bind production source IDs and all helper predicates to the new actual qualification; keep production scope fail closed.",
+    "Recompute and independently review final producer/source fingerprints and historical comparison fixtures.",
+    "Existing Mac source checkpoints cannot resume across the new source identity without a separately reviewed migration.",
+    "A native metadata/census proof is not a completed SDK, runtime package, publication or real native runtime acceptance."
+  ]
+}

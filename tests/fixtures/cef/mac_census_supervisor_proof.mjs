@@ -25,10 +25,10 @@ const HELPER = fileURLToPath(
 );
 const TARGET = "x86_64-apple-darwin";
 const SOURCE =
-  "684efda8d6e0001e871ffdf3ed7df84a80643db84de4e118c8e2d2cb1e3adfef";
+  "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45";
 const ARM_TARGET = "aarch64-apple-darwin";
 const ARM_SOURCE =
-  "65ec154279f1ed2e697da5c1823e7cf0af7c30cebc33b027206c5219329aae54";
+  "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a";
 const CASES = Object.freeze([
   "normal",
   "slice-stop",

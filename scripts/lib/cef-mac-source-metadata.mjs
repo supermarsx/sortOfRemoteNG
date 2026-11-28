@@ -337,7 +337,7 @@ export function macSourceScopeQualified(policy) {
 
 export const MAC_SOURCE_POLICY = Object.freeze({
   target: "aarch64-apple-darwin",
-  source: "cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5",
+  source: "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
@@ -348,7 +348,7 @@ export const MAC_SOURCE_POLICY = Object.freeze({
   legacyPrivatePolicy: "sorng-macarm-owned-source-metadata-intel-20260824-v1",
   nearbyEvidence: MAC_NEARBY_LITERAL_EVIDENCE,
   compilerEvidence: MAC_CLANG_LITERAL_EVIDENCE,
-  darwinWriteAdmitted: true,
+  darwinWriteAdmitted: false,
   sourceScopeQualification: MAC_SOURCE_SCOPE_QUALIFICATION,
   evidence: Object.freeze({
     runId: 41328841230,
@@ -358,7 +358,7 @@ export const MAC_SOURCE_POLICY = Object.freeze({
 });
 export const MAC_INTEL_SOURCE_POLICY = Object.freeze({
   target: "x86_64-apple-darwin",
-  source: "15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4",
+  source: "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
@@ -369,7 +369,7 @@ export const MAC_INTEL_SOURCE_POLICY = Object.freeze({
   legacyPrivatePolicy: "sorng-macintel-owned-source-metadata-intel-20260824-v1",
   nearbyEvidence: MAC_NEARBY_LITERAL_EVIDENCE,
   compilerEvidence: MAC_CLANG_LITERAL_EVIDENCE,
-  darwinWriteAdmitted: true,
+  darwinWriteAdmitted: false,
   sourceScopeQualification: MAC_SOURCE_SCOPE_QUALIFICATION,
   evidence: Object.freeze({
     runId: 41348226366,
