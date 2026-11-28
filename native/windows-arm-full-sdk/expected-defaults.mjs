@@ -22,7 +22,7 @@ export const ARM64_EXPECTED_DEFAULTS_POLICY = freezePolicy({
   cef: "682c378d70d5780061e96644dca16ddd8fd157a9",
   target: "aarch64-pc-windows-msvc",
   reviewedSources: {
-    "20261116.315.1":
+    "20261123.321.1":
       "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
     "20261021.278.1":
       "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",

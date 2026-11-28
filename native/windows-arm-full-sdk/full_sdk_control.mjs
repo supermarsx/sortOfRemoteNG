@@ -31,9 +31,9 @@ const sourceSessions = new WeakMap(); // Sole writer: actual runSourcePhase crea
 const leases = new WeakMap();
 const controls = new WeakMap();
 const sources = Object.freeze({
-  "20261116.315.1": Object.freeze({
+  "20261123.321.1": Object.freeze({
     id: "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    profile: "218e300d66ff17e08a894547fb9cdb0c9ab4c751aabef6687c93ff37fbb67b1c",
+    profile: "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
   }),
   "20261021.278.1": Object.freeze({
     id: "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
@@ -673,7 +673,7 @@ async function retireControl(token) {
 const CONTROLLER_ADMITTED = false; // Native acceptance is established by later actual evidence.
 const SOURCE_QUALIFICATION_ALLOWED = true;
 const FULL_SOURCE_PROFILE_SHA256 =
-  "ffc8728fa043b6c22964a92ec26a251be6d5d1edbd0d93d7d5c13b6aba57f139";
+  "2a2d9c9dc1fb25528148d254dfc36f86c1b91593c5084168a1538b87c1f0f929";
 const MODULE_URL = import.meta.url;
 const CONTROLLER_HERE = path.dirname(fileURLToPath(MODULE_URL));
 const CONTROLLER_REPO = path.resolve(CONTROLLER_HERE, "../..");
@@ -1080,10 +1080,10 @@ const EXPECTED_DEFAULTS_PATH =
   "native/windows-arm-full-sdk/expected-defaults.mjs";
 const EXPECTED_DEFAULTS_PIN = Object.freeze({
   bytes: 36630,
-  sha256: "d135c839d1496eb32dfb21c138d027065cc5166035f42fbb101cc4c16ee22e7a",
+  sha256: "3748cdb9191e26dda2efd596d9fc4752362fd7bf37ede7a562f695406d77ad56",
 });
 const EXPECTED_DEFAULTS_POLICY_SHA256 =
-  "9c5f92a7d7bab0ea623fe2530167c582264e52e8d681c083c4abf3d1a58f3d58";
+  "42210d8bb9d0614124b326366d9efcf130ad1e64ea293fafb1e7a83b8463f156";
 async function heldExpectedDefaultsLive(token, joinedAllowed = false) {
   const relative = EXPECTED_DEFAULTS_PATH,
     maximum = 65536,
@@ -1320,7 +1320,7 @@ function expectedDefaultsFact(state, projected, binding) {
 
 // Strict DATA readers only. These cannot register a source, create a child or open admission.
 const parentMetadata_PRIVATE_PROFILE_SHA256 =
-  "d31971146190df9f0311172cc37a0a3961546829066d3ae310ed2950e3f9283b";
+  "fc72b7d7614cd3bcfdfef2a31c617cc2ae71e567afb9634e134ebf668d74d437";
 
 const parentMetadata_PRIVATE_MODE = "private-compiler-input-qualification";
 
@@ -4672,7 +4672,7 @@ async function createSourceOperation(bootstrap) {
       {
         bytes: 1895,
         sha256:
-          "06a162fa95f77369697f54f8a54194c36df52cd411bdc647c8d316cd96827da7",
+          "988f442a54e569aa3a4b9d935263898ea92a5b68f2698a71db197c72d5b2166a",
       },
     )
   ).raw;
@@ -4680,7 +4680,7 @@ async function createSourceOperation(bootstrap) {
   need(
     rootCode.length === 1895 &&
       hashBytes(rootCode) ===
-        "06a162fa95f77369697f54f8a54194c36df52cd411bdc647c8d316cd96827da7",
+        "988f442a54e569aa3a4b9d935263898ea92a5b68f2698a71db197c72d5b2166a",
     "SOURCE_ROOT_MODULE_PIN",
   );
   need(

@@ -614,7 +614,7 @@ def context():
  if P['fullContext'] is not None:
   data.need(P['enabled'] is True and value==P['fullContext'],'FULL_BOOTSTRAP_AUTHORITY')
  else:
-  data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261116.315.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')
+  data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261123.321.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')
  clock=data.Clock(value['wallWorkEnd'],value['monotonicWorkEnd'])
  for key,relative in (('CIPD_CACHE_DIR','cipd'),('VPYTHON_VIRTUALENV_ROOT','vpython'),('LOCALAPPDATA','local'),('APPDATA','roaming'),('XDG_CACHE_HOME','xdg')):
   data.need(Path(os.environ.get(key,''))==ROOT/'source-caches'/relative,'FULL_BOOTSTRAP_ENV');data.plain(ROOT/'source-caches'/relative)
@@ -3109,7 +3109,7 @@ async function privateSourceBody(argv) {
 function privateImage(p) {
   const value = p.privatePolicy?.images?.[p.image];
   need(
-    value && ["20261116.315.1", "20261021.278.1"].includes(p.image),
+    value && ["20261123.321.1", "20261021.278.1"].includes(p.image),
     "PRIVATE_IMAGE",
   );
   return value;
@@ -3260,7 +3260,7 @@ async function privateQualificationHandoff({
 
 export const PRIVATE_DRIVER_ADMITTED = false;
 const PRIVATE_PROFILE_SHA256 =
-  "d31971146190df9f0311172cc37a0a3961546829066d3ae310ed2950e3f9283b";
+  "fc72b7d7614cd3bcfdfef2a31c617cc2ae71e567afb9634e134ebf668d74d437";
 const PRIVATE_MODE = "private-compiler-input-qualification";
 const PRIVATE_REF =
   "refs/heads/codex/windows-arm-engine-qualification-20261101";
@@ -6637,7 +6637,7 @@ async function fullSourceStage(root, budget, stage, maximumSeconds, action) {
 
 const FULL_SOURCE_BODY_ADMITTED = true; // Reviewed source qualification attempt; no engine grant.
 const FULL_SOURCE_PROFILE_SHA256 =
-  "ffc8728fa043b6c22964a92ec26a251be6d5d1edbd0d93d7d5c13b6aba57f139";
+  "2a2d9c9dc1fb25528148d254dfc36f86c1b91593c5084168a1538b87c1f0f929";
 const fullSourceProfiles = new WeakMap();
 // The reviewed generated setup is bootstrap cache, covered by c101 .cipd_client*.
 // No ignore file or clean-check exception is created or changed.

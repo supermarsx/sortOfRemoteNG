@@ -13,9 +13,9 @@ import {
 const prefix = new URL("../../native/windows-arm-full-sdk/", import.meta.url);
 const vectors = [
   [
-    "20261116.315.1",
+    "20261123.321.1",
     "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    "windows-arm-full-sdk-021bb5b2-3b38-41c6-86af-4af171e0edfd",
+    "windows-arm-full-sdk-123389ce-2add-4467-aee5-9ad5a734e589",
     "image-qualified-current-profile.json",
   ],
   [

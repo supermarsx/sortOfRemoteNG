@@ -126,7 +126,7 @@ class CodecTests(unittest.TestCase):
         self.repo = Path(self.temp.name).resolve() / 'checkout' / 'checkout'
         self.repo.mkdir(parents=True)
         self.original_repo = subject.REPO
-        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261116.315.1', subject.inputs.SOURCES['20261116.315.1'])
+        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261123.321.1', subject.inputs.SOURCES['20261123.321.1'])
         self.root.mkdir(parents=True)
         self.patches = [patch.object(subject, 'REPO', self.repo), patch.object(subject.inputs, 'REPO', self.repo)]
         for p in self.patches: p.start()
@@ -165,8 +165,8 @@ class CodecTests(unittest.TestCase):
         path.write_bytes(policy_raw)
         self.source = dict(kind='windows-arm-full-sdk-context', mode='full-sdk-source-gn', repository=subject.REPOSITORY,
                            repositoryId=str(subject.REPOSITORY_ID), workflow=subject.WORKFLOW, ref='refs/heads/main',
-                           event='workflow_dispatch', visibility='public', image='20261116.315.1', target='aarch64-pc-windows-msvc',
-                           sourceId=subject.inputs.SOURCES['20261116.315.1'], head='a' * 40, workflowSha='a' * 40,
+                           event='workflow_dispatch', visibility='public', image='20261123.321.1', target='aarch64-pc-windows-msvc',
+                           sourceId=subject.inputs.SOURCES['20261123.321.1'], head='a' * 40, workflowSha='a' * 40,
                            runId='1234', attempt='1', sources=self.rows, originPolicySha256=subject.sha(policy_raw),
                            wallWholeEnd=subject.time.time() + 5000, monotonicWholeEnd=subject.time.monotonic() + 5000)
         self.source_pin = self.put('context.json', self.source)

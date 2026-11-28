@@ -15,11 +15,11 @@
   "sdkAllowed": false,
   "nativeAcceptance": false,
   "runtimeReady": false,
-  "baseCandidatePolicySha256": "c48d049847cfd9a977e85320d2f77ed0a46d7792b8a7994939ce870016bf25ae",
+  "baseCandidatePolicySha256": "ded5d87bf518851e76621313ce558a9f3eacd8768d6eb8c0e00faffb4467d9cb",
   "images": {
-    "20261116.315.1": {
+    "20261123.321.1": {
       "profile": "image-qualified-current-profile.json",
-      "profileSha256": "218e300d66ff17e08a894547fb9cdb0c9ab4c751aabef6687c93ff37fbb67b1c",
+      "profileSha256": "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
       "sourceId": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
       "namespace": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/"
     },
@@ -255,7 +255,7 @@
     "platform": "win32",
     "architecture": "x64",
     "runner": "windows-2025-vs2026",
-    "images": ["20261116.315.1", "20261021.278.1"],
+    "images": ["20261123.321.1", "20261021.278.1"],
     "reusedSourceToolRoles": ["python", "gn", "siso", "node", "git"],
     "sourceToolContract": "exact-selected-source-gn-profile-and-host-closure",
     "llvmArchive": {

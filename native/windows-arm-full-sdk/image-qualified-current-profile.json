@@ -4,7 +4,7 @@
   "mode": "image-qualified-source-gn",
   "ref": "refs/heads/codex/windows-arm-image-qualified-source-gn-20261101",
   "workflow": ".github/workflows/windows-arm-source-preflight.yml",
-  "image": "20261116.315.1",
+  "image": "20261123.321.1",
   "baseProfileSha256": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
   "helperSourceCommit": "0fd6ebc70f110ff80909fe996fb4abf5499c9468",
   "helperMirror": "native/windows-arm-full-sdk/current-source-helpers/",
@@ -381,7 +381,7 @@
       "source-caches/vpython"
     ],
     "hostClosure": {
-      "image": "20261116.315.1",
+      "image": "20261123.321.1",
       "rows": [
         {
           "path": "C:/hostedtoolcache/windows/node/24.19.0/x64/node.exe",
@@ -645,23 +645,33 @@
   },
   "imageRefreshEvidence": {
     "kind": "reviewed-declared-host-pin-image-refresh",
-    "fromImage": "20261103.298.1",
-    "image": "20261116.315.1",
+    "fromImage": "20261116.315.1",
+    "image": "20261123.321.1",
+    "historicalProfile": {
+      "path": "native/windows-arm-full-sdk/historical-image-profiles/20261116.315.1.json",
+      "bytes": 35700,
+      "sha256": "218e300d66ff17e08a894547fb9cdb0c9ab4c751aabef6687c93ff37fbb67b1c"
+    },
     "probe": {
-      "runId": 44782098630,
+      "runId": 46178897080,
       "attempt": 1,
-      "head": "c985b971f23b4d6aa71e964ad1701177d260900f",
-      "artifactId": 14650878238,
-      "artifactBytes": 883524,
-      "artifactSha256": "77e7c705cca78d1e48090b9b48eb40442fef8c23aa418fc7459ef1ace4ac61a0",
-      "reportBytes": 3869442,
-      "reportSha256": "600b22270ab79703381d7589fae03dbb4ffff02165e9003295da62dc8e4d19e0",
+      "head": "133a8bce5846331bc9873a4ff2ee8c98e2172e4c",
+      "artifactId": 15276539330,
+      "artifactBytes": 976319,
+      "artifactSha256": "cce43c8ce0f8489361420ea0fee9982c8d694ec4f69a6bf3fff27f40a0784756",
+      "reportBytes": 4288603,
+      "reportSha256": "76a38e910d5d3393ad4bf7cd6569a9fdfdfe0c85d150aa65c8f64d15d915fc2a",
       "admits": false,
       "executed": false
     },
-    "declaredHostedFilePinsEqual": 30,
-    "hostClosureRowsEqual": 15,
-    "installedMsvcPinsEqual": 0,
+    "hostClosureRowsEqual": 18,
+    "hostClosureEdgesEqual": 242,
+    "installedMsvcPinsEqual": 14,
+    "runtimeSourcePinsEqual": 17,
+    "pythonPinEqual": true,
+    "systemCommandPinsEqual": true,
+    "sourceLockUnchanged": true,
+    "sourceLockIdentity": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
     "unlistedHistoricalTreeEqualityProven": false,
     "historicalNativeEvidenceRetained": true,
     "sdkBuilt": false,

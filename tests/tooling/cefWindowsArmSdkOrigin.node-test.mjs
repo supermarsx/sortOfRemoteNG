@@ -2368,18 +2368,32 @@ test("reviewed current image refresh preserves whole historical inputs and admit
   ).replaceAll("\r\n", "\n");
   const current = JSON.parse(text),
     previous = JSON.parse(withoutReviewedWindowsImage(text, file));
-  assert.equal(current.image, "20261116.315.1");
+  assert.equal(current.image, "20261123.321.1");
   assert.equal(current.sourceGn.hostClosure.image, current.image);
-  // 20261116.315.1 requalification: three Git files and the whole MSVC 14.52.37025 toolset changed.
+  // The 321 host retained the exact declared 315 tool and runtime source pins.
   const evidence = current.imageRefreshEvidence;
-  assert.equal(evidence.fromImage, "20261103.298.1");
+  assert.equal(evidence.fromImage, "20261116.315.1");
   assert.equal(evidence.probe.admits, false);
   assert.equal(evidence.probe.executed, false);
-  assert.equal(evidence.declaredHostedFilePinsEqual, 30);
-  assert.equal(evidence.hostClosureRowsEqual, 15);
-  assert.equal(evidence.installedMsvcPinsEqual, 0);
+  assert.equal(evidence.hostClosureRowsEqual, 18);
+  assert.equal(evidence.hostClosureEdgesEqual, 242);
+  assert.equal(evidence.installedMsvcPinsEqual, 14);
+  assert.equal(evidence.runtimeSourcePinsEqual, 17);
   assert.equal(evidence.unlistedHistoricalTreeEqualityProven, false);
   assert.equal(evidence.runtimeReady, false);
+  const historicalRaw = await fs.readFile(
+    new URL("../../" + evidence.historicalProfile.path, import.meta.url),
+  );
+  assert.equal(historicalRaw.length, evidence.historicalProfile.bytes);
+  assert.equal(digest(historicalRaw), evidence.historicalProfile.sha256);
+  const historical = JSON.parse(historicalRaw);
+  assert.equal(historical.image, "20261116.315.1");
+  const unchanged = structuredClone(current);
+  unchanged.image = historical.image;
+  unchanged.sourceGn.hostClosure.image = historical.sourceGn.hostClosure.image;
+  delete unchanged.imageRefreshEvidence;
+  delete historical.imageRefreshEvidence;
+  assert.deepEqual(unchanged, historical);
   // The previous (20261103.298.1) profile differs from its predecessor only in the image fields and evidence.
   const reviewed = JSON.parse(withoutHooksBudget(text, file));
   assert.equal(reviewed.image, "20261103.298.1");
