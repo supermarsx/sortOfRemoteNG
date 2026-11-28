@@ -12,7 +12,7 @@ import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const build = resolve(root, "native/legacy-tls/build");
 const source = join(build, "openssl-1.0.2u");
 const archive = join(build, "openssl-1.0.2u.tar.gz");
