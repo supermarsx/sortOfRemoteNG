@@ -204,9 +204,13 @@
     "beforeSha256": "98be6c952dd8312e2bea681a8f48083686e720c36b3a2a6bf35f9aedf4922a61"
   },
   "tests/tooling/windowsArmFullSdk.node-test.mjs": {
-    "bytes": 860605,
-    "sha256": "2871fdf978eb61bf2fdeb7b57384f0683f08a1c9eb4213744dd2599c10be7d19",
+    "bytes": 860926,
+    "sha256": "03dc08b58d869196ec8238f6f2549251b4480c4e513d4967764c96af528c47d3",
     "pairs": [
+      {
+        "current": "      )\n      .replace(\n        \"  // END SAFE SOURCE CHILD FAILURE PROJECTION\\n\",\n        \"  // END SAFE SOURCE CHILD FAILURE PROJECTION\\n\" +\n          \"  const sourceMetadata = native ? sourceMetadataFailures.get(error) : undefined;\\n\" +\n          \"  if (sourceMetadata) diagnostic.sourceMetadata = sourceMetadata;\\n\",\n      )\n      .replace(\n        \"const STARTUP_ERROR_CODES = new Set([\",\n        CLOCK_FAILURE_INVERSE.block + \"const STARTUP_ERROR_CODES = new Set([\",\n",
+        "previous": "      )\n      .replace(\n        \"const STARTUP_ERROR_CODES = new Set([\",\n        CLOCK_FAILURE_INVERSE.block + \"const STARTUP_ERROR_CODES = new Set([\",\n"
+      },
       {
         "current": "import {\n  requalForward,\n  sisoMetadataCachePrefix,\n  withoutHooksBudget,\n} from \"./helpers/cefWindowsEngineHostHistory.mjs\";\n",
         "previous": "import {\n  sisoMetadataCachePrefix,\n  withoutHooksBudget,\n} from \"./helpers/cefWindowsEngineHostHistory.mjs\";\n"
@@ -337,8 +341,16 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "57c68ffa225334a1869aa4882e1b6f9457ba72d5a1bd3298e2b10dcf8e189fbd",
+    "sha256": "2d3651a63887dae290ad7928e03fce8ef0f1628288437206c4b604b29ca559ad",
     "pairs": [
+      {
+        "current": "{\"bytes\":860926,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"03dc08b58d869196ec8238f6f2549251b4480c4e513d4967764c96af528c47d3\"}",
+        "previous": "{\"bytes\":860605,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"2871fdf978eb61bf2fdeb7b57384f0683f08a1c9eb4213744dd2599c10be7d19\"}"
+      },
+      {
+        "current": "{\"bytes\":43948,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"8334a4fce8832996320265d9f3c84385d54da4444643d5c0030a173117987a2d\"}",
+        "previous": "{\"bytes\":43459,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"11a56868b1e40646f1f69f4d8803b5114c93b8bc2ba82c7d03bbfbdf83cede88\"}"
+      },
       {
         "current": "{\"bytes\":43459,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"11a56868b1e40646f1f69f4d8803b5114c93b8bc2ba82c7d03bbfbdf83cede88\"}",
         "previous": "{\"bytes\":42509,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"547cc66719fa9d3c446fb338f014d0a061ee984f65b3f584318f8f2d3861b537\"}"
@@ -516,9 +528,29 @@
     "beforeSha256": "3e93e707ad229f5083a8a8a5aa5901c7780d03ae60ce264fa39a3aa08e2ece9c"
   },
   "native/windows-arm-full-sdk/checkpoint_inputs.py": {
-    "bytes": 43459,
-    "sha256": "11a56868b1e40646f1f69f4d8803b5114c93b8bc2ba82c7d03bbfbdf83cede88",
+    "bytes": 43948,
+    "sha256": "8334a4fce8832996320265d9f3c84385d54da4444643d5c0030a173117987a2d",
     "pairs": [
+      {
+        "current": "    return dict(kind='windows-arm-full-sdk-checkpoint-inputs', schemaVersion=1,\n                identity=json.loads(json.dumps(value)), canonicalRoot=name, namespaces=list(NAMESPACES),\n                exclusions=['source-checkout/**/.git', 'source-checkout/src/out', BIDI_BIN, *CIPD_PKGS_ROOTS],\n                bounds=dict(entries=MAX_ENTRIES, fileBytes=MAX_FILE, rawBytes=MAX_RAW, sidecarBytes=MAX_SIDECAR))\n\n",
+        "previous": "    return dict(kind='windows-arm-full-sdk-checkpoint-inputs', schemaVersion=1,\n                identity=json.loads(json.dumps(value)), canonicalRoot=name, namespaces=list(NAMESPACES),\n                exclusions=['source-checkout/**/.git', 'source-checkout/src/out', BIDI_BIN, CIPD_PKGS],\n                bounds=dict(entries=MAX_ENTRIES, fileBytes=MAX_FILE, rawBytes=MAX_RAW, sidecarBytes=MAX_SIDECAR))\n\n"
+      },
+      {
+        "current": "# own self-consistent pkgs directory is left exactly as CIPD wrote it. Never hashed, sealed or restored.\nCIPD_PKGS = 'source-checkout/.cipd/pkgs'\n# The two depot_tools bootstraps maintain independent CIPD bookkeeping too.\n# Run 45429703770 had the same pinned depot_tools instances in different slots\n# under these exact roots, including .cipdpkg/manifest.json. Executable package\n# payloads beside these roots remain normal byte-verified inputs.\nCIPD_PKGS_ROOTS = (CIPD_PKGS,\n                   'source-checkout/depot_tools/.cipd_bin/.cipd/pkgs',\n                   'source-checkout/src/third_party/depot_tools/.cipd_bin/.cipd/pkgs')\nCIPD_PKGS_EDGES = frozenset(CIPD_PKGS_ROOTS)\nCIPD_PKGS_PARTS = tuple(root.split('/') for root in CIPD_PKGS_ROOTS)\n\nAUDIT_CAP = 200\n",
+        "previous": "# own self-consistent pkgs directory is left exactly as CIPD wrote it. Never hashed, sealed or restored.\nCIPD_PKGS = 'source-checkout/.cipd/pkgs'\nCIPD_PKGS_PARENT, CIPD_PKGS_CHILD = CIPD_PKGS.rsplit('/', 1)\nCIPD_PKGS_PARTS = CIPD_PKGS.split('/')\n\nAUDIT_CAP = 200\n"
+      },
+      {
+        "current": "            elif name == 'source-checkout/src' and child == 'out':\n                excluded(path, name, namespace, child, True)\n            elif (name == BIDI_BIN_PARENT and child == BIDI_BIN_CHILD) or name + '/' + child in CIPD_PKGS_EDGES:\n                excluded(path, name, namespace, child, True)\n            else:\n",
+        "previous": "            elif name == 'source-checkout/src' and child == 'out':\n                excluded(path, name, namespace, child, True)\n            elif (name == BIDI_BIN_PARENT and child == BIDI_BIN_CHILD) or (name == CIPD_PKGS_PARENT and child == CIPD_PKGS_CHILD):\n                excluded(path, name, namespace, child, True)\n            else:\n"
+      },
+      {
+        "current": "         not (len(parts) >= 3 and parts[:3] == ['source-checkout', 'src', 'out']) and\n         '/'.join(parts[:len(BIDI_BIN.split('/'))]) != BIDI_BIN and\n         not any(parts[:len(root)] == root for root in CIPD_PKGS_PARTS), 'NAMESPACE')\n    return unicodedata.normalize('NFC', name).casefold()\n\n",
+        "previous": "         not (len(parts) >= 3 and parts[:3] == ['source-checkout', 'src', 'out']) and\n         '/'.join(parts[:len(BIDI_BIN.split('/'))]) != BIDI_BIN and\n         parts[:len(CIPD_PKGS_PARTS)] != CIPD_PKGS_PARTS, 'NAMESPACE')\n    return unicodedata.normalize('NFC', name).casefold()\n\n"
+      },
+      {
+        "current": "                    continue\n                if ((name == 'source-checkout/src' and child == 'out') or (name == BIDI_BIN_PARENT and child == BIDI_BIN_CHILD) or\n                        name + '/' + child in CIPD_PKGS_EDGES):\n                    _directory((path / child).lstat())\n                    continue\n",
+        "previous": "                    continue\n                if ((name == 'source-checkout/src' and child == 'out') or (name == BIDI_BIN_PARENT and child == BIDI_BIN_CHILD) or\n                        (name == CIPD_PKGS_PARENT and child == CIPD_PKGS_CHILD)):\n                    _directory((path / child).lstat())\n                    continue\n"
+      },
       {
         "current": "                identity=json.loads(json.dumps(value)), canonicalRoot=name, namespaces=list(NAMESPACES),\n                exclusions=['source-checkout/**/.git', 'source-checkout/src/out', BIDI_BIN, CIPD_PKGS],\n                bounds=dict(entries=MAX_ENTRIES, fileBytes=MAX_FILE, rawBytes=MAX_RAW, sidecarBytes=MAX_SIDECAR))\n",
         "previous": "                identity=json.loads(json.dumps(value)), canonicalRoot=name, namespaces=list(NAMESPACES),\n                exclusions=['source-checkout/**/.git', 'source-checkout/src/out', BIDI_BIN],\n                bounds=dict(entries=MAX_ENTRIES, fileBytes=MAX_FILE, rawBytes=MAX_RAW, sidecarBytes=MAX_SIDECAR))\n"

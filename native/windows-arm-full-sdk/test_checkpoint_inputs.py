@@ -483,15 +483,57 @@ class CheckpointInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'BYTES'):
             subject._verify(guard, header, pin)
 
-    def cipd_slots(self, layout):
+    def cipd_slots(self, layout, root=subject.CIPD_PKGS):
         # layout: {slot: instance id}; each slot holds its instance directory with an empty .cipdpkg and _current.txt.
-        pkgs = self.root / subject.CIPD_PKGS
+        pkgs = self.root / root
         if pkgs.exists():
             import shutil
             shutil.rmtree(pkgs)
         for slot, instance in layout.items():
             (pkgs / str(slot) / instance / '.cipdpkg').mkdir(parents=True)
+            (pkgs / str(slot) / instance / '.cipdpkg/manifest.json').write_bytes(b'{"instance":"' + instance.encode() + b'"}')
             (pkgs / str(slot) / '_current.txt').write_bytes(instance.encode())
+
+    def test_nested_depot_tools_cipd_slots_restore_without_ignoring_package_payloads(self):
+        roots = subject.CIPD_PKGS_ROOTS[1:]
+        payloads = []
+        for root in roots:
+            self.cipd_slots({4: 'same-instance-a', 5: 'same-instance-b'}, root)
+            payload = self.root / root.rsplit('/.cipd/', 1)[0] / 'tool.exe'
+            payload.write_bytes(b'installed executable payload')
+            os.utime(payload, ns=(self.ns, self.ns))
+            payloads.append(payload)
+        pin = self.record()
+        rows = [json.loads(line) for line in (self.root / subject.SIDECAR).read_bytes().splitlines()]
+        self.assertTrue(set(roots).issubset(rows[0]['exclusions']))
+        self.assertFalse([row for row in rows if any(str(row.get('path', '')).startswith(root + '/') for root in roots)])
+        self.fresh_times()
+        snapshots = {}
+        for root in roots:
+            self.cipd_slots({4: 'same-instance-b', 5: 'same-instance-a', 8: 'extra-instance'}, root)
+            snapshots.update({file: (file.read_bytes(), file.stat().st_mtime_ns)
+                              for file in (self.root / root).rglob('*') if file.is_file()})
+        result = self.apply(pin)
+        self.assertEqual(result['files'], 5)
+        self.assertEqual(snapshots, {file: (file.read_bytes(), file.stat().st_mtime_ns) for file in snapshots})
+        payloads[0].write_bytes(b'changed executable payload')
+        with self.assertRaisesRegex(ValueError, 'BYTES'):
+            self.apply(pin)
+
+    def test_each_exact_cipd_root_is_excluded_but_its_directory_identity_stays_audited(self):
+        import shutil
+        for root in subject.CIPD_PKGS_ROOTS:
+            with self.subTest(root=root):
+                self.cipd_slots({1: 'instance-a'}, root)
+                for suffix in ('', '/1', '/1/instance-a/.cipdpkg/manifest.json'):
+                    with self.assertRaisesRegex(ValueError, 'NAMESPACE'):
+                        subject._name(root + suffix)
+                subject._name(root + '2/1')
+                self.assertEqual(subject.audit_links(self.root)['violationCount'], 0)
+                shutil.rmtree(self.root / root)
+                (self.root / root).write_bytes(b'not a directory')
+                self.assertEqual(subject.audit_links(self.root)['violations'][0]['checks'], ['not-directory'])
+                (self.root / root).unlink()
 
     def test_cipd_pkgs_slot_numbering_swap_between_acquisitions_restores_without_touching_the_fresh_pkgs(self):
         # Runs 45226927056..45253778895: the same pinned CIPD instance ids landed in different .cipd/pkgs/<slot>

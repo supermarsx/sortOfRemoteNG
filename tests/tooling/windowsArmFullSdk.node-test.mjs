@@ -12121,6 +12121,12 @@ test("startup observability has an exact whole-controller inverse and rejects ta
           SOURCE_FAILURE_INVERSE.rows[2].newRaw,
       )
       .replace(
+        "  // END SAFE SOURCE CHILD FAILURE PROJECTION\n",
+        "  // END SAFE SOURCE CHILD FAILURE PROJECTION\n" +
+          "  const sourceMetadata = native ? sourceMetadataFailures.get(error) : undefined;\n" +
+          "  if (sourceMetadata) diagnostic.sourceMetadata = sourceMetadata;\n",
+      )
+      .replace(
         "const STARTUP_ERROR_CODES = new Set([",
         CLOCK_FAILURE_INVERSE.block + "const STARTUP_ERROR_CODES = new Set([",
       )
