@@ -419,8 +419,9 @@ mod tests {
         assert_eq!(engine_error(&[]), TlsFailure::HelperProtocol);
     }
 
-    /// Uses the independently compiled SSL server fixture. Explicitly ignored
-    /// in ordinary unit runs because it needs the pinned native helper build.
+    /// Requires the independently compiled SSL server fixture and the explicit
+    /// external-fixture feature and ignored-test selector.
+    #[cfg(feature = "proxy-external-fixtures")]
     #[tokio::test]
     #[ignore = "build-legacy-tls.mjs --test-fixture; set SORNG_LEGACY_TLS_HELPER and SORNG_LEGACY_TLS_FIXTURE"]
     async fn real_legacy_profiles_obey_route_and_certificate_admission() {

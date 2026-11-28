@@ -1687,11 +1687,15 @@ async fn hot_disk_entries_still_obey_freshness_and_no_cache() {
         .read_hot(&key(Method::GET, "/hot"))
         .is_some());
     clock.advance(11);
-    assert!(matches!(look(&cache, &get("/hot")).await, Kind::Revalidate(..)));
+    assert!(matches!(
+        look(&cache, &get("/hot")).await,
+        Kind::Revalidate(..)
+    ));
     let forced = req(Method::GET, "/hot", &[("cache-control", "no-cache")]);
     assert!(!is_fresh(&cache, &forced).await);
 }
 
+#[cfg(feature = "proxy-benchmarks")]
 #[tokio::test]
 #[ignore = "local cache timing comparison; prints evidence rather than asserting timing"]
 async fn disk_hot_cache_timing() {

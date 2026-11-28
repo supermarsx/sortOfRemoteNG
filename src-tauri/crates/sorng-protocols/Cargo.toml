@@ -9,6 +9,9 @@ description = "VNC, Telnet, Rlogin, Raw Socket, FTP, DB, and HTTP protocols"
 default = []
 # Compatibility alias: HTTPS inspection always parses peer certificates, including lean.
 tls-cert-details = []
+# Explicit local test tools; neither is part of the deterministic native gate.
+proxy-external-fixtures = []
+proxy-benchmarks = []
 
 [dependencies]
 sorng-quickconnect = { path = "../sorng-quickconnect" }
