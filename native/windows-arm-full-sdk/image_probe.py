@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import platform
+import stat
 import subprocess
 import sys
 import time
@@ -297,6 +298,63 @@ def consumed_inputs():
     return out
 
 
+def observe_runtime_source(name):
+    """Bounded held read; report a raced/nonregular source without trusting it."""
+    try:
+        before = os.lstat(name)
+        if not stat.S_ISREG(before.st_mode) or getattr(before, 'st_file_attributes', 0) & 0x400:
+            return {'path': name, 'present': True, 'stableHeldIdentity': False, 'error': 'SourceNotRegular'}
+        with open(name, 'rb') as stream:
+            held = os.fstat(stream.fileno())
+            raw = stream.read(16 * 1024**2 + 1)
+            after_held = os.fstat(stream.fileno())
+        after = os.lstat(name)
+        common = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_nlink')
+        same_interface = common + ('st_ctime_ns', 'st_mode')
+        identity = lambda info, keys: tuple(getattr(info, key) for key in keys)
+        stable = (identity(before, common) == identity(held, common) and
+                  identity(before, same_interface) == identity(after, same_interface) and
+                  identity(held, same_interface) == identity(after_held, same_interface) and
+                  len(raw) == held.st_size and len(raw) <= 16 * 1024**2)
+        result = {'path': name, 'present': True, 'stableHeldIdentity': stable,
+                  'bytes': len(raw), 'sha256': sha(raw), 'nlink': held.st_nlink}
+        if stable:
+            result['raw'] = raw
+        else:
+            result['error'] = 'SourceChangedOrBound'
+        return result
+    except OSError as error:
+        return {'path': name, 'present': False, 'stableHeldIdentity': False, 'error': type(error).__name__}
+
+
+def runtime_sources(profile):
+    """Observe the exact saved runtime sources; facts never admit or execute a DLL."""
+    pins = profile['runtime17']['rows']
+    if len(pins) != 17 or len({pin['source'] for pin in pins}) != 17:
+        raise ValueError('RUNTIME17_PIN_SET')
+    rows = []
+    for pin in pins:
+        observed = observe_runtime_source(pin['source'])
+        row = {**public(observed), 'destination': pin['destination'],
+               'expectedBytes': pin['bytes'], 'expectedSha256': pin['sha256'],
+               'sizeAndHashEqual': False, 'metadataEqual': False}
+        if observed.get('stableHeldIdentity'):
+            row['sizeAndHashEqual'] = (observed['bytes'], observed['sha256']) == (pin['bytes'], pin['sha256'])
+            try:
+                pe = extract.pe_metadata(observed['raw'])
+                version = '.'.join(map(str, pe['version']['fileVersion'])) if pe['version'] is not None else None
+                row.update(machine=pe['machine'], fileVersion=version,
+                           imports=pe['imports'], delayImports=pe['delayImports'])
+                row['metadataEqual'] = all(row[key] == pin[key] for key in ('machine', 'fileVersion', 'imports', 'delayImports'))
+                row['metadataEqual'] = row['metadataEqual'] and row['nlink'] == pin['sourceNlink']
+            except Exception as error:
+                row['metadataError'] = type(error).__name__
+        rows.append(row)
+    return {'kind': 'windows-arm-runtime-source-observation', 'rows': rows,
+            'allEqual': all(row['sizeAndHashEqual'] and row['metadataEqual'] for row in rows),
+            'executed': False, 'admits': False, 'sdkBuilt': False, 'nativeAcceptance': False}
+
+
 def main():
     base = json.loads((HERE / "profile.json").read_bytes())
     python_pin = base.get("python", {})
@@ -340,6 +398,10 @@ def main():
         result["consumedInputs"] = consumed_inputs()
     except Exception as error:
         result["consumedInputsError"] = type(error).__name__ + ": " + str(error)[:300]
+    try:
+        result["runtimeSources"] = runtime_sources(base)
+    except Exception as error:
+        result["runtimeSourcesError"] = type(error).__name__ + ": " + str(error)[:300]
     summary = json.loads(json.dumps(result))
     for value in summary.get("consumedInputs", {}).values():
         if isinstance(value, dict):
