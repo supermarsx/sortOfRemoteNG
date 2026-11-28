@@ -16,10 +16,12 @@ workflow, once per source/build identity and target.
 ## Current readiness
 
 The producer and downloader are engineering tooling, not a claim of browser
-readiness. The release catalog in `native/cef-runtime-releases.json` starts
-empty: no published binaries or checksums have been invented. A maintainer must
-provision the engine runners, review their build inputs, run publication, and
-review/pin each real release descriptor before normal builds can acquire it.
+readiness. The release catalog in `native/cef-runtime-releases.json` records
+reviewed published descriptors; a catalog entry alone does not establish native
+acceptance. A maintainer must provision the engine runners, review their build
+inputs, run publication, and review/pin each real release descriptor before
+normal builds can acquire it. All six target entries and their exact native
+acceptance evidence are required before reporting the runtime matrix complete.
 The local Windows engine compilation is separate and is not interrupted by this
 workflow. Linux/macOS runtime acceptance and the native TLS acceptance gates
 remain required; publishing an SDK does not grant those capabilities.
@@ -41,6 +43,14 @@ The device-local selection remains `.artifacts/cef-local-selection.json`.
 Downloaded engines are cached under `.cache/cef-runtime-releases` by identity.
 Neither directory is a place to store browser cookies or database secrets.
 Explicit acquisition is available through `npm run browser:runtime:fetch -- --help`.
+
+The engineering producer identity binds the complete selected `scripts/` tree,
+the hosted recipe, Node version and checkpoint workflow. Keep independent build
+helpers outside that tree (for example, under their owning `native/` directory).
+Adding an unrelated script changes the identity and invalidates exact checkpoint
+and historical-source checks even when no CEF build logic changed. A genuine
+producer change needs reviewed identity updates; do not repin old evidence to
+unobserved bytes.
 
 The catalog contains entries of this form (placeholders are not valid pins):
 
