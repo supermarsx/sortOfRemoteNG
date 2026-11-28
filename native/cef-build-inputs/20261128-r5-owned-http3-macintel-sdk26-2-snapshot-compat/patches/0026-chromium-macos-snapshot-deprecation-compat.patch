@@ -1,0 +1,19 @@
+diff --git a/ui/snapshot/snapshot_mac.mm b/ui/snapshot/snapshot_mac.mm
+--- a/ui/snapshot/snapshot_mac.mm
++++ b/ui/snapshot/snapshot_mac.mm
+@@ -135,10 +135,15 @@
+   DCHECK_LE(screen_snapshot_bounds.right(), view_bounds.right());
+   DCHECK_LE(screen_snapshot_bounds.bottom(), view_bounds.bottom());
+ 
++  // macOS 14.0-14.3 and the pre-15 multi-instance workaround still need
++  // this fallback. Keep its SDK deprecation local to the legacy call.
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+   base::apple::ScopedCFTypeRef<CGImageRef> window_snapshot(
+       CGWindowListCreateImage(
+           screen_snapshot_bounds.ToCGRect(), kCGWindowListOptionIncludingWindow,
+           window.windowNumber, kCGWindowImageBoundsIgnoreFraming));
++#pragma clang diagnostic pop
+   if (!window_snapshot || CGImageGetWidth(window_snapshot.get()) <= 0) {
+     return gfx::Image();
+   }
