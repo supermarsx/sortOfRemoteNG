@@ -109,3 +109,4 @@ native/cef-source-qualifications/mac-44578143604/** -text -whitespace
 tests/fixtures/cef/avf_compat_inverse.json -text
 native/cef-source-qualifications/mac-46178459220/** -text -whitespace
 tests/fixtures/cef/mac_snapshot_compat_inverse.json -text
+tests/fixtures/cef/mac_gcs_snapshot_binding_inverse.json -text

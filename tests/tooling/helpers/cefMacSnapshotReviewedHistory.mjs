@@ -3,6 +3,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
+import {
+  beforeMacGcsBindingFileForHistory,
+  beforeMacGcsBindingDataForHistory,
+  beforeMacGcsBindingRowsForHistory,
+} from "./cefMacGcsBindingReviewedHistory.mjs";
 
 // Exact test-only source history. No build, restore, SDK or runtime authority.
 const RAW = readFileSync(
@@ -48,6 +53,7 @@ export function inverseMacSnapshotFile(raw, file) {
   return previous;
 }
 export function beforeMacSnapshotFileForHistory(raw, file) {
+  raw = beforeMacGcsBindingFileForHistory(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -86,6 +92,7 @@ function rewindRows(rows) {
   return previous;
 }
 export function beforeMacSnapshotDataForHistory(rows, files) {
+  ({ rows, files } = beforeMacGcsBindingDataForHistory(rows, files));
   if (digest(rows) !== CURRENT_MAC_SNAPSHOT_PRODUCER) return { rows, files };
   return inverseMacSnapshotData(rows, files);
 }
@@ -106,6 +113,7 @@ export function inverseMacSnapshotData(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeMacSnapshotRowsForHistory(rows, root) {
+  rows = beforeMacGcsBindingRowsForHistory(rows, root);
   if (digest(rows) !== CURRENT_MAC_SNAPSHOT_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,

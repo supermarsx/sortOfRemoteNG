@@ -23,8 +23,8 @@ WRITER = ('depot_tools/gclient_scm.py', 105463,
           'b20ddbd39c6ae1f52386775a4fdc6493e7d5d5dc857b294ef50f79e06226b121')
 DEPOT_COMMIT = 'c101dcbe0489c455fce7c2247bfee19680b116c3'
 SOURCES = {
-    'x86_64-apple-darwin': '15af3ea9142658464a5227f365bbcc92e4ab52675d5ed6f81cbb4faa3afc91b4',
-    'aarch64-apple-darwin': 'cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5',
+    'x86_64-apple-darwin': '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45',
+    'aarch64-apple-darwin': 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a',
 }
 
 

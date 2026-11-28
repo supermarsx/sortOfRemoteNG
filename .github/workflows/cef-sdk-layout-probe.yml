@@ -770,7 +770,7 @@ jobs:
               const profile = checkpointProfile("aarch64-apple-darwin");
               checkpointHost(profile.target, process.platform, process.arch);
               require(profile.source ===
-                "cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5", "MAC_ARM_EXTERNAL_SOURCE");
+                "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a", "MAC_ARM_EXTERNAL_SOURCE");
               phase = "selected-tool-map";
               const planned = await bounded(() =>
                 plan({
