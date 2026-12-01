@@ -44,7 +44,7 @@ export const ToolsTab: React.FC<McpTabProps> = ({ mgr }) => {
 
       {/* Summary */}
       <div className="text-xs text-[var(--color-textSecondary)]">
-        {filteredTools.length} {t("mcpServer.tools.available", "tools available")}
+        {filteredTools.length} {t("mcpServer.tools.available", "available tools")}
       </div>
 
       {/* Grouped tools */}
@@ -157,7 +157,7 @@ function groupByCategory(tools: McpTool[]): Record<string, McpTool[]> {
               ? "Database"
               : prefix === "ping" || prefix === "port" || prefix === "dns" || prefix === "wake"
                 ? "Network"
-                : "System";
+                : prefix === "cef" ? "CEF Browser" : "System";
     (groups[category] ??= []).push(tool);
   }
   return groups;

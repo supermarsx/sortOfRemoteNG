@@ -1,31 +1,12 @@
 //! # sorng-mcp — Native MCP Server
 //!
-//! Full Model Context Protocol (MCP) server implementation for SortOfRemote NG.
-//! Exposes the application's connection management, SSH operations, file transfers,
-//! network utilities, database queries, and system diagnostics as MCP tools,
-//! resources, and prompts that AI assistants (Claude Desktop, VS Code Copilot, etc.)
-//! can discover and invoke.
-//!
-//! ## Architecture
-//!
-//! ```text
-//! ┌──────────────────┐     JSON-RPC 2.0      ┌───────────────────┐
-//! │  AI Client        │◄──────────────────────►│  MCP Server       │
-//! │  (Claude, etc.)   │   Streamable HTTP     │  (sorng-mcp)      │
-//! └──────────────────┘   + SSE                └───────┬───────────┘
-//!                                                      │
-//!                                              ┌───────▼───────────┐
-//!                                              │  Tauri App State   │
-//!                                              │  SSH / RDP / VNC   │
-//!                                              │  SFTP / DB / Net   │
-//!                                              └───────────────────┘
-//! ```
+//! Loopback MCP server and desktop approval requests for SortOfRemote NG.
 //!
 //! ## Modules
 //!
 //! - **types** — MCP protocol types (JSON-RPC, Tool, Resource, Prompt, etc.)
 //! - **protocol** — JSON-RPC message parsing, routing, and response building
-//! - **transport** — Streamable HTTP transport with SSE support
+//! - **transport** — Streamable HTTP request and response types
 //! - **session** — MCP session lifecycle management
 //! - **server** — Main MCP server start/stop/configure
 //! - **tools** — Tool definitions (connection mgmt, SSH, SFTP, network, DB, system)
@@ -39,7 +20,11 @@
 
 pub mod auth;
 pub mod capabilities;
+mod catalog;
+pub mod cef_requests;
+mod listener;
 pub mod logging;
+mod modern;
 pub mod prompts;
 pub mod protocol;
 pub mod resources;

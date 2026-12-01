@@ -8,22 +8,13 @@ use crate::types::*;
 /// Build the server capabilities based on configuration.
 pub fn build_server_capabilities(config: &McpServerConfig) -> ServerCapabilities {
     ServerCapabilities {
-        tools: Some(ToolsCapability {
-            list_changed: Some(true),
-        }),
-        resources: Some(ResourcesCapability {
-            subscribe: Some(true),
-            list_changed: Some(true),
-        }),
+        tools: crate::catalog::has_tools(config).then(ToolsCapability::default),
+        resources: crate::catalog::has_resources(config).then(ResourcesCapability::default),
         prompts: Some(PromptsCapability {
             list_changed: Some(false),
         }),
-        logging: if config.logging_enabled {
-            Some(LoggingCapability {})
-        } else {
-            None
-        },
-        completions: Some(CompletionsCapability {}),
+        logging: None,
+        completions: None,
         experimental: None,
     }
 }
@@ -79,10 +70,11 @@ mod tests {
     fn test_build_capabilities() {
         let config = McpServerConfig::default();
         let caps = build_server_capabilities(&config);
-        assert!(caps.tools.is_some());
-        assert!(caps.resources.is_some());
+        assert_eq!(caps.tools.unwrap().list_changed, None);
+        assert_eq!(caps.resources.unwrap().subscribe, None);
         assert!(caps.prompts.is_some());
-        assert!(caps.logging.is_some()); // logging_enabled is true by default
+        assert!(caps.logging.is_none());
+        assert!(caps.completions.is_none());
     }
 
     #[test]

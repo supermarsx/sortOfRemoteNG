@@ -186,7 +186,7 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
       <div className="space-y-4">
         <h4 className="sor-section-heading">
           <Layers className="w-4 h-4 text-success" />
-          {t("mcpServer.overview.capabilities", "Capabilities")}
+          {t("mcpServer.overview.capabilityCatalog", "Capability catalog")}
         </h4>
 
         <div className="sor-settings-card">
@@ -196,7 +196,7 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
                 {mgr.tools?.length ?? 0}
               </div>
               <div className="text-xs text-[var(--color-textSecondary)]">
-                {t("mcpServer.overview.toolsAvailable", "Tools")}
+                {t("mcpServer.overview.plannedTools", "Planned tools")}
               </div>
             </div>
             <div>
@@ -204,7 +204,7 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
                 {mgr.resources?.length ?? 0}
               </div>
               <div className="text-xs text-[var(--color-textSecondary)]">
-                {t("mcpServer.overview.resourcesAvailable", "Resources")}
+                {t("mcpServer.overview.plannedResources", "Planned resources")}
               </div>
             </div>
             <div>

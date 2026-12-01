@@ -6,7 +6,6 @@ import {
   Globe,
   Clock,
   Loader2,
-  AlertTriangle,
   Cpu,
   FileText,
   RefreshCw,
@@ -20,7 +19,6 @@ import {
   RotateCcw,
   Gauge,
   Timer,
-  Share2,
 } from "lucide-react";
 import type { McpTabProps } from "./types";
 import type {
@@ -211,8 +209,7 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
             label={t("mcpServer.config.host", "Host")}
             value={draft.host}
             onChange={(v) => update("host", v)}
-            warnOnPublicBind
-            infoTooltip="Network interface the MCP server binds to. Use 127.0.0.1 for localhost only or 0.0.0.0 to listen on all interfaces."
+            infoTooltip="Use a loopback IP address such as 127.0.0.1 or ::1."
           />
           <SettingsPortRow
             label={t("mcpServer.config.port", "Port")}
@@ -240,8 +237,9 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
               "Require API key for all requests",
             )}
             checked={draft.require_auth}
+            disabled={draft.require_auth}
             onChange={(v) => update("require_auth", v)}
-            infoTooltip="Require an API key (Bearer token) for all incoming MCP requests. Strongly recommended when remote connections are allowed."
+            infoTooltip="The local MCP listener requires an API key."
           />
 
           <SettingsApiKeyField
@@ -264,7 +262,7 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
             </p>
           )}
 
-          <SettingsRemoteAccessRow
+          {draft.allow_remote && <SettingsRemoteAccessRow
             icon={<Globe size={16} />}
             checked={draft.allow_remote}
             onChange={(v) => update("allow_remote", v)}
@@ -274,29 +272,13 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
             )}
             description={t(
               "mcpServer.config.allowRemoteDesc",
-              "Allow connections from non-localhost addresses (security risk)",
+              "Turn off this saved setting to start the loopback listener.",
             )}
             warningText={t(
               "mcpServer.config.remoteWarning",
-              "Warning: This exposes the MCP server to your network. Ensure authentication is enabled.",
+              "The MCP listener requires local-only access.",
             )}
-            infoTooltip="Listen on non-localhost addresses. Exposes the API to other machines on your network — ensure authentication is enabled."
-          />
-
-          <Toggle
-            icon={<AlertTriangle size={16} />}
-            label={t(
-              "mcpServer.config.exposeSensitive",
-              "Expose sensitive data",
-            )}
-            description={t(
-              "mcpServer.config.exposeSensitiveDesc",
-              "Include passwords and secrets in resource responses",
-            )}
-            checked={draft.expose_sensitive_data}
-            onChange={(v) => update("expose_sensitive_data", v)}
-            infoTooltip="Include passwords, tokens, and other secrets in resource responses. Only enable if you trust connecting clients."
-          />
+          />}
         </Card>
       </div>
 
@@ -331,10 +313,10 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
             label={t("mcpServer.config.rateLimit", "Rate limit")}
             value={draft.rate_limit_per_minute}
             min={1}
-            max={10000}
+            max={600}
             unit="req/min"
             onChange={(v) => update("rate_limit_per_minute", v)}
-            infoTooltip="Maximum number of requests per minute per session. Set high to effectively disable rate limiting."
+            infoTooltip="Maximum requests per minute across this listener."
           />
           <SettingsSelectRow
             icon={<FileText size={16} />}
@@ -366,17 +348,6 @@ export const ConfigTab: React.FC<McpTabProps> = ({ mgr }) => {
             infoTooltip="Allow cross-origin requests to the MCP server from web-based clients."
           />
 
-          <Toggle
-            icon={<Share2 size={16} />}
-            label={t("mcpServer.config.sseEnabled", "Enable SSE")}
-            description={t(
-              "mcpServer.config.sseDesc",
-              "Enable Server-Sent Events for real-time notifications",
-            )}
-            checked={draft.sse_enabled}
-            onChange={(v) => update("sse_enabled", v)}
-            infoTooltip="Enable Server-Sent Events for real-time notifications to MCP clients."
-          />
         </Card>
       </div>
 

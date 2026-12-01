@@ -131,6 +131,8 @@ pub fn is_command(command: &str) -> bool {
             | "ssh_scripts_bulk_delete"
             | "ssh_scripts_get_summary"
             | "mcp_get_status"
+            | "mcp_pending_cef_request"
+            | "mcp_consume_cef_request"
             | "mcp_start_server"
             | "mcp_stop_server"
             | "mcp_get_config"
@@ -531,6 +533,8 @@ pub fn build() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync 
         ssh_scripts_commands::ssh_scripts_get_summary,
         // MCP Server commands
         mcp_server_commands::mcp_get_status,
+        mcp_server_commands::mcp_pending_cef_request,
+        mcp_server_commands::mcp_consume_cef_request,
         mcp_server_commands::mcp_start_server,
         mcp_server_commands::mcp_stop_server,
         mcp_server_commands::mcp_get_config,

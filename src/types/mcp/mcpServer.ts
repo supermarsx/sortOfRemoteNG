@@ -47,8 +47,8 @@ export const DEFAULT_MCP_CONFIG: McpServerConfig = {
   enabled_prompts: [],
   expose_sensitive_data: false,
   server_instructions:
-    "SortOfRemote NG — remote connection management application. Use the available tools to manage connections, execute SSH commands, transfer files, query databases, and perform network operations.",
-  sse_enabled: true,
+    "Use the capability lists to discover available SortOfRemote NG operations. CEF requests require a desktop decision.",
+  sse_enabled: false,
   auto_start: false,
 };
 

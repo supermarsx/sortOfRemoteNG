@@ -51,6 +51,48 @@ type TauriMcpServerConfig = {
 type WireMcpServerConfig = Partial<McpServerConfig> &
   Partial<TauriMcpServerConfig>;
 
+type WireMcpServerStatus = Partial<McpServerStatus> & {
+  running: boolean;
+  port: number;
+  version: string;
+  listenAddress?: string | null;
+  activeSessions?: number;
+  totalRequests?: number;
+  totalToolCalls?: number;
+  totalResourceReads?: number;
+  startedAt?: string | null;
+  uptimeSecs?: number;
+  lastError?: string | null;
+  protocolVersion?: string;
+};
+
+function normalizeMcpStatus(value: WireMcpServerStatus): McpServerStatus {
+  return {
+    running: value.running,
+    port: value.port,
+    version: value.version,
+    listen_address: value.listen_address ?? value.listenAddress ?? null,
+    active_sessions: value.active_sessions ?? value.activeSessions ?? 0,
+    total_requests: value.total_requests ?? value.totalRequests ?? 0,
+    total_tool_calls: value.total_tool_calls ?? value.totalToolCalls ?? 0,
+    total_resource_reads: value.total_resource_reads ?? value.totalResourceReads ?? 0,
+    started_at: value.started_at ?? value.startedAt ?? null,
+    uptime_secs: value.uptime_secs ?? value.uptimeSecs ?? 0,
+    last_error: value.last_error ?? value.lastError ?? null,
+    protocol_version: value.protocol_version ?? value.protocolVersion ?? "",
+  };
+}
+
+function fromMcpWire<T extends object>(row: T, fields: Partial<Record<keyof T, string>>): T {
+  const result = { ...row } as Record<string, unknown>;
+  for (const [name, wire] of Object.entries(fields)) {
+    if (typeof wire === "string" && !(name in result) && wire in result) {
+      result[name] = result[wire];
+    }
+  }
+  return result as T;
+}
+
 function normalizeMcpConfig(config: unknown): McpServerConfig {
   const value = (
     typeof config === "object" && config !== null ? config : {}
@@ -244,7 +286,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
   const refreshStatus = useCallback(async () => {
     if (!isTauri()) return;
     try {
-      const s = await invoke<McpServerStatus>("mcp_get_status");
+      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_get_status"));
       setStatus(s);
     } catch (e: any) {
       console.warn("Failed to get MCP status:", e);
@@ -265,7 +307,15 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     if (!isTauri()) return;
     try {
       const s = await invoke<McpSession[]>("mcp_list_sessions");
-      setSessions(s);
+      setSessions(s.map((session) => fromMcpWire(session, {
+        client_info: "clientInfo",
+        protocol_version: "protocolVersion",
+        client_capabilities: "clientCapabilities",
+        created_at: "createdAt",
+        last_active: "lastActive",
+        request_count: "requestCount",
+        log_level: "logLevel",
+      })));
     } catch (e: any) {
       console.warn("Failed to list MCP sessions:", e);
     }
@@ -279,7 +329,14 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
         invoke<McpResource[]>("mcp_get_resources"),
         invoke<McpPrompt[]>("mcp_get_prompts"),
       ]);
-      setTools(t);
+      setTools(t.map((tool) => tool.annotations ? {
+        ...tool,
+        annotations: fromMcpWire(tool.annotations, {
+          read_only: "readOnly",
+          requires_confirmation: "requiresConfirmation",
+          open_world: "openWorld",
+        }),
+      } : tool));
       setResources(r);
       setPrompts(p);
     } catch (e: any) {
@@ -291,7 +348,15 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     if (!isTauri()) return;
     try {
       const m = await invoke<McpMetrics>("mcp_get_metrics");
-      setMetrics(m);
+      setMetrics(fromMcpWire(m, {
+        total_requests: "totalRequests",
+        total_tool_calls: "totalToolCalls",
+        total_resource_reads: "totalResourceReads",
+        active_sessions: "activeSessions",
+        errors: "totalErrors",
+        avg_response_ms: "avgResponseTimeMs",
+        peak_sessions: "peakSessions",
+      }));
     } catch (e: any) {
       console.warn("Failed to get MCP metrics:", e);
     }
@@ -311,7 +376,11 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     if (!isTauri()) return;
     try {
       const e = await invoke<McpEvent[]>("mcp_get_events", { limit: 200 });
-      setEvents(e);
+      setEvents(e.map((event) => {
+        const normalized = fromMcpWire(event, { event_type: "eventType" });
+        const kind = normalized.event_type?.replace(/(^|_)([a-z])/g, (_, __, letter: string) => letter.toUpperCase());
+        return { ...normalized, event_type: kind as McpEvent["event_type"] };
+      }));
     } catch (e: any) {
       console.warn("Failed to get MCP events:", e);
     }
@@ -323,7 +392,12 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
       const l = await invoke<McpToolCallLog[]>("mcp_get_tool_call_logs", {
         limit: 100,
       });
-      setToolCallLogs(l);
+      setToolCallLogs(l.map((call) => fromMcpWire(call, {
+        tool_name: "toolName",
+        params: "arguments",
+        duration_ms: "durationMs",
+        session_id: "sessionId",
+      })));
     } catch (e: any) {
       console.warn("Failed to get MCP tool call logs:", e);
     }
@@ -336,7 +410,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     setError(null);
     setIsStarting(true);
     try {
-      const s = await invoke<McpServerStatus>("mcp_start_server");
+      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_start_server"));
       setStatus(s);
     } catch (e: any) {
       setError(
@@ -352,7 +426,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     setError(null);
     setIsStopping(true);
     try {
-      const s = await invoke<McpServerStatus>("mcp_stop_server");
+      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_stop_server"));
       setStatus(s);
       setSessions([]);
     } catch (e: any) {

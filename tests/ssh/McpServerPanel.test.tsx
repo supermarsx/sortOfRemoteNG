@@ -625,7 +625,7 @@ describe("McpServerPanel", () => {
               logLevel: "info",
               exposeSensitiveData: false,
               serverInstructions: DEFAULT_MCP_CONFIG.server_instructions,
-              sseEnabled: true,
+              sseEnabled: DEFAULT_MCP_CONFIG.sse_enabled,
               autoStart: false,
             }),
           }),

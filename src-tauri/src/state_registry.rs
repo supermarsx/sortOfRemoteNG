@@ -543,6 +543,29 @@ pub(crate) fn register(app: &mut tauri::App<tauri::Wry>) -> Result<(), FatalStep
         }
     };
 
+    #[cfg(feature = "ops")]
+    if let Some(saved) = settings_value.get("mcpServer").filter(|saved| !saved.is_null()) {
+        use sorng_app_domains::mcp_server::{service::McpServiceState, types::McpServerConfig};
+        match serde_json::from_value::<McpServerConfig>(saved.clone()) {
+            Ok(config) => {
+                if let Some(state) = app.try_state::<McpServiceState>() {
+                    if let Ok(mut service) = state.lock() {
+                        let auto_start = config.enabled && config.auto_start;
+                        if let Err(error) = service.update_config(config).and_then(|()| {
+                            if auto_start {
+                                service.start()?;
+                            }
+                            Ok(())
+                        }) {
+                            report_startup_failure(app.handle(), "mcp_server", error);
+                        }
+                    }
+                }
+            }
+            Err(_) => log::warn!("Saved MCP settings could not be read at startup."),
+        }
+    }
+
     if let Some(list) = settings_value
         .get("restApi")
         .and_then(|r| r.get("disabledCapabilities"))

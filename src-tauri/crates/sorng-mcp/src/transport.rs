@@ -116,7 +116,7 @@ impl McpHttpResponse {
         Self {
             status: 405,
             content_type: "text/plain".to_string(),
-            headers: HashMap::new(),
+            headers: HashMap::from([("Allow".to_string(), "POST, DELETE, OPTIONS".to_string())]),
             body: Some("Method Not Allowed".to_string()),
         }
     }
@@ -150,9 +150,26 @@ impl McpHttpResponse {
         Self {
             status: 401,
             content_type: "text/plain".to_string(),
-            headers: HashMap::new(),
+            headers: HashMap::from([("WWW-Authenticate".to_owned(), "Bearer".to_owned())]),
             body: Some("Unauthorized".to_string()),
         }
+    }
+
+    pub fn forbidden() -> Self {
+        Self {
+            status: 403,
+            content_type: "text/plain".to_string(),
+            headers: HashMap::new(),
+            body: Some("Forbidden".to_string()),
+        }
+    }
+
+    pub fn into_parts(mut self) -> (String, u16, HashMap<String, String>) {
+        if !self.content_type.is_empty() {
+            self.headers
+                .insert("Content-Type".to_owned(), self.content_type);
+        }
+        (self.body.unwrap_or_default(), self.status, self.headers)
     }
 
     pub fn too_many_requests() -> Self {
@@ -166,29 +183,26 @@ impl McpHttpResponse {
 
     /// Add CORS headers based on configuration.
     pub fn with_cors(mut self, config: &TransportConfig, origin: Option<&str>) -> Self {
-        if !config.cors_enabled {
+        let Some(origin) = origin else {
+            return self;
+        };
+        if !config.cors_enabled || !validate_origin(Some(origin), config) {
             return self;
         }
-        let allowed = if config.cors_origins.is_empty() {
-            origin.unwrap_or("*").to_string()
-        } else if let Some(orig) = origin {
-            if config.cors_origins.iter().any(|o| o == orig || o == "*") {
-                orig.to_string()
-            } else {
-                return self; // Origin not allowed
-            }
-        } else {
-            "*".to_string()
-        };
+        self.headers.insert(
+            "Access-Control-Allow-Origin".to_string(),
+            origin.to_string(),
+        );
         self.headers
-            .insert("Access-Control-Allow-Origin".to_string(), allowed);
+            .insert("Vary".to_string(), "Origin".to_string());
         self.headers.insert(
             "Access-Control-Allow-Methods".to_string(),
             "GET, POST, DELETE, OPTIONS".to_string(),
         );
         self.headers.insert(
             "Access-Control-Allow-Headers".to_string(),
-            "Content-Type, Accept, Authorization, Mcp-Session-Id".to_string(),
+            "Content-Type, Accept, Authorization, X-API-Key, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name"
+                .to_string(),
         );
         self.headers.insert(
             "Access-Control-Expose-Headers".to_string(),
@@ -232,26 +246,27 @@ pub fn handle_options(config: &TransportConfig, origin: Option<&str>) -> McpHttp
 
 /// Validate Origin header for DNS rebinding protection.
 pub fn validate_origin(origin: Option<&str>, config: &TransportConfig) -> bool {
-    if config.cors_origins.is_empty() {
-        // If no specific origins configured, allow localhost origins
-        match origin {
-            None => true,
-            Some(o) => {
-                let lower = o.to_lowercase();
-                lower.contains("localhost")
-                    || lower.contains("127.0.0.1")
-                    || lower.contains("[::1]")
-                    || lower.starts_with("tauri://")
-            }
-        }
-    } else {
-        match origin {
-            None => true,
-            Some(o) => config
-                .cors_origins
-                .iter()
-                .any(|allowed| allowed == o || allowed == "*"),
-        }
+    let Some(origin) = origin else {
+        return true;
+    };
+    if origin == "tauri://localhost" {
+        return config.cors_origins.is_empty()
+            || config.cors_origins.iter().any(|row| row == origin);
+    }
+    let Ok(url) = url::Url::parse(origin) else {
+        return false;
+    };
+    if !matches!(url.scheme(), "http" | "https") || url.origin().ascii_serialization() != origin {
+        return false;
+    }
+    if !config.cors_origins.is_empty() {
+        return config.cors_origins.iter().any(|row| row == origin);
+    }
+    match url.host() {
+        Some(url::Host::Domain("localhost" | "tauri.localhost")) => true,
+        Some(url::Host::Ipv4(address)) => address.is_loopback(),
+        Some(url::Host::Ipv6(address)) => address.is_loopback(),
+        _ => false,
     }
 }
 
@@ -293,8 +308,10 @@ mod tests {
         assert!(validate_origin(None, &config));
         assert!(validate_origin(Some("http://localhost:3000"), &config));
         assert!(validate_origin(Some("http://127.0.0.1:3000"), &config));
+        assert!(validate_origin(Some("http://[::1]:3000"), &config));
         assert!(validate_origin(Some("tauri://localhost"), &config));
-        assert!(!validate_origin(Some("http://evil.com"), &config));
+        assert!(!validate_origin(Some("https://example.invalid"), &config));
+        assert!(!validate_origin(Some("null"), &config));
     }
 
     #[test]
@@ -313,5 +330,9 @@ mod tests {
             resp.headers.get("Access-Control-Allow-Origin").unwrap(),
             "http://localhost:3000"
         );
+        assert!(!McpHttpResponse::accepted()
+            .with_cors(&config, None)
+            .headers
+            .contains_key("Access-Control-Allow-Origin"));
     }
 }

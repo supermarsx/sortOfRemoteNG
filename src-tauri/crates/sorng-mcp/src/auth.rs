@@ -1,7 +1,7 @@
 //! # MCP Authentication
 //!
 //! Handles API key / Bearer token authentication for incoming MCP requests.
-//! Supports both header-based and query-parameter-based authentication.
+//! Accepts authentication through request headers.
 
 use std::collections::HashMap;
 
@@ -44,10 +44,6 @@ impl AuthManager {
             return AuthResult::Denied("No API key configured on server".to_string());
         }
 
-        if self.failed_attempts >= self.max_failed_attempts {
-            return AuthResult::Locked;
-        }
-
         // Try Authorization header first (Bearer token)
         if let Some(auth) = headers
             .get("authorization")
@@ -69,6 +65,9 @@ impl AuthManager {
             }
         }
 
+        if self.failed_attempts >= self.max_failed_attempts {
+            return AuthResult::Locked;
+        }
         self.failed_attempts += 1;
         AuthResult::Denied("Invalid or missing authentication".to_string())
     }
@@ -94,7 +93,7 @@ impl AuthManager {
         if self.api_key.is_empty() {
             return String::new();
         }
-        if self.api_key.len() <= 8 {
+        if !self.api_key.is_ascii() || self.api_key.len() <= 8 {
             return "****".to_string();
         }
         let prefix = &self.api_key[..4];

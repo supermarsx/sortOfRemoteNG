@@ -3838,6 +3838,34 @@ describe("real-origin connection-tab integration", () => {
     expect(calls("origin_browser_create")).toHaveLength(0);
     expect(f.legacy).not.toHaveBeenCalled();
   });
+  it("opens the saved CEF homepage only after approving the MCP request", async () => {
+    f.settings.mcpServer = { enabled: true };
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    const native = f.invoke.getMockImplementation()!;
+    let pending = true;
+    f.invoke.mockImplementation(async (command, args) => {
+      if (command === "mcp_pending_cef_request") {
+        return pending ? { id: "request-home", action: "open_saved_home" } : null;
+      }
+      if (command === "mcp_consume_cef_request" && args.id === "request-home") {
+        pending = false;
+        return "open_saved_home";
+      }
+      return native(command, args);
+    });
+    await attached();
+    const approval = await screen.findByRole("button", {
+      name: "Open saved homepage",
+    });
+    expect(calls("origin_browser_navigate")).toHaveLength(0);
+    fireEvent.click(approval);
+    await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
+    expect(calls("origin_browser_navigate")[0][1].request).toMatchObject({
+      identity: { attemptId: "attempt-1", connectionId: connection.id },
+      url: "https://fixture.invalid/",
+    });
+  });
   it("never submits a redacted display address until the user edits it", async () => {
     await attached();
     expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();

@@ -78,6 +78,7 @@ import { useOriginFindResults } from "../../../hooks/protocol/useOriginFindResul
 import { useNativeBrowserRecording } from "../../../hooks/protocol/useNativeBrowserRecording";
 import { useOriginWebsiteAutomation } from "../../../hooks/protocol/useOriginWebsiteAutomation";
 import OriginAutomationControls from "./OriginAutomationControls";
+import OriginMcpRequest from "./OriginMcpRequest";
 import { useOriginBrowserNotices } from "../../../hooks/protocol/useOriginBrowserNotices";
 import {
   httpTypingOrigin,
@@ -1545,6 +1546,12 @@ export default function OriginConnectionBrowser({
     },
     notify: (message) => toast.warning(message),
   });
+  const mcpReviewScope = JSON.stringify([
+    session.id,
+    identity,
+    snapshot?.currentUrl ?? snapshot?.displayUrl,
+    initialUrl,
+  ]);
 
   return (
     <div
@@ -1921,6 +1928,34 @@ export default function OriginConnectionBrowser({
               />
             }
             automation={automation}
+          />
+        )}
+      {settings.mcpServer?.enabled &&
+        selectedViewAvailable &&
+        attached &&
+        !isTemporary &&
+        connection &&
+        !selectedPopupId &&
+        !snapshot?.loading &&
+        !automation.open &&
+        !overlayOpen && (
+          <OriginMcpRequest
+            key={mcpReviewScope}
+            scope={mcpReviewScope}
+            canOpenHome={Boolean(initialUrl)}
+            canReviewScript={
+              snapshot?.documentLoaded === true &&
+              !snapshot.loadFailure &&
+              /^https:\/\//i.test(snapshot.currentUrl ?? snapshot.displayUrl ?? "") &&
+              automation.permissions?.scriptInjectionEnabled === true &&
+              automation.libraryReady &&
+              !automation.busy &&
+              !automation.recording &&
+              !automation.recordingPending
+            }
+            assertOwner={assertShellOwner}
+            openHome={() => navigateTo(initialUrl)}
+            reviewScript={() => automation.openLibrary("script")}
           />
         )}
       {!isTemporary && ownerAvailable && !browserConfig.showBookmarksBar && (

@@ -1,22 +1,20 @@
 //! # MCP HTTP Server
 //!
-//! Manages the HTTP server lifecycle for the MCP Streamable HTTP transport.
-//! The server listens on a configurable port (default 3100) and handles
-//! JSON-RPC 2.0 requests over HTTP per the MCP 2025-03-26 specification.
+//! Request dispatcher shared by the MCP loopback listener and protocol tests.
 //!
 //! ## Endpoints
 //!
 //! | Method  | Path    | Description                                  |
 //! |---------|---------|----------------------------------------------|
 //! | POST    | `/mcp`  | JSON-RPC request/response                    |
-//! | GET     | `/mcp`  | SSE stream for server-initiated notifications|
 //! | DELETE  | `/mcp`  | Session termination                          |
 //! | GET     | `/health` | Health check endpoint                      |
 //! | OPTIONS | `*`     | CORS preflight                               |
 
 use crate::auth::{AuthManager, AuthResult};
-use crate::capabilities::build_initialize_result;
+use crate::capabilities::{build_initialize_result, is_prompt_enabled, negotiate_version};
 use crate::logging::McpLogBuffer;
+use crate::modern;
 use crate::protocol::{self, MethodCategory};
 use crate::session::SessionManager;
 use crate::transport::{HttpMethod, McpHttpRequest, McpHttpResponse, TransportConfig};
@@ -52,19 +50,40 @@ pub fn handle_request(
     config: &McpServerConfig,
     sessions: &mut SessionManager,
     auth: &mut AuthManager,
-    log_buffer: &mut McpLogBuffer,
+    _log_buffer: &mut McpLogBuffer,
+) -> RequestOutcome {
+    handle_request_with_cef(req, config, sessions, auth, None)
+}
+
+pub(crate) fn handle_request_with_cef(
+    req: &McpHttpRequest,
+    config: &McpServerConfig,
+    sessions: &mut SessionManager,
+    auth: &mut AuthManager,
+    mut cef_requests: Option<&mut crate::cef_requests::CefRequests>,
 ) -> RequestOutcome {
     let notifications = Vec::new();
     let mut events = Vec::new();
+    let transport_config = TransportConfig::from(config);
+    let mut origins = req
+        .headers
+        .iter()
+        .filter(|(name, _)| name.eq_ignore_ascii_case("origin"))
+        .map(|(_, value)| value.as_str());
+    let origin = origins.next();
+    if origins.next().is_some() || !crate::transport::validate_origin(origin, &transport_config) {
+        return RequestOutcome {
+            response: McpHttpResponse::forbidden(),
+            notifications,
+            new_session_id: None,
+            events,
+        };
+    }
 
     // ── OPTIONS (CORS preflight) ─────────────────────────────────
     if req.method == HttpMethod::Options {
-        let transport_config = TransportConfig::from(config);
         return RequestOutcome {
-            response: crate::transport::handle_options(
-                &transport_config,
-                req.headers.get("origin").map(|s| s.as_str()),
-            ),
+            response: crate::transport::handle_options(&transport_config, origin),
             notifications,
             new_session_id: None,
             events,
@@ -74,7 +93,7 @@ pub fn handle_request(
     // ── GET /health ──────────────────────────────────────────────
     if req.method == HttpMethod::Get && req.path.as_deref() == Some("/health") {
         return RequestOutcome {
-            response: crate::transport::handle_health(),
+            response: crate::transport::handle_health().with_cors(&transport_config, origin),
             notifications,
             new_session_id: None,
             events,
@@ -82,7 +101,7 @@ pub fn handle_request(
     }
 
     // ── Authentication ───────────────────────────────────────────
-    if config.require_auth && !config.api_key.is_empty() {
+    if config.require_auth {
         match auth.validate(&req.headers) {
             AuthResult::Ok => {}
             AuthResult::Denied(reason) => {
@@ -95,7 +114,7 @@ pub fn handle_request(
                     details: json!({ "reason": reason }),
                 });
                 return RequestOutcome {
-                    response: McpHttpResponse::unauthorized(),
+                    response: McpHttpResponse::unauthorized().with_cors(&transport_config, origin),
                     notifications,
                     new_session_id: None,
                     events,
@@ -103,79 +122,36 @@ pub fn handle_request(
             }
             AuthResult::Locked => {
                 return RequestOutcome {
-                    response: McpHttpResponse::too_many_requests(),
+                    response: McpHttpResponse::too_many_requests()
+                        .with_cors(&transport_config, origin),
                     notifications,
                     new_session_id: None,
                     events,
                 };
             }
-        }
-    }
-
-    // ── Origin validation ────────────────────────────────────────
-    if let Some(origin) = req.headers.get("origin") {
-        let transport_config = TransportConfig::from(config);
-        if !crate::transport::validate_origin(Some(origin.as_str()), &transport_config) {
-            return RequestOutcome {
-                response: McpHttpResponse::unauthorized(),
-                notifications,
-                new_session_id: None,
-                events,
-            };
         }
     }
 
     // ── DELETE /mcp (session termination) ────────────────────────
+    sessions.cleanup_expired();
     if req.method == HttpMethod::Delete {
-        let session_id = req.headers.get("mcp-session-id").cloned();
-        if let Some(ref sid) = session_id {
-            sessions.remove_session(sid);
-            info!("MCP session terminated: {}", sid);
-            events.push(McpEvent {
-                id: uuid::Uuid::new_v4().to_string(),
-                event_type: McpEventType::SessionEnded,
-                timestamp: chrono::Utc::now(),
-                session_id: Some(sid.clone()),
-                details: json!({ "session_id": sid }),
-            });
-        }
-        return RequestOutcome {
-            response: McpHttpResponse::accepted(),
-            notifications,
-            new_session_id: None,
-            events,
-        };
-    }
-
-    // ── GET /mcp (SSE stream) ────────────────────────────────────
-    if req.method == HttpMethod::Get {
-        // Return a marker response; the actual SSE stream is handled at
-        // the transport layer. We just validate the session here.
-        let session_id = req.headers.get("mcp-session-id").cloned();
-        if let Some(ref sid) = session_id {
-            if !sessions.is_valid(sid) {
-                return RequestOutcome {
-                    response: McpHttpResponse::not_found(),
-                    notifications,
-                    new_session_id: None,
-                    events,
-                };
+        let response = match req.headers.get("mcp-session-id") {
+            Some(sid) if sessions.remove_session(sid).is_some() => {
+                info!("MCP session terminated");
+                events.push(McpEvent {
+                    id: uuid::Uuid::new_v4().to_string(),
+                    event_type: McpEventType::SessionEnded,
+                    timestamp: chrono::Utc::now(),
+                    session_id: Some(sid.clone()),
+                    details: json!({}),
+                });
+                McpHttpResponse::accepted()
             }
-            sessions.touch_session(sid);
-        }
+            Some(_) => McpHttpResponse::not_found(),
+            None => McpHttpResponse::method_not_allowed(),
+        };
         return RequestOutcome {
-            response: McpHttpResponse {
-                status: 200,
-                content_type: "text/event-stream".to_string(),
-                headers: {
-                    let mut h = HashMap::new();
-                    h.insert("content-type".to_string(), "text/event-stream".to_string());
-                    h.insert("cache-control".to_string(), "no-cache".to_string());
-                    h.insert("connection".to_string(), "keep-alive".to_string());
-                    h
-                },
-                body: None,
-            },
+            response: response.with_cors(&transport_config, origin),
             notifications,
             new_session_id: None,
             events,
@@ -205,18 +181,22 @@ pub fn handle_request(
     };
 
     // Parse JSON-RPC message(s)
+    let is_batch = body.trim_start().starts_with('[');
     let messages = match protocol::parse_message(&body) {
-        Ok(msgs) => msgs,
+        Ok(msgs) if !msgs.is_empty() && msgs.len() <= 32 => msgs,
+        Ok(_) => {
+            return RequestOutcome {
+                response: McpHttpResponse::bad_request("Invalid MCP batch size"),
+                notifications,
+                new_session_id: None,
+                events,
+            }
+        }
         Err(e) => {
             return RequestOutcome {
                 response: McpHttpResponse::json(
                     400,
-                    &rpc_json(protocol::build_error(
-                        Value::Null,
-                        error_codes::PARSE_ERROR,
-                        &format!("Parse error: {}", e),
-                        None,
-                    )),
+                    &rpc_json(protocol::build_error(Value::Null, e.code, &e.message, None)),
                 ),
                 notifications,
                 new_session_id: None,
@@ -225,15 +205,55 @@ pub fn handle_request(
         }
     };
 
-    // Resolve session from header
+    let modern = modern::requested(req, &messages);
+    if let Some(response) = modern.then(|| modern::rejection(req, &messages)).flatten() {
+        return RequestOutcome {
+            response: response.with_cors(&transport_config, origin),
+            notifications,
+            new_session_id: None,
+            events,
+        };
+    }
+
+    // Resolve legacy session from header
     let session_id = req.headers.get("mcp-session-id").cloned();
-    let _new_session_id: Option<String> = None; // Will be set below if Initialize
+    if session_id
+        .as_deref()
+        .is_some_and(|id| sessions.get_session(id).is_none())
+    {
+        return RequestOutcome {
+            response: McpHttpResponse::not_found().with_cors(&transport_config, origin),
+            notifications,
+            new_session_id: None,
+            events,
+        };
+    }
 
     // Process each message
     let mut responses: Vec<Value> = Vec::new();
     let mut created_session: Option<String> = None;
 
     for msg in &messages {
+        if msg.jsonrpc != "2.0"
+            || msg.method.is_empty()
+            || msg
+                .id
+                .as_ref()
+                .is_some_and(|id| !id.is_string() && !id.is_number())
+            || msg
+                .params
+                .as_ref()
+                .is_some_and(|params| !params.is_object() && !params.is_array())
+            || (is_batch && msg.method == "initialize")
+        {
+            responses.push(rpc_json(protocol::build_error(
+                Value::Null,
+                error_codes::INVALID_REQUEST,
+                "Invalid JSON-RPC request.",
+                None,
+            )));
+            continue;
+        }
         if protocol::is_notification(msg) {
             // Notifications have no response
             let method = msg.method.as_str();
@@ -261,7 +281,16 @@ pub fn handle_request(
         let method = msg.method.as_str();
         let category = protocol::classify_method(method);
 
-        let response: Value = match category {
+        let mut response: Value = match category {
+            MethodCategory::Unknown(_) if modern && method == "server/discover" => {
+                rpc_json(protocol::build_response(id, modern::discover(config)))
+            }
+            MethodCategory::Initialize if modern => rpc_json(protocol::build_error(
+                id,
+                error_codes::METHOD_NOT_FOUND,
+                "Use server/discover with this protocol version.",
+                None,
+            )),
             MethodCategory::Initialize => {
                 // Parse client info from params
                 let (client_info, capabilities, protocol_version) =
@@ -289,11 +318,12 @@ pub fn handle_request(
                         )
                     };
 
-                match sessions.create_session(client_info, capabilities, protocol_version) {
+                let negotiated = negotiate_version(&protocol_version);
+                match sessions.create_session(client_info, capabilities, negotiated.clone()) {
                     Ok(sid) => {
                         created_session = Some(sid.clone());
 
-                        info!("MCP session initialized: {}", sid);
+                        info!("MCP session initialized");
                         events.push(McpEvent {
                             id: uuid::Uuid::new_v4().to_string(),
                             event_type: McpEventType::SessionStarted,
@@ -302,7 +332,8 @@ pub fn handle_request(
                             details: json!({ "session_id": sid }),
                         });
 
-                        let result = build_initialize_result(config);
+                        let mut result = build_initialize_result(config);
+                        result.protocol_version = negotiated;
                         rpc_json(protocol::build_response(
                             id,
                             serde_json::to_value(result).unwrap_or_default(),
@@ -319,164 +350,18 @@ pub fn handle_request(
 
             MethodCategory::Ping => rpc_json(protocol::build_response(id, json!({}))),
 
-            MethodCategory::ToolsList => {
-                let tools = crate::tools::get_all_tools();
-                let filtered: Vec<&McpTool> = if config.enabled_tools.is_empty() {
-                    tools.iter().collect()
-                } else {
-                    tools
-                        .iter()
-                        .filter(|t| crate::capabilities::is_tool_enabled(config, &t.name))
-                        .collect()
-                };
-                rpc_json(protocol::build_response(id, json!({ "tools": filtered })))
-            }
-
-            MethodCategory::ToolsCall => {
-                // Tool calls are dispatched to the Tauri app via events.
-                // We return a placeholder — actual execution happens upstream.
-                let tool_name = msg
-                    .params
-                    .as_ref()
-                    .and_then(|p| p.get("name"))
-                    .and_then(|n| n.as_str())
-                    .unwrap_or("unknown");
-
-                events.push(McpEvent {
-                    id: uuid::Uuid::new_v4().to_string(),
-                    event_type: McpEventType::ToolCalled,
-                    timestamp: chrono::Utc::now(),
-                    session_id: session_id.clone(),
-                    details: json!({ "tool": tool_name, "request_id": &id }),
-                });
-
-                log_buffer.log(
-                    McpLogLevel::Info,
-                    "mcp.tools",
-                    &format!("Tool called: {}", tool_name),
-                    Some(json!({ "params": msg.params })),
-                );
-
-                // The actual tool execution is handled by the service layer
-                // which has access to app state. Return a deferred placeholder.
-                rpc_json(protocol::build_response(
-                    id,
-                    json!({
-                        "content": [{
-                            "type": "text",
-                            "text": format!("Tool '{}' execution is handled by the application layer. This response is a placeholder for the MCP server module.", tool_name)
-                        }],
-                        "isError": false,
-                        "_deferred": true
-                    }),
-                ))
-            }
-
-            MethodCategory::ResourcesList => {
-                let resources = crate::resources::get_all_resources();
-                let filtered: Vec<&McpResource> = if config.enabled_resources.is_empty() {
-                    resources.iter().collect()
-                } else {
-                    resources
-                        .iter()
-                        .filter(|r| crate::capabilities::is_resource_enabled(config, &r.uri))
-                        .collect()
-                };
-                rpc_json(protocol::build_response(
-                    id,
-                    json!({ "resources": filtered }),
-                ))
-            }
-
-            MethodCategory::ResourcesTemplatesList => {
-                let templates = crate::resources::get_all_resource_templates();
-                rpc_json(protocol::build_response(
-                    id,
-                    json!({ "resourceTemplates": templates }),
-                ))
-            }
-
-            MethodCategory::ResourcesRead => {
-                // Like tools, resource reads are dispatched upstream
-                let uri = msg
-                    .params
-                    .as_ref()
-                    .and_then(|p| p.get("uri"))
-                    .and_then(|u| u.as_str())
-                    .unwrap_or("");
-
-                if crate::resources::match_resource_uri(uri).is_none() {
-                    rpc_json(protocol::build_error(
-                        id,
-                        error_codes::RESOURCE_NOT_FOUND,
-                        &format!("Resource not found: {}", uri),
-                        None,
-                    ))
-                } else {
-                    events.push(McpEvent {
-                        id: uuid::Uuid::new_v4().to_string(),
-                        event_type: McpEventType::ResourceRead,
-                        timestamp: chrono::Utc::now(),
-                        session_id: session_id.clone(),
-                        details: json!({ "uri": uri }),
-                    });
-
-                    // Placeholder — actual data comes from service layer
-                    rpc_json(protocol::build_response(
-                        id,
-                        json!({
-                            "contents": [{
-                                "uri": uri,
-                                "mimeType": "application/json",
-                                "text": "{}"
-                            }],
-                            "_deferred": true
-                        }),
-                    ))
-                }
-            }
-
-            MethodCategory::ResourcesSubscribe => {
-                let uri = msg
-                    .params
-                    .as_ref()
-                    .and_then(|p| p.get("uri"))
-                    .and_then(|u| u.as_str())
-                    .unwrap_or("");
-
-                if let Some(sid) = session_id.as_ref().or(created_session.as_ref()) {
-                    sessions.add_subscription(sid, uri);
-                    rpc_json(protocol::build_response(id, json!({})))
-                } else {
-                    rpc_json(protocol::build_error(
-                        id,
-                        error_codes::INVALID_REQUEST,
-                        "No active session",
-                        None,
-                    ))
-                }
-            }
-
-            MethodCategory::ResourcesUnsubscribe => {
-                let uri = msg
-                    .params
-                    .as_ref()
-                    .and_then(|p| p.get("uri"))
-                    .and_then(|u| u.as_str())
-                    .unwrap_or("");
-
-                if let Some(sid) = session_id.as_ref().or(created_session.as_ref()) {
-                    sessions.remove_subscription(sid, uri);
-                    rpc_json(protocol::build_response(id, json!({})))
-                } else {
-                    rpc_json(protocol::build_error(
-                        id,
-                        error_codes::INVALID_REQUEST,
-                        "No active session",
-                        None,
-                    ))
-                }
-            }
+            MethodCategory::ToolsList
+            | MethodCategory::ToolsCall
+            | MethodCategory::ResourcesList
+            | MethodCategory::ResourcesRead
+            | MethodCategory::ResourcesTemplatesList => crate::catalog::dispatch(
+                config,
+                method,
+                &id,
+                msg.params.as_ref(),
+                cef_requests.as_deref_mut(),
+            )
+            .expect("implemented catalog method"),
 
             MethodCategory::PromptsList => {
                 let prompts = crate::prompts::get_all_prompts();
@@ -499,7 +384,10 @@ pub fn handle_request(
                         .and_then(|a| serde_json::from_value(a.clone()).ok())
                         .unwrap_or_default();
 
-                    match crate::prompts::generate_prompt_messages(name, &args) {
+                    let messages = is_prompt_enabled(config, name)
+                        .then(|| crate::prompts::generate_prompt_messages(name, &args))
+                        .flatten();
+                    match messages {
                         Some(messages) => {
                             let description =
                                 crate::prompts::get_prompt(name).and_then(|p| p.description);
@@ -528,44 +416,12 @@ pub fn handle_request(
                 }
             }
 
-            MethodCategory::LoggingSetLevel => {
-                if let Some(params) = &msg.params {
-                    if let Ok(level_params) =
-                        serde_json::from_value::<SetLogLevelParams>(params.clone())
-                    {
-                        log_buffer.set_level(level_params.level);
-                        // Also update session-level if applicable
-                        if let Some(sid) = session_id.as_ref().or(created_session.as_ref()) {
-                            sessions.set_log_level(sid, level_params.level);
-                        }
-                        rpc_json(protocol::build_response(id, json!({})))
-                    } else {
-                        rpc_json(protocol::build_error(
-                            id,
-                            error_codes::INVALID_PARAMS,
-                            "Invalid log level",
-                            None,
-                        ))
-                    }
-                } else {
-                    rpc_json(protocol::build_error(
-                        id,
-                        error_codes::INVALID_PARAMS,
-                        "Missing params",
-                        None,
-                    ))
-                }
-            }
-
-            MethodCategory::Unknown(method_name) => {
-                warn!("Unknown MCP method: {}", method_name);
-                rpc_json(protocol::build_error(
-                    id,
-                    error_codes::METHOD_NOT_FOUND,
-                    &format!("Method not found: {}", method_name),
-                    None,
-                ))
-            }
+            MethodCategory::Unknown(ref method_name) => rpc_json(protocol::build_error(
+                id,
+                error_codes::METHOD_NOT_FOUND,
+                &format!("Method not found: {}", method_name),
+                None,
+            )),
 
             _ => rpc_json(protocol::build_error(
                 id,
@@ -575,6 +431,30 @@ pub fn handle_request(
             )),
         };
 
+        let event_type = match category {
+            MethodCategory::ToolsCall => Some(McpEventType::ToolCalled),
+            MethodCategory::ResourcesRead => Some(McpEventType::ResourceRead),
+            MethodCategory::PromptsGet => Some(McpEventType::PromptUsed),
+            _ => None,
+        };
+        if let Some(event_type) = event_type.filter(|_| response.get("result").is_some()) {
+            events.push(McpEvent {
+                id: uuid::Uuid::new_v4().to_string(),
+                event_type,
+                timestamp: chrono::Utc::now(),
+                session_id: session_id.clone(),
+                details: json!({
+                    "method": method,
+                    "name": msg.params.as_ref().and_then(|params| params.get(
+                        if method == "resources/read" { "uri" } else { "name" }
+                    )),
+                    "success": response["result"]["isError"] != true
+                }),
+            });
+        }
+        if modern {
+            modern::stamp(&mut response, method);
+        }
         responses.push(response);
 
         // Touch session to update last_active
@@ -586,15 +466,14 @@ pub fn handle_request(
     // Build final response
     let http_response = if responses.is_empty() {
         McpHttpResponse::accepted()
-    } else if responses.len() == 1 {
+    } else if !is_batch {
         McpHttpResponse::json(200, &responses[0])
     } else {
         McpHttpResponse::json(200, &Value::Array(responses))
     };
 
     // Apply CORS and session headers
-    let transport_config = TransportConfig::from(config);
-    let mut response = http_response.with_cors(&transport_config, None);
+    let mut response = http_response.with_cors(&transport_config, origin);
     if let Some(ref sid) = created_session {
         response = response.with_session_id(sid);
     }
@@ -739,8 +618,8 @@ mod tests {
 
         let outcome = handle_request(&req, &config, &mut sessions, &mut auth, &mut log_buf);
         assert_eq!(outcome.response.status, 200);
-        let body_str = outcome.response.body.unwrap();
-        assert!(body_str.contains("tools"));
+        let body: Value = serde_json::from_str(&outcome.response.body.unwrap()).unwrap();
+        assert_eq!(body["result"]["tools"][0]["name"], "server_status");
     }
 
     #[test]
@@ -753,19 +632,95 @@ mod tests {
         .unwrap();
 
         let req = make_post(&body);
+        for key in ["", "test-key-12345"] {
+            let config = McpServerConfig {
+                enabled: true,
+                require_auth: true,
+                api_key: key.to_string(),
+                ..McpServerConfig::default()
+            };
+            let mut sessions =
+                SessionManager::new(config.max_sessions, config.session_timeout_secs);
+            let mut auth = AuthManager::new(config.api_key.clone(), config.require_auth);
+            let mut log_buf = McpLogBuffer::new(config.log_level);
+            let outcome = handle_request(&req, &config, &mut sessions, &mut auth, &mut log_buf);
+            assert_eq!(outcome.response.status, 401);
+        }
+    }
+
+    #[test]
+    fn authenticated_dispatch_matches_discovery_and_negotiated_version() {
         let config = McpServerConfig {
             enabled: true,
-            require_auth: true,
-            api_key: "test-key-12345".to_string(),
+            api_key: "test-key".to_string(),
+            enabled_prompts: vec!["fixture-unavailable".into()],
             ..McpServerConfig::default()
         };
         let mut sessions = SessionManager::new(config.max_sessions, config.session_timeout_secs);
         let mut auth = AuthManager::new(config.api_key.clone(), config.require_auth);
         let mut log_buf = McpLogBuffer::new(config.log_level);
-
-        // Without auth header → denied
-        let outcome = handle_request(&req, &config, &mut sessions, &mut auth, &mut log_buf);
-        assert_eq!(outcome.response.status, 401);
+        let mut post = |method: &str, params: Value, session: Option<&str>| {
+            let mut request = make_post(
+                &json!({
+                    "jsonrpc": "2.0", "id": 1, "method": method, "params": params
+                })
+                .to_string(),
+            );
+            request
+                .headers
+                .insert("authorization".into(), "Bearer test-key".into());
+            request
+                .headers
+                .insert("Origin".into(), "http://localhost:3000".into());
+            if let Some(session) = session {
+                request
+                    .headers
+                    .insert("mcp-session-id".into(), session.into());
+            }
+            let outcome = handle_request(&request, &config, &mut sessions, &mut auth, &mut log_buf);
+            assert_eq!(outcome.response.status, 200);
+            assert_eq!(
+                outcome.response.headers["Access-Control-Allow-Origin"],
+                "http://localhost:3000"
+            );
+            let body: Value = serde_json::from_str(&outcome.response.body.unwrap()).unwrap();
+            (body, outcome.new_session_id)
+        };
+        let (init, session) = post(
+            "initialize",
+            json!({
+                "protocolVersion": "2024-11-05", "capabilities": {},
+                "clientInfo": { "name": "fixture", "version": "1.0" }
+            }),
+            None,
+        );
+        assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
+        assert!(init["result"]["capabilities"].get("tools").is_some());
+        let session = session.as_deref();
+        assert_eq!(post("ping", json!({}), session).0["result"], json!({}));
+        assert_eq!(
+            post("resources/list", json!({}), session).0["result"]["resources"][0]["uri"],
+            "sorng://mcp/status"
+        );
+        assert_eq!(
+            post(
+                "tools/call",
+                json!({"name":"fixture", "arguments":{"value":"synthetic"}}),
+                session
+            )
+            .0["error"]["code"],
+            error_codes::INVALID_PARAMS
+        );
+        assert_eq!(
+            post(
+                "prompts/get",
+                json!({"name":"connect-to-server", "arguments":{"hostname":"fixture.invalid"}}),
+                session
+            )
+            .0["error"]["code"],
+            error_codes::INVALID_PARAMS
+        );
+        assert!(log_buf.get_entries(10).is_empty());
     }
 
     #[test]

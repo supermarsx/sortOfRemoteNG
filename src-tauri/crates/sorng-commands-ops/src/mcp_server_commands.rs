@@ -1,3 +1,7 @@
+mod cef_requests {
+    pub use crate::mcp_server::cef_requests::*;
+}
+
 mod logging {
     pub use crate::mcp_server::logging::*;
 }

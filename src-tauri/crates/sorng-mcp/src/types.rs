@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 // ── MCP Protocol Version ────────────────────────────────────────────
 
-/// Current MCP protocol version supported by this server.
+/// Default handshake protocol version for legacy MCP clients.
 pub const MCP_PROTOCOL_VERSION: &str = "2025-03-26";
 
 /// Server name as reported in the initialize response.
@@ -416,7 +416,7 @@ pub struct CancelParams {
 
 /// Configuration for the MCP server (persisted in app settings).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase")]
 pub struct McpServerConfig {
     /// Whether the MCP server is enabled (disabled by default).
     pub enabled: bool,
@@ -425,38 +425,55 @@ pub struct McpServerConfig {
     /// Host to bind to (default: "127.0.0.1" — localhost only).
     pub host: String,
     /// Require authentication for incoming connections.
+    #[serde(alias = "require_auth")]
     pub require_auth: bool,
-    /// API key for authentication (auto-generated if empty).
+    /// API key required to start the loopback listener.
+    #[serde(alias = "api_key")]
     pub api_key: String,
     /// Whether to allow remote connections (default: false, localhost only).
+    #[serde(alias = "allow_remote")]
     pub allow_remote: bool,
     /// Maximum concurrent MCP sessions.
+    #[serde(alias = "max_sessions")]
     pub max_sessions: u32,
     /// Session timeout in seconds (0 = no timeout).
+    #[serde(alias = "session_timeout_secs")]
     pub session_timeout_secs: u64,
     /// Enable CORS headers.
+    #[serde(alias = "cors_enabled")]
     pub cors_enabled: bool,
-    /// Allowed CORS origins (empty = allow all when cors_enabled).
+    /// Exact browser origins. An empty list admits loopback and the app origin.
+    #[serde(alias = "cors_origins")]
     pub cors_origins: Vec<String>,
-    /// Rate limit: max requests per minute per session (0 = unlimited).
+    /// Maximum requests per minute across the listener (1 to 600).
+    #[serde(alias = "rate_limit_per_minute")]
     pub rate_limit_per_minute: u32,
     /// Enable structured logging via MCP notifications.
+    #[serde(alias = "logging_enabled")]
     pub logging_enabled: bool,
     /// Minimum log level for MCP logging.
+    #[serde(alias = "log_level")]
     pub log_level: McpLogLevel,
     /// Tools to expose (empty = all tools).
+    #[serde(alias = "enabled_tools")]
     pub enabled_tools: Vec<String>,
     /// Resources to expose (empty = all resources).
+    #[serde(alias = "enabled_resources")]
     pub enabled_resources: Vec<String>,
     /// Prompts to expose (empty = all prompts).
+    #[serde(alias = "enabled_prompts")]
     pub enabled_prompts: Vec<String>,
     /// Whether to include sensitive data (passwords, keys) in resources.
+    #[serde(alias = "expose_sensitive_data")]
     pub expose_sensitive_data: bool,
     /// Custom server instructions sent to clients.
+    #[serde(alias = "server_instructions")]
     pub server_instructions: String,
     /// Enable SSE streaming for long-running operations.
+    #[serde(alias = "sse_enabled")]
     pub sse_enabled: bool,
     /// Auto-start the MCP server when the app launches.
+    #[serde(alias = "auto_start")]
     pub auto_start: bool,
 }
 
@@ -480,8 +497,8 @@ impl Default for McpServerConfig {
             enabled_resources: vec![],
             enabled_prompts: vec![],
             expose_sensitive_data: false,
-            server_instructions: "SortOfRemote NG MCP Server — manage remote connections, execute SSH commands, transfer files, and query databases through AI assistant integration.".to_string(),
-            sse_enabled: true,
+            server_instructions: "Use the capability lists to discover available SortOfRemote NG operations. CEF requests require a desktop decision.".to_string(),
+            sse_enabled: false,
             auto_start: false,
         }
     }

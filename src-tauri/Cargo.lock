@@ -11635,11 +11635,14 @@ dependencies = [
 name = "sorng-mcp"
 version = "26.51.0"
 dependencies = [
+ "axum",
+ "base64 0.23.1",
  "chrono",
  "log",
  "serde",
  "serde_json",
  "tokio",
+ "url",
  "uuid",
 ]
 

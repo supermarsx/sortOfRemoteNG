@@ -4,6 +4,7 @@
 // All commands take `McpServiceState` via Tauri's managed state.
 
 use super::logging::McpLogEntry;
+use super::cef_requests::{CefAction, CefRequest};
 use super::service::McpServiceState;
 use super::types::*;
 
@@ -15,6 +16,23 @@ use std::collections::HashMap;
 pub fn mcp_get_status(state: tauri::State<'_, McpServiceState>) -> Result<McpServerStatus, String> {
     let service = state.lock().map_err(|e| e.to_string())?;
     Ok(service.get_status())
+}
+
+#[tauri::command]
+pub fn mcp_pending_cef_request(
+    state: tauri::State<'_, McpServiceState>,
+) -> Result<Option<CefRequest>, String> {
+    let service = state.lock().map_err(|e| e.to_string())?;
+    Ok(service.pending_cef_request())
+}
+
+#[tauri::command]
+pub fn mcp_consume_cef_request(
+    state: tauri::State<'_, McpServiceState>,
+    id: String,
+) -> Result<Option<CefAction>, String> {
+    let mut service = state.lock().map_err(|e| e.to_string())?;
+    Ok(service.consume_cef_request(&id))
 }
 
 /// Start the MCP server.
@@ -187,6 +205,8 @@ pub fn mcp_handle_request(
 pub fn get_command_names() -> Vec<&'static str> {
     vec![
         "mcp_get_status",
+        "mcp_pending_cef_request",
+        "mcp_consume_cef_request",
         "mcp_start_server",
         "mcp_stop_server",
         "mcp_get_config",
