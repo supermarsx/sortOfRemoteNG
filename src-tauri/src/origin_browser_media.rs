@@ -9,13 +9,13 @@ use std::{
 use tauri::WebviewWindow;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-struct PromptSlot(String);
+pub(super) struct PromptSlot(String);
 fn slots() -> &'static Mutex<HashSet<String>> {
     static SLOTS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
     SLOTS.get_or_init(Mutex::default)
 }
 impl PromptSlot {
-    fn reserve(window: &WebviewWindow) -> Option<Self> {
+    pub(super) fn reserve(window: &WebviewWindow) -> Option<Self> {
         slots()
             .lock()
             .ok()?

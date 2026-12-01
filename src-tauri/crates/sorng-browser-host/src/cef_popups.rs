@@ -105,6 +105,10 @@ struct PopupSink {
     source: Arc<dyn BrowserEventSink>,
 }
 impl BrowserEventSink for PopupSink {
+    fn on_website_dialog(&self, dialog: WebsiteDialog, reply: WebsiteDialogReply) -> bool {
+        self.source.on_website_dialog(dialog, reply)
+    }
+
     fn on_security(&self, evidence: NativeSecurityEvidence) {
         self.source.on_security(evidence);
     }

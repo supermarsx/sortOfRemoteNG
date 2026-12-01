@@ -40,7 +40,7 @@ async fn popup_and_nested_children_inherit_dialog_policy_and_keep_close_fencing(
             state.browser_id = Some(41);
             drop(state);
             let mut browser = super::super::tests::focus_browser(1, 41);
-            let handler = NativeJsDialog::new(view.clone());
+            let handler = dialog_handler(view.clone());
             let mut suppress = 7;
             assert_eq!(handler.on_jsdialog(
                 Some(&mut browser), None, JsdialogType::ALERT, None, None, None,

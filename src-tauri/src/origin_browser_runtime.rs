@@ -8,7 +8,10 @@ use crate::origin_browser_startup_diagnostics::{
 };
 use crate::origin_browser_observability::HttpCacheDiagnostic;
 use sorng_browser_host::{
-    cef_browser::{BrowserEvent, BrowserEventSink, BrowserFault, CefBrowserHost},
+    cef_browser::{
+        BrowserEvent, BrowserEventSink, BrowserFault, CefBrowserHost, WebsiteDialog,
+        WebsiteDialogReply,
+    },
     cef_context::{PreparationStatus, PrivateRequestContext},
     cef_runtime::{CefRuntime, RuntimeError, ScheduleWake, WakeUnavailable},
     cef_session_retention::{RetentionPolicy, SignInCookie},
@@ -38,6 +41,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{Emitter, Manager, WebviewWindow};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 #[path = "origin_browser_login.rs"]
 mod login;
@@ -1367,7 +1371,59 @@ struct Sink {
     window: WebviewWindow,
     attempt: Arc<Attempt>,
 }
+
+fn show_website_dialog(attempt: Arc<Attempt>, dialog: WebsiteDialog, reply: WebsiteDialogReply) {
+    if !attempt.current() || !reply.is_pending() {
+        return;
+    }
+    let parent = UI.with(|runtime| {
+        let runtime = runtime.try_borrow().ok()?;
+        let view = runtime
+            .as_ref()?
+            .views
+            .get(&attempt.identity.attempt_id().to_string())?;
+        Arc::ptr_eq(&view.attempt, &attempt).then(|| view.display_window().clone())
+    });
+    let Some(parent) = parent else { return };
+    let Some(slot) = media::PromptSlot::reserve(&parent) else {
+        return;
+    };
+    let title = match dialog.origin {
+        Some(origin) => format!("Website message from {origin}"),
+        None => "Website message".to_owned(),
+    };
+    let buttons = if dialog.confirmation {
+        MessageDialogButtons::OkCancel
+    } else {
+        MessageDialogButtons::Ok
+    };
+    parent
+        .dialog()
+        .message(dialog.message)
+        .title(title)
+        .parent(&parent)
+        .buttons(buttons)
+        .show(move |accepted| {
+            let _slot = slot;
+            reply.complete(accepted && attempt.current());
+        });
+}
+
 impl BrowserEventSink for Sink {
+    fn on_website_dialog(&self, dialog: WebsiteDialog, reply: WebsiteDialogReply) -> bool {
+        if dialog.identity != self.attempt.identity || !self.attempt.current() {
+            return true;
+        }
+        let window = self.window.clone();
+        let attempt = self.attempt.clone();
+        // Tauri may run a main-thread dispatch inline. Queue from a worker so
+        // presentation happens after the CEF callback and registry borrows.
+        tauri::async_runtime::spawn(async move {
+            let _ = window.run_on_main_thread(move || show_website_dialog(attempt, dialog, reply));
+        });
+        true
+    }
+
     fn on_native_focus(&self, identity: &sorng_protocols::origin_browser::BrowserIdentity) {
         if identity != &self.attempt.identity || !self.attempt.current() { return; }
         // Local to the owning shell window, never broadcast to other windows.

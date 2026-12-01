@@ -19,6 +19,10 @@ mod cef_security;
 pub use cef_security::NativeSecurityEvidence;
 #[path = "cef_context_menu.rs"]
 mod context_menu;
+#[path = "cef_website_dialog.rs"]
+mod website_dialog;
+pub use website_dialog::{WebsiteDialog, WebsiteDialogReply};
+use website_dialog::dialog_handler;
 pub use cef_find::{NativeFindCompletion, NativeFindResult};
 #[path = "cef_login_totp.rs"]
 mod login_totp;
@@ -293,6 +297,11 @@ pub trait BrowserEventSink: Send + Sync {
     /// A current visible native view took focus from the shell (for example,
     /// a click outside an application context menu). No page data or authority.
     fn on_native_focus(&self, _identity: &BrowserIdentity) {}
+    /// Return true after taking responsibility for the reply. Dropping the
+    /// reply cancels the dialog. A sink without UI can use CEF's default.
+    fn on_website_dialog(&self, _dialog: WebsiteDialog, _reply: WebsiteDialogReply) -> bool {
+        false
+    }
     /// Private certificate metadata for the exact current view. Observation
     /// only: implementations must enqueue promptly and never grant trust.
     fn on_security(&self, _evidence: NativeSecurityEvidence) {}
@@ -3660,7 +3669,7 @@ wrap_client! {
         fn focus_handler(&self) -> Option<FocusHandler> { Some(NativeFocus::new(self.shared.clone())) }
         fn find_handler(&self) -> Option<FindHandler> { Some(cef_find::handler(self.shared.clone())) }
         fn dialog_handler(&self) -> Option<DialogHandler> { Some(NativeFileDialog::new(self.shared.clone())) }
-        fn jsdialog_handler(&self) -> Option<JsdialogHandler> { Some(NativeJsDialog::new(self.shared.clone())) }
+        fn jsdialog_handler(&self) -> Option<JsdialogHandler> { Some(dialog_handler(self.shared.clone())) }
         fn permission_handler(&self) -> Option<PermissionHandler> { Some(NativePermissions::new(self.shared.clone())) }
         fn download_handler(&self) -> Option<DownloadHandler> { Some(self.downloads.handler()) }
         fn drag_handler(&self) -> Option<DragHandler> { Some(NativeDrag::new(self.shared.clone())) }
@@ -3912,36 +3921,6 @@ wrap_dialog_handler! {
             _accept_filters: Option<&mut CefStringList>, _accept_extensions: Option<&mut CefStringList>,
             _accept_descriptions: Option<&mut CefStringList>, callback: Option<&mut FileDialogCallback>) -> i32 {
             if let Some(callback) = callback { callback.cancel(); }
-            1
-        }
-    }
-}
-
-wrap_jsdialog_handler! {
-    struct NativeJsDialog { shared: Arc<Shared> }
-    impl JsdialogHandler {
-        fn on_jsdialog(&self, browser: Option<&mut Browser>, _origin_url: Option<&CefString>,
-            _dialog_type: JsdialogType, _message_text: Option<&CefString>, _default_prompt_text: Option<&CefString>,
-            callback: Option<&mut JsdialogCallback>, suppress_message: Option<&mut i32>) -> i32 {
-            let allowed = self.shared.page_dialogs_allowed(browser.as_deref());
-            // Let CEF present its standard dialog and deliver the user's own
-            // answer. Suppression also retains CEF's dialog-spam protection.
-            // Neither path completes or retains the callback ourselves.
-            if let Some(suppress) = suppress_message {
-                *suppress = i32::from(!allowed);
-                return 0;
-            }
-            if allowed { return 0; }
-            // A malformed callback cannot fall through to native presentation.
-            if let Some(callback) = callback { callback.cont(0, None); }
-            1
-        }
-        fn on_before_unload_dialog(&self, browser: Option<&mut Browser>, _message_text: Option<&CefString>,
-            _is_reload: i32, callback: Option<&mut JsdialogCallback>) -> i32 {
-            if self.shared.page_dialogs_allowed(browser.as_deref()) { return 0; }
-            // Owner cleanup revokes the attempt before CloseBrowser(true).
-            // Disabled, protected, hidden or closing views cannot hold it open.
-            if let Some(callback) = callback { callback.cont(1, None); }
             1
         }
     }

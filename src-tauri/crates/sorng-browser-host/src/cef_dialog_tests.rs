@@ -8,9 +8,9 @@ impl BrowserEventSink for Sink {
     fn on_event(&self, _: BrowserEvent) {}
 }
 
-type Answers = Arc<Mutex<Vec<(i32, bool)>>>;
+pub(super) type Answers = Arc<Mutex<Vec<(i32, bool)>>>;
 
-fn completion(answers: Answers) -> JsdialogCallback {
+pub(super) fn completion(answers: Answers) -> JsdialogCallback {
     use cef::rc::{ConvertReturnValue, RcImpl};
     use cef::sys::{_cef_jsdialog_callback_t, cef_string_t};
 
@@ -34,7 +34,7 @@ fn completion(answers: Answers) -> JsdialogCallback {
     raw.wrap_result()
 }
 
-async fn owner() -> Arc<Shared> {
+pub(super) async fn owner() -> Arc<Shared> {
     let shared = Arc::new(fixture(Arc::new(Sink)).await);
     shared.state.lock().unwrap().browser_id = Some(41);
     shared
@@ -44,7 +44,7 @@ async fn owner() -> Arc<Shared> {
 async fn saved_opt_in_delegates_alert_confirm_and_prompt_without_answering() {
     let shared = owner().await;
     let mut browser = focus_browser(1, 41);
-    let handler = NativeJsDialog::new(shared.clone());
+    let handler = dialog_handler(shared.clone());
     let answers = Answers::default();
     let mut callback = completion(answers.clone());
     assert!(!shared.allow_page_dialogs.load(Ordering::Acquire));
@@ -136,7 +136,7 @@ async fn protected_hidden_closing_closed_faulted_and_revoked_views_suppress_dial
             }
             _ => unreachable!(),
         }
-        let handler = NativeJsDialog::new(shared.clone());
+        let handler = dialog_handler(shared.clone());
         let answers = Answers::default();
         let mut callback = completion(answers.clone());
         let mut suppress = 0;
@@ -169,7 +169,7 @@ async fn protected_hidden_closing_closed_faulted_and_revoked_views_suppress_dial
 async fn missing_invalid_and_foreign_browsers_cannot_present_dialogs() {
     let shared = owner().await;
     shared.allow_page_dialogs.store(true, Ordering::Release);
-    let handler = NativeJsDialog::new(shared.clone());
+    let handler = dialog_handler(shared.clone());
     let mut invalid = focus_browser(0, 41);
     let mut foreign = focus_browser(1, 42);
     for browser in [None, Some(&mut invalid), Some(&mut foreign)] {
@@ -195,7 +195,7 @@ async fn missing_invalid_and_foreign_browsers_cannot_present_dialogs() {
 async fn before_unload_waits_for_user_only_on_an_allowed_live_view() {
     let shared = owner().await;
     let mut browser = focus_browser(1, 41);
-    let handler = NativeJsDialog::new(shared.clone());
+    let handler = dialog_handler(shared.clone());
     let answers = Answers::default();
     let mut callback = completion(answers.clone());
     for allowed in [false, true] {
@@ -230,7 +230,7 @@ async fn before_unload_waits_for_user_only_on_an_allowed_live_view() {
 async fn absent_suppression_output_cancels_without_accepting_confirm_or_prompt() {
     let shared = owner().await;
     let mut browser = focus_browser(1, 41);
-    let handler = NativeJsDialog::new(shared.clone());
+    let handler = dialog_handler(shared.clone());
     let answers = Answers::default();
     let mut callback = completion(answers.clone());
     for kind in [JsdialogType::CONFIRM, JsdialogType::PROMPT] {
