@@ -682,6 +682,28 @@ export function useRDPClient(session: ConnectionSession) {
     inputQueued: boolean;
   } | null>(null);
   const clipboardWriteTailRef = useRef<Promise<void>>(Promise.resolve());
+  const clipboardCopyRef = useRef<{
+    actor: ClipboardActor;
+    toastId: string;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const finishClipboardCopy = useCallback(
+    (
+      copy: NonNullable<typeof clipboardCopyRef.current>,
+      message?: string,
+      type: "success" | "error" = "error",
+    ) => {
+      if (clipboardCopyRef.current !== copy) return;
+      clipboardCopyRef.current = null;
+      clearTimeout(copy.timer);
+      if (message) {
+        toast.update(copy.toastId, { type, message });
+      } else {
+        toast.remove(copy.toastId);
+      }
+    },
+    [toast],
+  );
   const remoteClipboardRef = useRef<{
     actor: ClipboardActor;
     generation: number;
@@ -727,21 +749,36 @@ export function useRDPClient(session: ConnectionSession) {
   useEffect(() => {
     clipboardMountedRef.current = true;
     const lifetime = ++clipboardLifetimeRef.current;
-    const changed = (event: Event) => {
+    const blur = () => {
       clipboardOwnerGenerationRef.current++;
-      if (event.type === "blur") releaseClipboardModifiers();
+      releaseClipboardModifiers();
+      const copy = clipboardCopyRef.current;
+      if (copy) {
+        finishClipboardCopy(copy, "Remote clipboard copy was interrupted.");
+      }
+    };
+    const changed = (event: Event) => {
+      if (event.type === "blur") blur();
+      else clipboardOwnerGenerationRef.current++;
+    };
+    const hidden = () => {
+      if (document.visibilityState === "hidden") blur();
     };
     window.addEventListener("blur", changed);
     window.addEventListener("focus", changed);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       releaseClipboardModifiers();
       clipboardMountedRef.current = false;
       window.removeEventListener("blur", changed);
       window.removeEventListener("focus", changed);
+      document.removeEventListener("visibilitychange", hidden);
       clipboardLifetimeRef.current = lifetime + 1;
       clipboardPasteRef.current = null;
+      const copy = clipboardCopyRef.current;
+      if (copy) finishClipboardCopy(copy);
     };
-  }, [releaseClipboardModifiers]);
+  }, [finishClipboardCopy, releaseClipboardModifiers]);
   const clipboardHasActiveOwner = useCallback(
     () =>
       clipboardRenderActiveRef.current &&
@@ -763,6 +800,19 @@ export function useRDPClient(session: ConnectionSession) {
       isClipboardDirectionEnabled,
     ],
   );
+  useEffect(() => {
+    const copy = clipboardCopyRef.current;
+    if (copy && !isClipboardAllowed("server-to-client", copy.actor)) {
+      finishClipboardCopy(copy, "Remote clipboard copy was interrupted.");
+    }
+  }, [
+    clipboardPolicyKey,
+    finishClipboardCopy,
+    isClipboardAllowed,
+    isConnected,
+    isRenderActive,
+    rdpSessionId,
+  ]);
 
   useEffect(() => {
     clipboardAppliedRef.current = null;
@@ -1193,16 +1243,27 @@ export function useRDPClient(session: ConnectionSession) {
 
   const handleCopyToClipboard = useCallback(async () => {
     const actor = rdpStatusAuthorityRef.current;
-    if (!actor || !isClipboardAllowed("server-to-client", actor)) return;
+    if (
+      !actor ||
+      clipboardCopyRef.current ||
+      !isClipboardAllowed("server-to-client", actor)
+    ) return;
+    const copy = {
+      actor,
+      toastId: toast.loading("Copying remote clipboard…"),
+      timer: setTimeout(() => {
+        finishClipboardCopy(copy, "Remote clipboard copy timed out.");
+      }, 10_000),
+    };
+    clipboardCopyRef.current = copy;
     try {
       await invoke("rdp_clipboard_paste", {
         sessionId: actor.backendSessionId,
       });
     } catch {
-      if (isClipboardAllowed("server-to-client", actor))
-        toast.error("Remote clipboard could not be requested.");
+      finishClipboardCopy(copy, "Remote clipboard could not be requested.");
     }
-  }, [isClipboardAllowed, toast]);
+  }, [finishClipboardCopy, isClipboardAllowed, toast]);
 
   const handlePasteFromClipboard = useCallback(
     async (shortcut: "ctrl-v" | "shift-insert" = "ctrl-v") => {
@@ -3364,9 +3425,10 @@ export function useRDPClient(session: ConnectionSession) {
           clipboardPasteRef.current = null;
           setClipboardPasteBusy(false);
           setClipboardPolicyStatus("error");
-          toast.warning(
-            "RDP clipboard is unavailable. Reconnect this session.",
-          );
+          const message = "RDP clipboard is unavailable. Reconnect this session.";
+          const copy = clipboardCopyRef.current;
+          if (copy?.actor === actor) finishClipboardCopy(copy, message);
+          else toast.warning(message);
         },
       ),
     );
@@ -3394,6 +3456,10 @@ export function useRDPClient(session: ConnectionSession) {
           }
           if (cf.generation < remote.generation) return;
           remote.generation = cf.generation;
+          const copy = clipboardCopyRef.current;
+          if (!cf.has_text && copy?.actor === actor) {
+            finishClipboardCopy(copy, "The remote clipboard has no text to copy.");
+          }
           if (
             !isClipboardAllowed("server-to-client", actor) ||
             !cf.has_text ||
@@ -3436,6 +3502,8 @@ export function useRDPClient(session: ConnectionSession) {
           if (!isClipboardAllowed("server-to-client", actor)) return;
           const ownership = clipboardOwnerGenerationRef.current;
           const policyGeneration = clipboardPolicyRef.current.generation;
+          const pendingCopy = clipboardCopyRef.current;
+          const copy = pendingCopy?.actor === actor ? pendingCopy : null;
           clipboardWriteTailRef.current = clipboardWriteTailRef.current.then(
             async () => {
               if (
@@ -3449,8 +3517,16 @@ export function useRDPClient(session: ConnectionSession) {
                 return;
               try {
                 await navigator.clipboard.writeText(cd.text);
+                if (copy) {
+                  finishClipboardCopy(copy, "Remote clipboard copied.", "success");
+                }
               } catch {
-                if (!cleaned && isClipboardAllowed("server-to-client", actor))
+                if (copy) {
+                  finishClipboardCopy(
+                    copy,
+                    "Remote clipboard could not be copied to this device.",
+                  );
+                } else if (!cleaned && isClipboardAllowed("server-to-client", actor))
                   toast.warning(
                     "Remote clipboard could not be copied to this device.",
                   );
@@ -3565,6 +3641,7 @@ export function useRDPClient(session: ConnectionSession) {
   }, [
     cleanup,
     dispatch,
+    finishClipboardCopy,
     isClipboardAllowed,
     isClipboardActorCurrent,
     publishSessionUpdate,

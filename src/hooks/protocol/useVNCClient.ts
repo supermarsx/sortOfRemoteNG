@@ -1,12 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { useSessionRenderActivity } from "../../contexts/SessionRenderActivityContext";
+import { ToastContext } from "../../contexts/ToastContext";
 import { useConnections } from "../../contexts/useConnections";
 import type { ConnectionSession } from "../../types/connection/connection";
 import { sanitizeBehaviorText } from "../../utils/behavior/template";
@@ -311,6 +313,8 @@ const validateFrameAckResult = (
 };
 
 export function useVNCClient(session: ConnectionSession) {
+  const toast = useContext(ToastContext)?.toast;
+  const clipboardCopyBusy = useRef(false);
   const { isActive: isRenderActive } = useSessionRenderActivity();
   const { state, dispatch } = useConnections();
   const connection = resolveRuntimeConnection(
@@ -1580,13 +1584,35 @@ export function useVNCClient(session: ConnectionSession) {
   }, [canSendInput, canSendInteraction, markError]);
 
   const copyRemoteClipboard = useCallback(async () => {
-    if (remoteClipboard === null || !canSendInteraction()) return;
+    if (
+      remoteClipboard === null ||
+      clipboardCopyBusy.current ||
+      !canSendInteraction()
+    ) {
+      return;
+    }
+    clipboardCopyBusy.current = true;
+    const toastId = toast?.loading("Copying remote clipboard…");
     try {
       await navigator.clipboard.writeText(remoteClipboard);
+      if (toastId) {
+        toast?.update(toastId, {
+          type: "success",
+          message: "Remote clipboard copied.",
+        });
+      }
     } catch (error) {
+      if (toastId) {
+        toast?.update(toastId, {
+          type: "error",
+          message: "Remote clipboard could not be copied to this device.",
+        });
+      }
       if (canSendInteraction()) markError(error);
+    } finally {
+      clipboardCopyBusy.current = false;
     }
-  }, [canSendInteraction, markError, remoteClipboard]);
+  }, [canSendInteraction, markError, remoteClipboard, toast]);
 
   const disconnect = useCallback(async () => {
     const sessionId = backendRef.current;

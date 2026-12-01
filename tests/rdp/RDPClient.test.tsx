@@ -5035,6 +5035,33 @@ describe("RDPClient", () => {
         deviceRedirection: { clipboard: enabled, clipboardDirection: value },
       };
     }
+    it.each(["success", "failure"] as const)(
+      "shows progress until remote text is written locally, then reports %s",
+      async (outcome) => {
+        const { result } = await connected();
+        const pending = deferred<void>();
+        clipboard.writeText.mockReturnValueOnce(pending.promise);
+        await act(async () => result.current.handleCopyToClipboard());
+        expect(screen.getByText("Copying remote clipboard…")).toBeInTheDocument();
+        await act(async () => {
+          mockListeners["rdp://clipboard-data"]({
+            payload: { session_id: "rdp-session-123", text: "private text", generation: 1 },
+          });
+        });
+        expect(clipboard.writeText).toHaveBeenCalledWith("private text");
+        expect(screen.getByText("Copying remote clipboard…")).toBeInTheDocument();
+        await act(async () => {
+          if (outcome === "success") pending.resolve();
+          else pending.reject(new Error("private clipboard error"));
+        });
+        const message = outcome === "success"
+          ? "Remote clipboard copied."
+          : "Remote clipboard could not be copied to this device.";
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(screen.queryByText("Copying remote clipboard…")).not.toBeInTheDocument();
+        expect(screen.queryByText(/private (text|clipboard error)/)).not.toBeInTheDocument();
+      },
+    );
     it("publishes local text before sending a balanced remote paste chord", async () => {
       const { result } = await connected();
       mockInvoke.mockClear();

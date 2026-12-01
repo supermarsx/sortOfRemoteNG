@@ -1,6 +1,7 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionRenderActivityProvider } from "../../src/components/session/SessionRenderActivity";
+import { ToastProvider } from "../../src/contexts/ToastContext";
 import type {
   Connection,
   ConnectionSession,
@@ -421,6 +422,7 @@ afterEach(async () => {
   await flushAsyncWork();
   vi.clearAllTimers();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   HTMLCanvasElement.prototype.getContext = originalGetContext;
   if (originalVisibilityDescriptor) {
     Object.defineProperty(
@@ -1126,6 +1128,46 @@ describe("useVNCClient render activity", () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
+  it.each(["success", "failure"] as const)(
+    "replaces the remote clipboard progress toast with %s",
+    async (outcome) => {
+      const pending = deferred<void>();
+      const writeText = vi.fn(() => pending.promise);
+      vi.stubGlobal(
+        "navigator",
+        Object.create(navigator, { clipboard: { value: { writeText } } }),
+      );
+      queueResponse("get_vnc_session_stats", () =>
+        pollWith({ kind: "clipboard", text: "private VNC clipboard" }),
+      );
+      render(
+        <ToastProvider>
+          <SessionRenderActivityProvider isActive>
+            <Probe session={makeSession()} />
+          </SessionRenderActivityProvider>
+        </ToastProvider>,
+      );
+      await flushAsyncWork();
+      const client = clients.get("vnc-frontend-1");
+      if (!client) throw new Error("VNC client did not mount");
+      let copy!: Promise<void>;
+      act(() => {
+        copy = client.copyRemoteClipboard();
+      });
+      expect(writeText).toHaveBeenCalledWith("private VNC clipboard");
+      expect(screen.getByText("Copying remote clipboard…")).toBeInTheDocument();
+      await act(async () => {
+        if (outcome === "success") pending.resolve();
+        else pending.reject(new Error("Local clipboard rejected the write"));
+        await copy;
+      });
+      expect(screen.queryByText("Copying remote clipboard…")).not.toBeInTheDocument();
+      expect(screen.getByText(outcome === "success"
+        ? "Remote clipboard copied."
+        : "Remote clipboard could not be copied to this device."
+      )).toBeInTheDocument();
+    },
+  );
   it("blocks key, pointer, and clipboard sends while inactive", async () => {
     const readText = vi.fn().mockResolvedValue("local clipboard");
     Object.defineProperty(navigator, "clipboard", {
