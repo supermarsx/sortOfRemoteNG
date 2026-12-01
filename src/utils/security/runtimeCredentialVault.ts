@@ -143,17 +143,14 @@ export interface RuntimeVaultAttempt {
   assertCurrent: () => void;
 }
 
-/** Owner, saved-target and entry checks shared by every runtime disclosure. */
-async function openRuntimeVaultEntry(
-  { api, connection, session, target, assertCurrent }: RuntimeVaultAttempt,
-  credentialId: string,
-): Promise<{
-  snapshot: DatabaseCredentialSnapshot;
-  row: DatabaseCredentialMetadata;
-  check: () => void;
-}> {
+function runtimeVaultGuard({
+  api,
+  connection,
+  session,
+  target,
+  assertCurrent,
+}: RuntimeVaultAttempt) {
   const scope = api.scope ? { ...api.scope } : null;
-  const key = runtimeCredentialTargetKey(connection);
   const check = () => {
     assertCurrent();
     if (
@@ -177,7 +174,22 @@ async function openRuntimeVaultEntry(
     target.assertAccessible();
   };
   check();
-  const snapshot = await api.list(scope!);
+  return { scope: scope!, check };
+}
+
+/** Owner, saved-target and entry checks shared by runtime disclosure. */
+async function openRuntimeVaultEntry(
+  input: RuntimeVaultAttempt,
+  credentialId: string,
+): Promise<{
+  snapshot: DatabaseCredentialSnapshot;
+  row: DatabaseCredentialMetadata;
+  check: () => void;
+}> {
+  const { api, connection, target } = input;
+  const { scope, check } = runtimeVaultGuard(input);
+  const key = runtimeCredentialTargetKey(connection);
+  const snapshot = await api.list(scope);
   check();
   const row = snapshot.entries.find((item) => item.id === credentialId);
   if (!row)
@@ -227,6 +239,30 @@ export async function resolveRuntimeVaultCredential(
   )
     throw new Error("Unsupported vault disclosure purpose.");
   if (intent === "deviceTrust") synologyDeviceTrustTarget(connection);
+  const copyFacet =
+    intent === "manual-copy-username"
+      ? "username"
+      : intent === "manual-copy-password"
+        ? "password"
+        : intent === "totp"
+          ? "totp"
+          : null;
+  if (!validateOnly && copyFacet && api.resolveConnectionCopy) {
+    const { scope, check } = runtimeVaultGuard(input);
+    const facets = await api.resolveConnectionCopy(
+      scope,
+      connection,
+      copyFacet,
+    );
+    check();
+    if (
+      copyFacet === "totp"
+        ? !Array.isArray(facets.totp) || facets.totp.length === 0
+        : typeof facets[copyFacet] !== "string"
+    )
+      throw new Error("The requested credential facet is unavailable.");
+    return { facets, assertCurrent: check };
+  }
   const website =
     (connection.protocol === "http" || connection.protocol === "https") &&
     !isSynologyFileConnection(connection);

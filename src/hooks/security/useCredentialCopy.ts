@@ -229,11 +229,21 @@ export function useCredentialCopy(
         runtimeCredentialTargetKey(saved!) !== key
       )
         throw new CredentialFailure("connection-changed");
-      await step(target.verifyCurrent()).catch(because("database-unavailable"));
-      check();
       const source = normalizeConnectionCredentialSource(
         connection!.credentialSource,
       );
+      const verifiedCopy =
+        action === "copy" &&
+        !isCode &&
+        (source?.kind === "vault"
+          ? !!credentialVault?.resolveConnectionCopy
+          : !!target.readVerifiedCurrent);
+      if (!verifiedCopy) {
+        await step(target.verifyCurrent()).catch(
+          because("database-unavailable"),
+        );
+        check();
+      }
       let codeConfig: TotpCodeParameters | undefined;
       if (source?.kind === "vault") {
         vaultRead = resolveVault(
@@ -256,9 +266,9 @@ export function useCredentialCopy(
           codeConfig = entries[0];
         } else value = resolved.facets[field];
       } else {
-        const snapshot = await step(target.readCurrent()).catch(
-          because("database-unavailable"),
-        );
+        const snapshot = await step(
+          verifiedCopy ? target.readVerifiedCurrent!() : target.readCurrent(),
+        ).catch(because("database-unavailable"));
         check();
         const rows = snapshot?.connections.filter(
           (item) => item.id === session.connectionId,
@@ -304,7 +314,10 @@ export function useCredentialCopy(
         codeConfig = undefined;
       } else if (typeof value !== "string" || value.length === 0)
         throw new CredentialFailure(`${field}-empty`);
-      await step(target.verifyCurrent()).catch(because("database-unavailable"));
+      if (!verifiedCopy)
+        await step(target.verifyCurrent()).catch(
+          because("database-unavailable"),
+        );
       check();
       assertVault();
       const assertDisclosure = () => {

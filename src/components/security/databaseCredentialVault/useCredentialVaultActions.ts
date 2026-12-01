@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { ConnectionContext } from "../../../contexts/ConnectionContextTypes";
+import { ToastContext } from "../../../contexts/ToastContext";
 import type { Connection } from "../../../types/connection/connection";
 import type {
   DatabaseCredentialFacets,
@@ -26,6 +27,7 @@ import {
   type TotpCodeParameters,
 } from "../../../utils/security/totpCode";
 import { runtimeCredentialTargetKey } from "../../../utils/security/runtimeCredentialVault";
+import { VaultReviewExpiredError } from "../../../utils/security/databaseCredentialVault";
 import type { CredentialAssignment } from "../../../utils/security/credentialVaultUsage";
 
 export interface VaultActionTarget {
@@ -52,6 +54,7 @@ export function useCredentialVaultActions(
   onOpenConnection?: (connection: Connection) => void,
 ) {
   const context = useContext(ConnectionContext);
+  const toast = useContext(ToastContext)?.toast;
   const key = JSON.stringify([
     credentialVaultScopeKey(api),
     api.changeRevision,
@@ -64,8 +67,7 @@ export function useCredentialVaultActions(
   const alive = useRef(true),
     pending = useRef(false);
   const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false),
+    [error, setError] = useState(""),
     [choice, setChoice] = useState<Choice | null>(null);
   /** When the last copy landed and how long the secure clipboard keeps it. */
   const [lastCopy, setLastCopy] = useState<{
@@ -85,15 +87,18 @@ export function useCredentialVaultActions(
       step: <T>(work: Promise<T>) => Promise<T>;
       currentConnection: (id: string) => Connection;
       review: DatabaseCredentialSnapshot;
+      refreshReview: () => Promise<DatabaseCredentialSnapshot>;
       readConnections: () => Promise<readonly Connection[]>;
       verifyCurrent: () => Promise<void>;
+      verifiedCopy: boolean;
     }) => Promise<void>,
+    reportError: (message: string) => void = setError,
+    reuseCopyReview = false,
   ) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
-    setMessage("");
-    setFailed(false);
+    setError("");
     setChoice(null);
     let closed = false;
     const end = Date.now() + 15000;
@@ -150,31 +155,40 @@ export function useCredentialVaultActions(
     try {
       target = manager.captureCurrentDatabaseDataTarget();
       check();
-      await step(target!.verifyCurrent!());
-      const review = await step(api.list({ ...api.scope! }));
-      if (
-        review.scope.databaseId !== snapshot!.scope.databaseId ||
-        review.scope.generation !== snapshot!.scope.generation ||
-        review.revision !== snapshot!.revision
-      )
-        throw new CredentialFailure("vault-unavailable");
+      const verifiedCopy = reuseCopyReview && !!target!.readVerifiedCurrent;
+      if (!verifiedCopy) await step(target!.verifyCurrent!());
+      const refreshReview = async () => {
+        const fresh = await step(api.list({ ...api.scope! }));
+        if (
+          fresh.scope.databaseId !== snapshot!.scope.databaseId ||
+          fresh.scope.generation !== snapshot!.scope.generation ||
+          fresh.revision !== snapshot!.revision
+        )
+          throw new CredentialFailure("vault-unavailable");
+        return fresh;
+      };
+      const review = verifiedCopy ? snapshot! : await refreshReview();
       await action({
         check,
         step,
         currentConnection,
         review,
+        refreshReview,
+        verifiedCopy,
         verifyCurrent: () => step(target!.verifyCurrent!()),
         readConnections: async () => {
-          const data = await step(target!.readCurrent!());
+          const data = await step(
+            verifiedCopy
+              ? target!.readVerifiedCurrent!()
+              : target!.readCurrent!(),
+          );
           if (!data) throw new CredentialFailure("database-unavailable");
           return data.connections;
         },
       });
     } catch (error) {
-      if (alive.current && latest.current.key === key) {
-        setFailed(true);
-        setMessage(toCredentialFailure(error, "vault-unavailable").message);
-      }
+      if (alive.current && latest.current.key === key)
+        reportError(toCredentialFailure(error, "vault-unavailable").message);
     } finally {
       closed = true;
       pending.current = false;
@@ -193,8 +207,10 @@ export function useCredentialVaultActions(
         step,
         currentConnection,
         review,
+        refreshReview,
         readConnections,
         verifyCurrent,
+        verifiedCopy,
       }) => {
         if (!selected.fields.includes(field))
           throw new CredentialFailure(
@@ -270,10 +286,23 @@ export function useCredentialVaultActions(
             }
           }
           if (credentialId) {
-            const row = review.entries.find((item) => item.id === credentialId);
-            if (!row?.availableFacets.includes(field))
-              throw new CredentialFailure("vault-unavailable");
-            facets = await step(api.resolve(review, credentialId, [field]));
+            const resolve = (current: DatabaseCredentialSnapshot) => {
+              const row = current.entries.find(
+                (item) => item.id === credentialId,
+              );
+              if (!row?.availableFacets.includes(field))
+                throw new CredentialFailure("vault-unavailable");
+              return step(api.resolve(current, credentialId, [field]));
+            };
+            try {
+              facets = await resolve(review);
+            } catch (error) {
+              if (!verifiedCopy || !(error instanceof VaultReviewExpiredError))
+                throw error;
+              const fresh = await refreshReview();
+              assertSelection();
+              facets = await resolve(fresh);
+            }
             assertSelection();
             if (field === "totp")
               choices = (facets.totp ?? []).map((item) => ({
@@ -311,7 +340,9 @@ export function useCredentialVaultActions(
             throw new CredentialFailure(
               field === "totp" ? "authenticator-unavailable" : `${field}-empty`,
             );
-          await verifyCurrent();
+          // The selected saved record or vault facet was just verified. Only
+          // generating a code adds asynchronous work before disclosure.
+          if (!verifiedCopy || field === "totp") await verifyCurrent();
           assertSelection();
           await write(
             value,
@@ -324,7 +355,7 @@ export function useCredentialVaultActions(
               ...(expires ? { expires } : {}),
             },
           );
-          if (alive.current && latest.current.key === key)
+          if (alive.current && latest.current.key === key) {
             setLastCopy({
               at: Date.now(),
               seconds: Math.max(
@@ -335,12 +366,12 @@ export function useCredentialVaultActions(
                 ),
               ),
             });
-          if (alive.current && latest.current.key === key)
-            setMessage(
+            toast?.success(
               field === "totp"
                 ? "2FA code copied."
                 : `${field === "username" ? "Username" : "Password"} copied.`,
             );
+          }
         } finally {
           value = undefined;
           facets = {};
@@ -348,6 +379,8 @@ export function useCredentialVaultActions(
           config = undefined;
         }
       },
+      (message) => toast?.error(message),
+      true,
     );
 
   const navigate = (
@@ -448,8 +481,7 @@ export function useCredentialVaultActions(
   };
   return {
     busy,
-    message,
-    failed,
+    error,
     lastCopy,
     setLastCopy,
     choice: choice?.key === key ? choice : null,

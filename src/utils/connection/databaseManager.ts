@@ -397,6 +397,8 @@ export interface DatabaseDataTarget {
   assertAccessible?: () => void;
   /** Verify persisted contents without advancing this writer's CAS baseline. */
   verifyCurrent?: () => Promise<void>;
+  /** Return the same persisted read that passed the baseline comparison. */
+  readVerifiedCurrent?: () => Promise<StorageData>;
   /** Lease-checked read without advancing any writer's persisted CAS baseline. */
   readCurrent?: () => Promise<StorageData | null>;
   /** Adopt only an exact owned dependency-repair CAS, retaining this access lease. */
@@ -2124,6 +2126,40 @@ export class DatabaseManager {
         );
       return passwordAtCapture;
     };
+    const readVerifiedCurrent = async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const baseline = expectedData;
+        if (baseline === undefined)
+          throw new Error(
+            "Database content baseline is unavailable. Reload before running a database action.",
+          );
+        const data = await this.loadDatabaseData(
+          databaseId,
+          resolvePassword(),
+          revisionAtCapture,
+          { preserveBaseline: true, skipRecordBaseline: true },
+        );
+        resolvePassword();
+        // This target's own save/load can advance its baseline while the
+        // native read is pending. Re-read against that verified baseline,
+        // never adopt the just-read contents or retry a real external edit.
+        if (baseline !== expectedData) continue;
+        if (
+          !data ||
+          // Native JSON can reorder object keys. Arrays and encrypted
+          // envelope strings still compare exactly; values are not ignored.
+          stableJsonStringify(this.loadedRepresentations.get(data)) !==
+            stableJsonStringify(baseline)
+        )
+          throw new Error(
+            "Database contents changed in another window. Reload and review the library before running an action.",
+          );
+        return data;
+      }
+      throw new Error(
+        "Database contents kept changing during verification. Retry after pending saves finish.",
+      );
+    };
     return {
       databaseId,
       assertAccessible: () => {
@@ -2146,39 +2182,9 @@ export class DatabaseManager {
           }
           return data;
         }),
+      readVerifiedCurrent,
       verifyCurrent: async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const baseline = expectedData;
-          if (baseline === undefined)
-            throw new Error(
-              "Database content baseline is unavailable. Reload before running a database action.",
-            );
-          const data = await this.loadDatabaseData(
-            databaseId,
-            resolvePassword(),
-            revisionAtCapture,
-            { preserveBaseline: true },
-          );
-          resolvePassword();
-          // This target's own save/load can advance its baseline while the
-          // native read is pending. Re-read against that verified baseline,
-          // never adopt the just-read contents or retry a real external edit.
-          if (baseline !== expectedData) continue;
-          if (
-            !data ||
-            // Native JSON can reorder object keys. Arrays and encrypted
-            // envelope strings still compare exactly; values are not ignored.
-            stableJsonStringify(this.loadedRepresentations.get(data)) !==
-              stableJsonStringify(baseline)
-          )
-            throw new Error(
-              "Database contents changed in another window. Reload and review the library before running an action.",
-            );
-          return;
-        }
-        throw new Error(
-          "Database contents kept changing during verification. Retry after pending saves finish.",
-        );
+        await readVerifiedCurrent();
       },
       readCurrent: async () => {
         const currentAccess = this.getDatabaseAccessState(databaseId);
@@ -3424,7 +3430,9 @@ export class DatabaseManager {
     collectionId: string,
     password?: string,
     expectedSecurityRevision?: string,
-    options?: { preserveBaseline?: boolean },
+    options?:
+      | { preserveBaseline?: boolean; skipRecordBaseline?: false }
+      | { preserveBaseline: true; skipRecordBaseline: true },
   ): Promise<StorageData | null> {
     const epoch = this.captureDatabaseEpoch(collectionId);
     const key = `mremote-database-${collectionId}`;
@@ -3471,12 +3479,13 @@ export class DatabaseManager {
           collectionId,
           structuredClone(result.data),
         );
-      await this.rememberRecordBaseline(
-        collectionId,
-        result.data,
-        structuredClone(result.data),
-        options?.preserveBaseline,
-      );
+      if (!options?.skipRecordBaseline)
+        await this.rememberRecordBaseline(
+          collectionId,
+          result.data,
+          structuredClone(result.data),
+          options?.preserveBaseline,
+        );
       return result.data;
     }
     let stored: any = null;
@@ -3599,12 +3608,13 @@ export class DatabaseManager {
               structuredClone(stored),
             );
           this.loadedSecurityRevisions.set(parsed, revision);
-          await this.rememberRecordBaseline(
-            collectionId,
-            parsed,
-            stored,
-            options?.preserveBaseline,
-          );
+          if (!options?.skipRecordBaseline)
+            await this.rememberRecordBaseline(
+              collectionId,
+              parsed,
+              stored,
+              options?.preserveBaseline,
+            );
           return parsed;
         } catch (error) {
           if (error instanceof SyntaxError) {
@@ -3643,12 +3653,13 @@ export class DatabaseManager {
             collectionId,
             structuredClone(stored),
           );
-        await this.rememberRecordBaseline(
-          collectionId,
-          stored,
-          structuredClone(stored),
-          options?.preserveBaseline,
-        );
+        if (!options?.skipRecordBaseline)
+          await this.rememberRecordBaseline(
+            collectionId,
+            stored,
+            structuredClone(stored),
+            options?.preserveBaseline,
+          );
         return stored as StorageData;
       }
     } catch (error) {

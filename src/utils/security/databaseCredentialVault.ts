@@ -28,6 +28,14 @@ export const DATABASE_CREDENTIAL_FACETS = [
 ] as const satisfies readonly DatabaseCredentialFacet[];
 export const MAX_VAULT_DEVICE_TRUST_ROWS = 16;
 
+export class VaultReviewExpiredError extends Error {
+  constructor() {
+    super(
+      "The credential vault review expired. Reload and review before continuing.",
+    );
+  }
+}
+
 function invalid(): never {
   // Invalid input may itself be a secret: never interpolate it in diagnostics.
   throw new Error(

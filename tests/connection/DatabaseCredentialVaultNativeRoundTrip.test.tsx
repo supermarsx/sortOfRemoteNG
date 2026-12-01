@@ -265,6 +265,27 @@ describe("credential vault through the real provider and native-round-trip manag
     expect(
       await reloaded.resolve(reloadedReview, credentialId, ["password"]),
     ).toEqual({ password: "SYNTHETIC_PASSWORD" });
+    const selected = hook.result.current.state.connections[0];
+    bridge.invoke.mockClear();
+    expect(
+      await reloaded.resolveConnectionCopy!(
+        reloaded.scope!,
+        selected,
+        "password",
+      ),
+    ).toEqual({ password: "SYNTHETIC_PASSWORD" });
+    expect(
+      bridge.invoke.mock.calls.filter(
+        ([command]) => command === "database_protection_load",
+      ),
+    ).toHaveLength(1);
+    await expect(
+      reloaded.resolveConnectionCopy!(
+        reloaded.scope!,
+        { ...selected, hostname: "changed.invalid" },
+        "password",
+      ),
+    ).rejects.toThrow("The connection changed");
     expect(JSON.stringify(hook.result.current.state)).not.toContain(
       "SYNTHETIC_PASSWORD",
     );

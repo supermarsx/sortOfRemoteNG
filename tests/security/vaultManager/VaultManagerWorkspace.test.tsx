@@ -14,6 +14,7 @@ import {
   ConnectionContext,
   type ConnectionContextType,
 } from "../../../src/contexts/ConnectionContextTypes";
+import { ToastProvider } from "../../../src/contexts/ToastContext";
 import type {
   DatabaseCredentialEntry,
   DatabaseCredentialSnapshot,
@@ -379,15 +380,17 @@ describe("standalone password generator", () => {
     const tx = useVaultText();
     const ref = React.useRef<HTMLDivElement>(null);
     return (
-      <div ref={ref}>
-        <VaultPasswordGenerator
-          isOpen
-          anchorRef={ref}
-          onClose={() => {}}
-          onCopied={onCopied}
-          tx={tx}
-        />
-      </div>
+      <ToastProvider>
+        <div ref={ref}>
+          <VaultPasswordGenerator
+            isOpen
+            anchorRef={ref}
+            onClose={() => {}}
+            onCopied={onCopied}
+            tx={tx}
+          />
+        </div>
+      </ToastProvider>
     );
   }
   it("generates, rates, and copies through the auto-clearing clipboard", async () => {
@@ -412,6 +415,12 @@ describe("standalone password generator", () => {
       screen.getByRole("button", { name: "Copy generated password" }),
     );
     await waitFor(() => expect(onCopied).toHaveBeenCalledWith(12));
+    const notice = await screen.findByText("Generated password copied.");
+    expect(
+      within(notice.parentElement!).getByRole("button", {
+        name: "Dismiss notification",
+      }),
+    ).toBeInTheDocument();
     expect(copySecret).toHaveBeenCalledWith(output.textContent, "password");
     fireEvent.click(screen.getByLabelText("Digits (0-9)"));
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -429,7 +438,12 @@ describe("standalone password generator", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Copy generated password" }),
     );
-    await screen.findByText("The password could not be copied.");
+    const notice = await screen.findByText("The password could not be copied.");
+    expect(
+      within(notice.parentElement!).getByRole("button", {
+        name: "Dismiss notification",
+      }),
+    ).toBeInTheDocument();
     expect(onCopied).not.toHaveBeenCalled();
   });
 });

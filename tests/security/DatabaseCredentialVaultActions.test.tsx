@@ -20,7 +20,10 @@ import type {
   DatabaseCredentialSnapshot,
   DatabaseCredentialVaultApi,
 } from "../../src/types/security/databaseCredentialVault";
-import { databaseCredentialMetadata } from "../../src/utils/security/databaseCredentialVault";
+import {
+  databaseCredentialMetadata,
+  VaultReviewExpiredError,
+} from "../../src/utils/security/databaseCredentialVault";
 import { Sidebar } from "../../src/components/connection/Sidebar";
 import { connectionReducer } from "../../src/contexts/ConnectionProvider";
 import SettingsContext, {
@@ -217,10 +220,12 @@ function fixture({
     withSidebar ? (
       <StatefulSidebar />
     ) : (
-      <ConnectionContext.Provider value={context}>
-        <MountedTreeModel />
-        <DatabaseCredentialVault onOpenConnection={onOpenConnection} />
-      </ConnectionContext.Provider>
+      <ToastProvider>
+        <ConnectionContext.Provider value={context}>
+          <MountedTreeModel />
+          <DatabaseCredentialVault onOpenConnection={onOpenConnection} />
+        </ConnectionContext.Provider>
+      </ToastProvider>
     ),
   );
   return { ...view, state, api, dispatch, context, onOpenConnection, snapshot };
@@ -232,6 +237,14 @@ const click = async (name: string) => {
 };
 const writes = () =>
   native.invoke.mock.calls.filter(([name]) => name === "secure_clip_copy");
+const expectToast = async (text: string | RegExp) => {
+  const message = await screen.findByText(text);
+  expect(
+    within(message.parentElement!).getByRole("button", {
+      name: "Dismiss notification",
+    }),
+  ).toBeInTheDocument();
+};
 beforeEach(() => {
   vi.clearAllMocks();
   native.currentDatabase = "db";
@@ -249,17 +262,44 @@ afterEach(() => {
 });
 
 describe("credential vault row actions", () => {
+  it("copies from the displayed vault review without refreshing the whole inventory", async () => {
+    const f = fixture();
+    native.target.readVerifiedCurrent = vi.fn();
+    await screen.findByRole("button", { name: "Copy password for Operator" });
+    vi.mocked(f.api.list).mockClear();
+    await click("Copy password for Operator");
+    await expectToast("Password copied.");
+    expect(f.api.resolve).toHaveBeenCalledOnce();
+    expect(f.api.list).not.toHaveBeenCalled();
+    expect(native.target.verifyCurrent).not.toHaveBeenCalled();
+  });
+
+  it("refreshes an expired review once before copying the same revision", async () => {
+    const f = fixture();
+    native.target.readVerifiedCurrent = vi.fn();
+    await screen.findByRole("button", { name: "Copy password for Operator" });
+    vi.mocked(f.api.list).mockClear();
+    vi.mocked(f.api.resolve).mockRejectedValueOnce(
+      new VaultReviewExpiredError(),
+    );
+    await click("Copy password for Operator");
+    await expectToast("Password copied.");
+    expect(f.api.list).toHaveBeenCalledOnce();
+    expect(f.api.resolve).toHaveBeenCalledTimes(2);
+    expect(writes()).toHaveLength(1);
+  });
+
   it("copies each requested vault facet only after its real click through native secure clipboard", async () => {
     const f = fixture();
     await screen.findByRole("button", { name: "Copy password for Operator" });
     expect(f.api.resolve).not.toHaveBeenCalled();
     expect(screen.queryByText("VAULT_PASSWORD")).not.toBeInTheDocument();
     await click("Copy username for Operator");
-    await screen.findByText("Username copied.");
+    await expectToast("Username copied.");
     await click("Copy password for Operator");
-    await screen.findByText("Password copied.");
+    await expectToast("Password copied.");
     await click("Copy 2FA code for Operator");
-    await screen.findByText("2FA code copied.");
+    await expectToast("2FA code copied.");
     expect(vi.mocked(f.api.resolve).mock.calls.map((call) => call[2])).toEqual([
       ["username"],
       ["password"],
@@ -316,9 +356,7 @@ describe("credential vault row actions", () => {
     native.invoke.mockRejectedValue("locked");
     fixture();
     await click("Copy password for Operator");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Nothing was copied because the app is locked",
-    );
+    await expectToast(/Nothing was copied because the app is locked/);
     expect(screen.queryByText("Password copied.")).not.toBeInTheDocument();
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     native.invoke.mockResolvedValue(undefined);
@@ -559,9 +597,7 @@ describe("credential vault row actions", () => {
       ],
     });
     await click("Copy password for Dedicated account");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No password is saved",
-    );
+    await expectToast(/No password is saved/);
     expect(writes()).toHaveLength(0);
   });
 
@@ -641,9 +677,8 @@ describe("credential vault row actions", () => {
       throw Error("PRIVATE_NATIVE_ERROR");
     });
     await act(async () => release({ password: "LATE_PRIVATE_PASSWORD" }));
-    expect(await screen.findByRole("alert")).not.toHaveTextContent(
-      "PRIVATE_NATIVE_ERROR",
-    );
+    await expectToast(/The vault entry could not be read/);
+    expect(screen.queryByText("PRIVATE_NATIVE_ERROR")).not.toBeInTheDocument();
     expect(writes()).toHaveLength(0);
   });
 
@@ -651,9 +686,7 @@ describe("credential vault row actions", () => {
     vi.mocked(Date.now).mockReturnValue(1800000029500);
     fixture();
     await click("Copy 2FA code for Operator");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "about to expire",
-    );
+    await expectToast(/about to expire/);
     expect(native.compute).not.toHaveBeenCalled();
     expect(writes()).toHaveLength(0);
   });

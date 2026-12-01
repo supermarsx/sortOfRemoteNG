@@ -1,3 +1,4 @@
+import type { Connection } from "../connection/connection";
 import type {
   DatabaseVaultArchive,
   VaultArchiveImportResult,
@@ -126,6 +127,12 @@ export interface DatabaseCredentialVaultApi {
     snapshot: DatabaseCredentialSnapshot,
     id: string,
     facets: readonly DatabaseCredentialFacet[],
+  ): Promise<DatabaseCredentialFacets>;
+  /** Read one facet from a connection's current verified vault reference. */
+  resolveConnectionCopy?(
+    scope: DatabaseCredentialScope,
+    connection: Connection,
+    facet: "username" | "password" | "totp",
   ): Promise<DatabaseCredentialFacets>;
   /** Whole-vault CAS, one durable save; all review receipts expire on success. */
   compareAndSwap(

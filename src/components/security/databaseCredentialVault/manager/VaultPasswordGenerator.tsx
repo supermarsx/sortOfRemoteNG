@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Copy, RefreshCw } from "lucide-react";
+import { ToastContext } from "../../../../contexts/ToastContext";
 import { PopoverSurface } from "../../../ui/overlays/PopoverSurface";
 import {
   DEFAULT_PASSWORD_OPTIONS,
@@ -46,16 +47,13 @@ export function VaultPasswordGenerator({
   onCopied: (seconds: number) => void;
   tx: VaultTx;
 }) {
+  const toast = useContext(ToastContext)?.toast;
   const [options, setOptions] = useState<PasswordGeneratorOptions>({
     ...DEFAULT_PASSWORD_OPTIONS,
   });
   const [value, setValue] = useState("");
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
   const error = validatePasswordOptions(options);
   const regenerate = useCallback((next: PasswordGeneratorOptions) => {
-    setStatus(null);
     try {
       setValue(validatePasswordOptions(next) ? "" : generatePassword(next));
     } catch {
@@ -112,11 +110,12 @@ export function VaultPasswordGenerator({
             disabled={!value}
             onClick={async () => {
               const outcome = await copySecretToClipboard(value, "password");
-              if (outcome.ok) onCopied(CLIPBOARD_CLEAR_SECS.password);
-              setStatus({
-                ok: outcome.ok,
-                text: tx(outcome.ok ? "generatorCopied" : "generatorFailed"),
-              });
+              if (outcome.ok) {
+                onCopied(CLIPBOARD_CLEAR_SECS.password);
+                toast?.success(tx("generatorCopied"));
+              } else {
+                toast?.error(tx("generatorFailed"));
+              }
             }}
           >
             <Copy size={14} aria-hidden="true" />
@@ -167,11 +166,6 @@ export function VaultPasswordGenerator({
         {error && (
           <p role="alert" className="text-error">
             {error}
-          </p>
-        )}
-        {status && (
-          <p role="status" className={status.ok ? "" : "text-error"}>
-            {status.text}
           </p>
         )}
       </section>

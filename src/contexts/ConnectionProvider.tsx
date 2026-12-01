@@ -75,9 +75,12 @@ import type {
 import {
   applyDatabaseCredentialChanges,
   databaseCredentialMetadata,
+  normalizeConnectionCredentialSource,
   normalizeDatabaseCredentialVault,
   selectDatabaseCredentialFacets,
+  VaultReviewExpiredError,
 } from "../utils/security/databaseCredentialVault";
+import { runtimeCredentialTargetKey } from "../utils/security/runtimeCredentialVault";
 import { AutomationLibraryAccessError } from "../utils/recording/automationLibraryAccess";
 import {
   normalizeDatabaseVaultArchive,
@@ -2722,9 +2725,7 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
         snapshot.revision !== receipt.data.revision ||
         receipt.target !== activeDatabaseTargetRef.current
       )
-        throw new Error(
-          "The credential vault review expired. Reload and review before continuing.",
-        );
+        throw new VaultReviewExpiredError();
       assertScope(receipt.scope);
       const current = normalizeDatabaseCredentialVault(
         loadedStorageRef.current?.credentialVault,
@@ -2735,11 +2736,14 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
         );
       return receipt;
     };
-    const verify = async (expected: DatabaseCredentialScope) => {
+    const verifyOwner = async <T,>(
+      expected: DatabaseCredentialScope,
+      read: (target: DatabaseDataTarget) => Promise<T>,
+    ) => {
       await requireManaged(expected);
       await flushPendingSave();
       const target = await requireManaged(expected);
-      await target.verifyCurrent!();
+      const data = await read(target);
       assertScope(expected);
       if (target !== activeDatabaseTargetRef.current)
         throw new Error(
@@ -2753,8 +2757,10 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
         throw new Error(
           "The credential vault lease changed. Reload before continuing.",
         );
-      return target;
+      return { target, data };
     };
+    const verify = async (expected: DatabaseCredentialScope) =>
+      (await verifyOwner(expected, (target) => target.verifyCurrent!())).target;
     return {
       scope,
       changeRevision: vaultChangeRevision,
@@ -2806,6 +2812,50 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
             "The selected vault credential is unavailable. Select a credential from this database.",
           );
         return selectDatabaseCredentialFacets(entry, requested);
+      },
+      async resolveConnectionCopy(scope, connection, facet) {
+        const id = connection.id;
+        const key = runtimeCredentialTargetKey(connection);
+        const { data } = await verifyOwner({ ...scope }, async (target) => {
+          if (!target.readVerifiedCurrent)
+            throw new Error("The verified database read is unavailable.");
+          return target.readVerifiedCurrent();
+        });
+        const matches = data.connections.filter((row) => row.id === id);
+        const saved = connectionsRef.current.filter((row) => row.id === id);
+        if (
+          matches.length !== 1 ||
+          saved.length !== 1 ||
+          runtimeCredentialTargetKey(matches[0]) !== key ||
+          runtimeCredentialTargetKey(saved[0]) !== key
+        )
+          throw new Error(
+            "The connection changed before its credential was read.",
+          );
+        const source = normalizeConnectionCredentialSource(
+          matches[0].credentialSource,
+        );
+        if (source?.kind !== "vault")
+          throw new Error("The connection's vault reference changed.");
+        const persisted = normalizeDatabaseCredentialVault(
+          data.credentialVault,
+        );
+        const current = normalizeDatabaseCredentialVault(
+          loadedStorageRef.current?.credentialVault,
+        );
+        const entry = current.entries.find(
+          (row) => row.id === source.credentialId,
+        );
+        if (
+          !entry ||
+          current.revision !== persisted.revision ||
+          JSON.stringify(entry) !==
+            JSON.stringify(
+              persisted.entries.find((row) => row.id === source.credentialId),
+            )
+        )
+          throw new Error("The selected vault credential changed.");
+        return selectDatabaseCredentialFacets(entry, [facet]);
       },
       async archiveConnections(snapshot) {
         const captured = { ...snapshot, scope: { ...snapshot.scope } };

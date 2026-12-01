@@ -1080,12 +1080,9 @@ function VaultWorkspace({
           {inventory.error}
         </p>
       )}
-      {actions.message && (
-        <p
-          role={actions.failed ? "alert" : "status"}
-          className={`mx-4 mt-3 text-sm ${actions.failed ? "text-error" : "text-[var(--color-textSecondary)]"}`}
-        >
-          {actions.message}
+      {actions.error && (
+        <p role="alert" className="mx-4 mt-3 text-sm text-error">
+          {actions.error}
         </p>
       )}
       {inventory.unavailable && !mgr.loading && (

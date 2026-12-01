@@ -210,6 +210,40 @@ afterEach(() => {
 });
 
 describe("explicit credential copies", () => {
+  it("copies a local password from one verified read", async () => {
+    const input = fixture(false);
+    input.target.readVerifiedCurrent = vi.fn(async () => ({
+      connections: [input.persisted],
+      settings: {},
+      timestamp: 0,
+    }));
+    render(<CredentialCopyActions {...input} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy password" }));
+    await flush();
+    expect(clipboard).toHaveBeenCalledWith("CURRENT_LOCAL_PASSWORD");
+    expect(input.target.readVerifiedCurrent).toHaveBeenCalledOnce();
+    expect(input.target.readCurrent).not.toHaveBeenCalled();
+    expect(input.target.verifyCurrent).not.toHaveBeenCalled();
+  });
+
+  it("uses the targeted resolver for a vault-linked session copy", async () => {
+    const input = fixture();
+    input.api.resolveConnectionCopy = vi.fn(async () => ({
+      username: "VERIFIED_ACCOUNT",
+    }));
+    render(<CredentialCopyActions {...input} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy username" }));
+    await flush();
+    expect(clipboard).toHaveBeenCalledWith("VERIFIED_ACCOUNT");
+    expect(input.api.resolveConnectionCopy).toHaveBeenCalledExactlyOnceWith(
+      input.api.scope,
+      input.connection,
+      "username",
+    );
+    expect(input.api.list).not.toHaveBeenCalled();
+    expect(input.target.verifyCurrent).not.toHaveBeenCalled();
+  });
+
   it("reports username and password copies as floating toasts without inline or secret text", async () => {
     const input = fixture(false);
     const view = render(<ToastProvider><CredentialCopyActions {...input} /></ToastProvider>);

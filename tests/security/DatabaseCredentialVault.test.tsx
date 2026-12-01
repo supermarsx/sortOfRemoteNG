@@ -903,8 +903,9 @@ describe("vault picker and settings entry point", () => {
     expect(
       screen.getByRole("combobox", { name: "Reusable vault credential" }),
     ).toBeDisabled();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "owning database changed",
+    expect(screen.getByText(/the owning database changed/i)).toHaveAttribute(
+      "role",
+      "status",
     );
     expect(other.list).not.toHaveBeenCalled();
   });
