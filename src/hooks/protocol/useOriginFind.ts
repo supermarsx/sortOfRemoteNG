@@ -88,6 +88,7 @@ export function useOriginFind(options: OriginFindOptions) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let busy = false;
     let composing = false;
+    let nativeSearchStarted = false;
     let stopRequired = false;
     let queued: { forward: boolean; version: number } | null = null;
     let last: { text: string; matchCase: boolean } | null = null;
@@ -128,6 +129,12 @@ export function useOriginFind(options: OriginFindOptions) {
         }
         busy = false;
         if (!current()) return;
+        if (accepted) {
+          nativeSearchStarted = false;
+          stopRequired = false;
+        } else if (!eligible()) {
+          stopRequired = nativeSearchStarted;
+        }
         if (!accepted && issued === version && eligible())
           publish({
             error:
@@ -150,6 +157,7 @@ export function useOriginFind(options: OriginFindOptions) {
       const token = crypto.randomUUID();
       requestId = token;
       busy = true;
+      nativeSearchStarted = true;
       publish({ pending: true, submitted: false, result: null, error: null });
       let accepted = false;
       try {
@@ -212,7 +220,7 @@ export function useOriginFind(options: OriginFindOptions) {
         error: null,
       });
       if (!validOriginFindText(model.text)) {
-        stopRequired = true;
+        stopRequired = nativeSearchStarted;
         void drain();
       } else schedule();
     };
@@ -235,7 +243,7 @@ export function useOriginFind(options: OriginFindOptions) {
         });
         // Close immediately, but serialize clearing after any already-issued find.
         // A successor scope must never inherit this cleanup through a dynamic bridge.
-        stopRequired = true;
+        stopRequired = nativeSearchStarted;
         void drain();
       },
       text(value) {
@@ -258,17 +266,21 @@ export function useOriginFind(options: OriginFindOptions) {
           enabled === next.enabled
         )
           return;
+        if (documentKey !== next.documentKey || next.loading) {
+          nativeSearchStarted = false;
+          stopRequired = false;
+        }
         documentKey = next.documentKey;
         loading = next.loading;
         enabled = next.enabled;
         invalidate();
-        stopRequired = false;
         publish({
           pending: false,
           submitted: false,
           result: null,
           error: null,
         });
+        void drain();
         schedule();
       },
       result(value) {

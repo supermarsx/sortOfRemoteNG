@@ -1372,6 +1372,37 @@ struct Sink {
     attempt: Arc<Attempt>,
 }
 
+fn open_find_from_shortcut(window: WebviewWindow, attempt: Arc<Attempt>, view_id: Option<String>) {
+    // Dispatch after the CEF key callback releases any registry borrow.
+    tauri::async_runtime::spawn(async move {
+        let shell = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            let selected = UI.with(|slot| {
+                let Ok(slot) = slot.try_borrow() else {
+                    return false;
+                };
+                slot.as_ref()
+                    .and_then(|ui| ui.views.get(&attempt.identity.attempt_id().to_string()))
+                    .is_some_and(|view| {
+                        page_menu::selected(view, &attempt, view_id.as_deref(), true)
+                    })
+            });
+            if !selected {
+                return;
+            }
+            let _ = shell.as_ref().set_focus();
+            let _ = shell.emit_to(
+                tauri::EventTarget::webview_window(shell.label()),
+                "origin-browser-find-open",
+                serde_json::json!({
+                    "sourceIdentity": OriginBrowserIdentity::from_native(&attempt.identity),
+                    "viewId": view_id,
+                }),
+            );
+        });
+    });
+}
+
 fn show_website_dialog(attempt: Arc<Attempt>, dialog: WebsiteDialog, reply: WebsiteDialogReply) {
     if !attempt.current() || !reply.is_pending() {
         return;
@@ -1410,6 +1441,14 @@ fn show_website_dialog(attempt: Arc<Attempt>, dialog: WebsiteDialog, reply: Webs
 }
 
 impl BrowserEventSink for Sink {
+    fn on_find_shortcut(&self, identity: &BrowserIdentity, view_id: Option<String>) -> bool {
+        if identity != &self.attempt.identity || !self.attempt.current() {
+            return false;
+        }
+        open_find_from_shortcut(self.window.clone(), self.attempt.clone(), view_id);
+        true
+    }
+
     fn on_website_dialog(&self, dialog: WebsiteDialog, reply: WebsiteDialogReply) -> bool {
         if dialog.identity != self.attempt.identity || !self.attempt.current() {
             return true;
@@ -2207,7 +2246,12 @@ async fn operate(
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let retained = attempt.clone();
     let is_close = matches!(operation, Operation::Close);
-    let is_devtools = matches!(operation, Operation::Control(OriginBrowserAction::Devtools { .. }));
+    let nonfatal_control = matches!(
+        operation,
+        Operation::Control(
+            OriginBrowserAction::Devtools { .. } | OriginBrowserAction::StopFind { .. }
+        )
+    );
     let abandoned = attempt.clone();
     let handoff = flow::RevokeOnDrop::new(move || {
         if !is_close {
@@ -2334,15 +2378,7 @@ async fn operate(
                         OriginBrowserAction::StopFind {
                             clear_selection,
                             presentation_revision,
-                        } => {
-                            if presentation_revision != view.presentation
-                                || !view.visible
-                                || view.input_blocked
-                            {
-                                return Ok(());
-                            }
-                            view.host.stop_find(id, clear_selection)
-                        }
+                        } => return find::stop(view, &view.host, presentation_revision, clear_selection),
                         OriginBrowserAction::Back {} => view.host.back(id),
                         OriginBrowserAction::Forward {} => view.host.forward(id),
                         OriginBrowserAction::Reload {} => view.host.reload(id),
@@ -2431,7 +2467,7 @@ async fn operate(
             UNAVAILABLE.to_owned()
         })?
         .map_err(|_| UNAVAILABLE.to_owned())?;
-    if result.is_ok() || is_devtools {
+    if result.is_ok() || nonfatal_control {
         handoff.disarm();
     }
     result

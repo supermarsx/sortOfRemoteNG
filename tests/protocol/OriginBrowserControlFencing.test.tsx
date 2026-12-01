@@ -258,6 +258,23 @@ describe("native controls are fenced to the issuing attempt", () => {
     });
     expect(f.result.current.state.phase).toBe("attached");
   });
+  it("accepts an in-flight highlight clear when closing the Find footer resizes the viewport", async () => {
+    const f = await fixture();
+    act(() =>
+      f.result.current.setViewport({ x: 0, y: 0, width: 800, height: 460 }),
+    );
+    const pending = deferred();
+    vi.mocked(f.transport.control).mockReturnValueOnce(pending.promise);
+    const result = f.result.current.stopFind();
+    act(() =>
+      f.result.current.setViewport({ x: 0, y: 0, width: 800, height: 500 }),
+    );
+    await act(async () => {
+      pending.resolve();
+      expect(await result).toBe(true);
+    });
+    expect(f.result.current.state.phase).toBe("attached");
+  });
   it("checks the owner lease for page controls and sanitizes native failures", async () => {
     const f = await fixture();
     act(() =>

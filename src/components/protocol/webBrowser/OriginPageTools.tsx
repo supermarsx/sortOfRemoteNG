@@ -22,51 +22,19 @@ import {
 import type { OriginBrowserSnapshot } from "../../../types/protocols/originBrowser";
 import { TextInput } from "../../ui/forms/TextInput";
 
-/** Volatile, attempt-keyed shell controls. No page text or URL is persisted. */
-export default function OriginPageTools({
+export function OriginPageZoom({
   controller,
   enabled,
   defaultZoom,
-  activeViewKey = "root",
-  pageSnapshot = controller.state.snapshot,
-  findResult,
-  findOpenRequest,
-  findReady = true,
 }: {
   controller: OriginBrowserController;
   enabled: boolean;
   defaultZoom: number;
-  /** Parent supplies the selected root/popup, not just the source attempt. */
-  activeViewKey?: string;
-  pageSnapshot?: OriginBrowserSnapshot | null;
-  findResult?: OriginFindResult | null;
-  findOpenRequest?: number;
-  findReady?: boolean;
 }) {
   const [zoom, setZoom] = useState<number | null>(null);
   const [zoomPending, setZoomPending] = useState(false);
   const zoomBusy = useRef(false);
   const [error, setError] = useState(false);
-  const owner = pageSnapshot?.identity ?? controller.state.snapshot?.identity;
-  const find = useOriginFind({
-    controls: controller,
-    enabled: enabled && findReady,
-    scopeKey: JSON.stringify([
-      owner?.ownerDatabaseId,
-      owner?.connectionId,
-      owner?.sessionId,
-      owner?.attemptId,
-      activeViewKey,
-    ]),
-    documentKey: pageSnapshot?.currentUrl ?? pageSnapshot?.displayUrl,
-    loading: pageSnapshot?.loading,
-    result: findResult,
-    openRequest: findOpenRequest,
-  });
-  const findId = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef(false);
   const live = useRef(false);
   const visibility = useRef(0);
   useLayoutEffect(() => {
@@ -77,34 +45,6 @@ export default function OriginPageTools({
       visibility.current = revision + 1;
     };
   }, [enabled]);
-  useEffect(() => {
-    if (find.open && enabled) {
-      input.current?.focus();
-      input.current?.select();
-    }
-    if (!find.open && enabled && returnFocus.current) {
-      returnFocus.current = false;
-      toggle.current?.focus();
-    }
-  }, [find.open, find.focusRevision, enabled]);
-  const showFind = find.show;
-  useEffect(() => {
-    if (!enabled) return;
-    const shortcut = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.altKey ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.key.toLowerCase() !== "f"
-      )
-        return;
-      event.preventDefault();
-      showFind();
-    };
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, [enabled, showFind]);
   const applyZoom = async (percent: number) => {
     if (!enabled || zoomBusy.current) return;
     const revision = visibility.current;
@@ -155,25 +95,6 @@ export default function OriginPageTools({
     // Settlement must wake a skipped newer presentation. The revision latch
     // permits only one automatic request per eligibility epoch, even on failure.
   }, [enabled, zoom, zoomPending, setNativeZoom, defaultZoom]);
-  const closeFind = () => {
-    returnFocus.current = true;
-    find.close();
-  };
-  const count = find.result;
-  const noMatches = count?.finalUpdate && count.numberOfMatches === 0;
-  const findStatus = !find.text
-    ? "Type to search"
-    : !find.valid
-      ? "Search text is too long or contains NUL"
-      : noMatches
-        ? "No matches"
-        : count && count.numberOfMatches > 0
-          ? `${count.activeMatchOrdinal || "…"} of ${count.numberOfMatches}`
-          : find.pending
-            ? "Searching…"
-            : find.submitted
-              ? "Search sent"
-              : "Ready to search";
   return (
     <>
       <div
@@ -226,6 +147,108 @@ export default function OriginPageTools({
           <Plus size={14} aria-hidden="true" />
         </button>
       </div>
+      {error && (
+        <p
+          role="alert"
+          className="sor-alert-warning w-full text-xs text-[var(--color-text)]"
+        >
+          Page control was not accepted. Check that this browser is active and
+          try again.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Volatile, attempt-keyed shell controls. No page text or URL is persisted. */
+export default function OriginPageFind({
+  controller,
+  enabled,
+  activeViewKey = "root",
+  pageSnapshot = controller.state.snapshot,
+  findResult,
+  findOpenRequest,
+  findReady = true,
+}: {
+  controller: OriginBrowserController;
+  enabled: boolean;
+  /** Parent supplies the selected root/popup, not just the source attempt. */
+  activeViewKey?: string;
+  pageSnapshot?: OriginBrowserSnapshot | null;
+  findResult?: OriginFindResult | null;
+  findOpenRequest?: number;
+  findReady?: boolean;
+}) {
+  const owner = pageSnapshot?.identity ?? controller.state.snapshot?.identity;
+  const find = useOriginFind({
+    controls: controller,
+    enabled: enabled && findReady,
+    scopeKey: JSON.stringify([
+      owner?.ownerDatabaseId,
+      owner?.connectionId,
+      owner?.sessionId,
+      owner?.attemptId,
+      activeViewKey,
+    ]),
+    documentKey: pageSnapshot?.currentUrl ?? pageSnapshot?.displayUrl,
+    loading: pageSnapshot?.loading,
+    result: findResult,
+    openRequest: findOpenRequest,
+  });
+  const findId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  useEffect(() => {
+    if (find.open && enabled) {
+      input.current?.focus();
+      input.current?.select();
+    }
+    if (!find.open && enabled && returnFocus.current) {
+      returnFocus.current = false;
+      toggle.current?.focus();
+    }
+  }, [find.open, find.focusRevision, enabled]);
+  const showFind = find.show;
+  useEffect(() => {
+    if (!enabled || !findReady || pageSnapshot?.loading) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        event.ctrlKey === event.metaKey ||
+        event.key.toLowerCase() !== "f"
+      )
+        return;
+      event.preventDefault();
+      showFind();
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [enabled, findReady, pageSnapshot?.loading, showFind]);
+  const closeFind = () => {
+    returnFocus.current = true;
+    find.close();
+  };
+  const count = find.result;
+  const noMatches = count?.finalUpdate && count.numberOfMatches === 0;
+  const findStatus = !find.text
+    ? "Type to search"
+    : !find.valid
+      ? "Search text is too long or contains NUL"
+      : noMatches
+        ? "No matches"
+        : count && count.numberOfMatches > 0
+          ? `${count.activeMatchOrdinal || "…"} of ${count.numberOfMatches}`
+          : find.pending
+            ? "Searching…"
+            : find.submitted
+              ? "Search sent"
+              : "Ready to search";
+  return (
+    <>
       <button
         ref={toggle}
         type="button"
@@ -244,7 +267,7 @@ export default function OriginPageTools({
           id={findId}
           role="search"
           aria-label="Find in page controls"
-          className="flex w-full flex-wrap items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1.5 shadow-sm"
+          className="flex basis-full flex-wrap items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-1.5"
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Escape") {
@@ -362,15 +385,6 @@ export default function OriginPageTools({
       {find.error && (
         <p role="alert" className="w-full text-xs text-error">
           {find.error}
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="sor-alert-warning w-full text-xs text-[var(--color-text)]"
-        >
-          Page control was not accepted. Check that this browser is active and
-          try again.
         </p>
       )}
     </>

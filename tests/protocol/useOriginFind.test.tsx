@@ -165,6 +165,16 @@ describe("native find state and view fences", () => {
     expect(f.result.current.open).toBe(false);
   });
 
+  it("does not send a clear when the user closes before issuing a search", async () => {
+    const f = fixture();
+    query(f);
+    act(() => f.result.current.close());
+    await debounce();
+    expect(f.controls.find).not.toHaveBeenCalled();
+    expect(f.controls.stopFind).not.toHaveBeenCalled();
+    expect(f.result.current.error).toBeNull();
+  });
+
   it("clears highlights on empty input and never searches empty or invalid text", async () => {
     const f = fixture();
     query(f);

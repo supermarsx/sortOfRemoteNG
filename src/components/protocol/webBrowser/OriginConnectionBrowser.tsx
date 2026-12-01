@@ -70,7 +70,7 @@ import { TextInput } from "../../ui/forms/TextInput";
 import OriginBrowserCapabilityNotice from "./OriginBrowserCapabilityNotice";
 import OriginBookmarkBar from "./OriginBookmarkBar";
 import OriginBookmarkButton from "./OriginBookmarkButton";
-import OriginPageTools from "./OriginPageTools";
+import OriginPageFind, { OriginPageZoom } from "./OriginPageTools";
 import OriginMoreMenu, { type OriginBrowserClearKind } from "./OriginMoreMenu";
 import OriginHistoryMenu from "./OriginHistoryMenu";
 import { useOriginPageMenu } from "../../../hooks/protocol/useOriginPageMenu";
@@ -1851,16 +1851,11 @@ export default function OriginConnectionBrowser({
           appearanceStatus={appearanceStatus}
           visible={isActive && ownerAvailable}
         />
-        <OriginPageTools
-          key={`${identity}:${ownerAvailable}`}
+        <OriginPageZoom
+          key={`zoom:${identity}:${ownerAvailable}`}
           controller={browser}
           enabled={attached && !browserConfigInvalid}
           defaultZoom={browserConfig.defaultZoomPercent}
-          activeViewKey={selectedPopupId ?? "root"}
-          pageSnapshot={snapshot ?? null}
-          findOpenRequest={pageMenu.findOpenRequest}
-          findReady={findFeedback.ready}
-          findResult={findFeedback.result}
         />
         <OriginMoreMenu
           key={`more:${identity}:${ownerAvailable}`}
@@ -2252,7 +2247,7 @@ export default function OriginConnectionBrowser({
         }
       />
       <div
-        className="flex shrink-0 min-w-0 items-center gap-1.5 border-t border-[var(--color-border)] px-3 py-1 text-xs text-[var(--color-textSecondary)]"
+        className="flex shrink-0 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-[var(--color-border)] px-3 py-1 text-xs text-[var(--color-textSecondary)]"
         role="group"
         aria-label="Browser status"
       >
@@ -2279,6 +2274,16 @@ export default function OriginConnectionBrowser({
             activeSessionId={session.id}
           />
         )}
+        <OriginPageFind
+          key={`find:${identity}:${ownerAvailable}`}
+          controller={browser}
+          enabled={attached && !browserConfigInvalid}
+          activeViewKey={selectedPopupId ?? "root"}
+          pageSnapshot={snapshot ?? null}
+          findOpenRequest={pageMenu.findOpenRequest}
+          findReady={findFeedback.ready}
+          findResult={findFeedback.result}
+        />
       </div>
     </div>
   );

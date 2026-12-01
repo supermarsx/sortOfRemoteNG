@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import OriginPageTools from "../../src/components/protocol/webBrowser/OriginPageTools";
+import OriginPageFind from "../../src/components/protocol/webBrowser/OriginPageTools";
 import type { OriginBrowserController } from "../../src/hooks/protocol/useOriginBrowser";
 import type { OriginFindResult } from "../../src/hooks/protocol/useOriginFind";
 
@@ -54,7 +54,7 @@ function requestId(browser: OriginBrowserController) {
 describe("compact native find bar", () => {
   it("autofocuses one app-styled inline search without hiding the native page", async () => {
     const browser = controller();
-    render(<OriginPageTools controller={browser} enabled defaultZoom={100} />);
+    render(<OriginPageFind controller={browser} enabled />);
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Find in page" }));
     const input = screen.getByRole("textbox", { name: "Find text" });
@@ -72,7 +72,7 @@ describe("compact native find bar", () => {
       submit = vi.fn((event: React.FormEvent) => event.preventDefault());
     render(
       <form onSubmit={submit}>
-        <OriginPageTools controller={browser} enabled defaultZoom={100} />
+        <OriginPageFind controller={browser} enabled />
       </form>,
     );
     await settle();
@@ -109,9 +109,7 @@ describe("compact native find bar", () => {
 
   it("reports actual correlated current/total, zero matches, and case-sensitive rescans", async () => {
     const browser = controller();
-    const view = render(
-      <OriginPageTools controller={browser} enabled defaultZoom={100} />,
-    );
+    const view = render(<OriginPageFind controller={browser} enabled />);
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Find in page" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Find text" }), {
@@ -126,10 +124,10 @@ describe("compact native find bar", () => {
       finalUpdate: true,
     };
     view.rerender(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled
-        defaultZoom={100}
+
         findResult={result}
       />,
     );
@@ -144,10 +142,10 @@ describe("compact native find bar", () => {
       expect.any(String),
     );
     view.rerender(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled
-        defaultZoom={100}
+
         findResult={{
           requestId: requestId(browser),
           activeMatchOrdinal: 0,
@@ -170,7 +168,7 @@ describe("compact native find bar", () => {
         resolve = done;
       }),
     );
-    render(<OriginPageTools controller={browser} enabled defaultZoom={100} />);
+    render(<OriginPageFind controller={browser} enabled />);
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Find in page" }));
     const input = screen.getByRole("textbox", { name: "Find text" });
@@ -188,9 +186,7 @@ describe("compact native find bar", () => {
 
   it("opens/refocuses with the shell shortcut or menu request, but not while inactive", async () => {
     const browser = controller();
-    const view = render(
-      <OriginPageTools controller={browser} enabled defaultZoom={100} />,
-    );
+    const view = render(<OriginPageFind controller={browser} enabled />);
     await settle();
     fireEvent.keyDown(window, { key: "f", ctrlKey: true });
     const input = screen.getByRole("textbox", { name: "Find text" });
@@ -202,52 +198,46 @@ describe("compact native find bar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close find" }));
     await settle();
     view.rerender(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled={false}
-        defaultZoom={100}
+
         findOpenRequest={1}
       />,
     );
     fireEvent.keyDown(window, { key: "f", ctrlKey: true });
     expect(screen.queryByRole("search")).toBeNull();
     view.rerender(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled
-        defaultZoom={100}
+
         findOpenRequest={1}
       />,
     );
     expect(screen.getByRole("textbox", { name: "Find text" })).toHaveFocus();
   });
 
-  it("discards UI state on selected-view change and keeps the zoom display narrow", async () => {
+  it("discards UI state on selected-view change", async () => {
     const browser = controller();
     const view = render(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled
-        defaultZoom={125}
+
         activeViewKey="root"
       />,
     );
     await settle();
-    expect(
-      screen.getByRole("button", { name: "Reset zoom" }),
-    ).toHaveTextContent("125%");
-    expect(screen.getByRole("button", { name: "Reset zoom" })).toHaveClass(
-      "min-w-11",
-    );
     fireEvent.click(screen.getByRole("button", { name: "Find in page" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Find text" }), {
       target: { value: "root-only" },
     });
     view.rerender(
-      <OriginPageTools
+      <OriginPageFind
         controller={browser}
         enabled
-        defaultZoom={125}
+
         activeViewKey="popup"
       />,
     );

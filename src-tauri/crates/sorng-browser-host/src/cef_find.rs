@@ -9,6 +9,120 @@ mod model;
 pub use model::NativeFindResult;
 pub type NativeFindCompletion = Arc<dyn Fn(NativeFindResult) + Send + Sync>;
 
+#[cfg(target_os = "windows")]
+type NativeKeyEvent<'a> = Option<&'a mut cef::sys::MSG>;
+#[cfg(target_os = "linux")]
+type NativeKeyEvent<'a> = Option<&'a mut cef::sys::XEvent>;
+#[cfg(target_os = "macos")]
+type NativeKeyEvent<'a> = *mut u8;
+
+fn is_find_shortcut(event: &KeyEvent) -> bool {
+    use cef::sys::cef_event_flags_t as Flags;
+    let control = Flags::EVENTFLAG_CONTROL_DOWN.0 as u32;
+    let command = Flags::EVENTFLAG_COMMAND_DOWN.0 as u32;
+    let other = (Flags::EVENTFLAG_SHIFT_DOWN.0
+        | Flags::EVENTFLAG_ALT_DOWN.0
+        | Flags::EVENTFLAG_ALTGR_DOWN.0) as u32;
+    let mask = control | command | other;
+    let modifiers = event.modifiers & mask;
+    matches!(
+        event.type_,
+        KeyEventType::RAWKEYDOWN | KeyEventType::KEYDOWN
+    ) && event.windows_key_code == i32::from(b'F')
+        && (modifiers == control || modifiers == command)
+}
+
+#[cfg(test)]
+#[test]
+fn find_shortcut_only_matches_control_or_command_f_on_keydown() {
+    use cef::sys::cef_event_flags_t as Flags;
+    let control = Flags::EVENTFLAG_CONTROL_DOWN.0 as u32;
+    let command = Flags::EVENTFLAG_COMMAND_DOWN.0 as u32;
+    let alt = Flags::EVENTFLAG_ALT_DOWN.0 as u32;
+    let shift = Flags::EVENTFLAG_SHIFT_DOWN.0 as u32;
+    let mut event = KeyEvent {
+        type_: KeyEventType::RAWKEYDOWN,
+        windows_key_code: i32::from(b'F'),
+        ..Default::default()
+    };
+    for (modifiers, expected) in [
+        (control, true),
+        (command, true),
+        (0, false),
+        (control | command, false),
+        (control | alt, false),
+        (command | shift, false),
+    ] {
+        event.modifiers = modifiers;
+        assert_eq!(is_find_shortcut(&event), expected);
+    }
+    event.modifiers = control;
+    event.type_ = KeyEventType::KEYUP;
+    assert!(!is_find_shortcut(&event));
+    event.type_ = KeyEventType::KEYDOWN;
+    assert!(is_find_shortcut(&event));
+    event.windows_key_code = i32::from(b'G');
+    assert!(!is_find_shortcut(&event));
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn native_find_shortcut_only_routes_from_the_current_interactive_browser() {
+    struct ShortcutSink(Mutex<Vec<Option<String>>>);
+    impl BrowserEventSink for ShortcutSink {
+        fn on_event(&self, _: BrowserEvent) {}
+
+        fn on_find_shortcut(&self, _: &BrowserIdentity, view_id: Option<String>) -> bool {
+            self.0.lock().unwrap().push(view_id);
+            true
+        }
+    }
+
+    let sink = Arc::new(ShortcutSink(Mutex::default()));
+    let shared = Arc::new(super::tests::fixture(sink.clone()).await);
+    shared.state.lock().unwrap().browser_id = Some(41);
+    let handler = keyboard_handler(shared.clone());
+    let event = KeyEvent {
+        type_: KeyEventType::RAWKEYDOWN,
+        windows_key_code: i32::from(b'F'),
+        modifiers: cef::sys::cef_event_flags_t::EVENTFLAG_CONTROL_DOWN.0 as u32,
+        ..Default::default()
+    };
+    let mut browser = super::tests::focus_browser(1, 41);
+    let mut foreign = super::tests::focus_browser(1, 42);
+    let press = |browser: &mut Browser| {
+        handler.on_pre_key_event(Some(browser), Some(&event), Default::default(), None)
+    };
+    assert_eq!(press(&mut foreign), 0);
+    assert_eq!(press(&mut browser), 1);
+    shared.input_blocked.store(true, Ordering::Release);
+    assert_eq!(press(&mut browser), 0);
+    assert_eq!(*sink.0.lock().unwrap(), [None]);
+    shared.revoke();
+}
+
+pub(super) fn keyboard_handler(shared: Arc<Shared>) -> KeyboardHandler {
+    FindKeyboardHandler::new(shared)
+}
+
+wrap_keyboard_handler! {
+    struct FindKeyboardHandler { shared: Arc<Shared> }
+    impl KeyboardHandler {
+        fn on_pre_key_event(
+            &self, browser: Option<&mut Browser>, event: Option<&KeyEvent>,
+            _os_event: NativeKeyEvent<'_>, _is_keyboard_shortcut: Option<&mut i32>,
+        ) -> i32 {
+            if !event.is_some_and(is_find_shortcut) || !self.shared.focus_allowed(browser.as_deref()) {
+                return 0;
+            }
+            let handled = catch_unwind(AssertUnwindSafe(|| {
+                self.shared.sink.on_find_shortcut(&self.shared.identity, self.shared.popup.view_id())
+            }));
+            i32::from(matches!(handled, Ok(true)))
+        }
+    }
+}
+
 const MAX_VIEWS: usize = 128;
 const TIMEOUT_MS: i64 = 5_000;
 static NEXT_DISPATCH: AtomicU64 = AtomicU64::new(1);

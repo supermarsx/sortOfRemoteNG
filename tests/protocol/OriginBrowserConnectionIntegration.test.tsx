@@ -1495,7 +1495,7 @@ describe("real-origin connection-tab integration", () => {
     const view = await attached();
     const viewport = screen.getByRole("region", { name: "Fixture native" });
     const slot = screen.getByTestId("origin-navigation-progress-slot");
-    const status = screen.getByRole("status", { name: "Browser status" });
+    const status = screen.getByRole("group", { name: "Browser status" });
     expect(slot).toHaveClass("relative", "h-[2px]", "shrink-0");
     expect(slot.nextElementSibling).toBe(viewport);
     expect(viewport.nextElementSibling).toBe(status);
@@ -1612,7 +1612,7 @@ describe("real-origin connection-tab integration", () => {
         screen.getByRole("region", { name: "Popup child" }),
       ).toHaveAttribute("aria-busy", String(childLoading));
       expect(
-        screen.getByRole("status", { name: "Browser status" }),
+        screen.getByRole("group", { name: "Browser status" }),
       ).toHaveTextContent(
         childLoading ? "Popup child · Loading" : "Popup child",
       );
@@ -1930,12 +1930,66 @@ describe("real-origin connection-tab integration", () => {
     expect(request.action.presentationRevision).toBeGreaterThan(0);
     expect(calls("origin_browser_create")).toHaveLength(1);
   });
-  it("native feature menu opens the new Find field and focuses it", async () => {
+  it("opens and focuses Find from the menu even before native presentation is acknowledged", async () => {
     await attached();
     fireEvent.click(
       screen.getByRole("button", { name: "More browser actions" }),
     );
+    const original = f.invoke.getMockImplementation()!;
+    f.invoke.mockImplementation((cmd, args) =>
+      cmd === "origin_browser_control" &&
+      args.request.action.kind === "presentation"
+        ? new Promise(() => {})
+        : original(cmd, args),
+    );
     fireEvent.click(screen.getByRole("menuitem", { name: "Find in page" }));
+    const footer = screen.getByRole("group", { name: "Browser status" });
+    await waitFor(() =>
+      expect(
+        within(footer).getByRole("textbox", { name: "Find text" }),
+      ).toHaveFocus(),
+    );
+    expect(
+      document
+        .querySelector("[data-origin-browser-viewport]")!
+        .compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      within(footer).getByRole("button", { name: "Find in page" }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Page zoom" })).queryByRole(
+        "textbox",
+        { name: "Find text" },
+      ),
+    ).toBeNull();
+    expect(
+      calls("origin_browser_popup").some(
+        ([, args]) => args.request.action.action?.kind === "focus",
+      ),
+    ).toBe(false);
+  });
+  it("opens and focuses Find only for the current native shortcut source and view", async () => {
+    await attached();
+    const [, receive, options] = f.listen.mock.calls.find(
+      ([event]) => event === "origin-browser-find-open",
+    )!;
+    expect(options.target).toEqual({
+      kind: "WebviewWindow",
+      label: "owner-window",
+    });
+    const sourceIdentity = snapshot().identity;
+    act(() => {
+      receive({ payload: { sourceIdentity, viewId: "other-view" } });
+      receive({
+        payload: {
+          sourceIdentity: { ...sourceIdentity, attemptId: "superseded" },
+          viewId: null,
+        },
+      });
+    });
+    expect(screen.queryByRole("textbox", { name: "Find text" })).toBeNull();
+    act(() => receive({ payload: { sourceIdentity, viewId: null } }));
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "Find text" })).toHaveFocus(),
     );

@@ -6,7 +6,12 @@ pub(crate) use crate::origin_browser_page_request::{PageMenuAction, PageMenuRequ
 use serde_json::Value;
 use sorng_browser_host::cef_browser::{PageMenuCompletion, PageMenuGuard, PageMenuResult};
 
-fn selected(view: &View, attempt: &Arc<Attempt>, target: Option<&str>, mutating: bool) -> bool {
+pub(super) fn selected(
+    view: &View,
+    attempt: &Arc<Attempt>,
+    target: Option<&str>,
+    mutating: bool,
+) -> bool {
     Arc::ptr_eq(&view.attempt, attempt)
         && attempt.current()
         && shared().admission.ready()

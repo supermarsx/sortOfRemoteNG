@@ -3,6 +3,21 @@
 use super::*;
 use sorng_browser_host::cef_browser::{BrowserError, NativeFindCompletion};
 
+pub(super) fn stop(
+    view: &View,
+    host: &CefBrowserHost<'_>,
+    presentation_revision: u64,
+    clear_selection: bool,
+) -> Result<(), String> {
+    // Closing the footer resizes the child. Clearing the selected page's
+    // highlights is safe across that change and needs no old geometry.
+    if presentation_revision > view.presentation || !view.visible || view.input_blocked {
+        return Err("The website view is not interactive yet.".into());
+    }
+    host.stop_find(&view.attempt.identity, clear_selection)
+        .map_err(|_| "The selected website search could not be cleared.".into())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn start(
     view: &View,

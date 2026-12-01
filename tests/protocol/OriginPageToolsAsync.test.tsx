@@ -1,7 +1,7 @@
 import React from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import OriginPageTools from "../../src/components/protocol/webBrowser/OriginPageTools";
+import { OriginPageZoom } from "../../src/components/protocol/webBrowser/OriginPageTools";
 import type { OriginBrowserController } from "../../src/hooks/protocol/useOriginBrowser";
 
 afterEach(cleanup);
@@ -44,10 +44,10 @@ describe("initial native zoom settlement", () => {
     const first = deferred();
     vi.mocked(browser.zoom).mockReturnValueOnce(first.promise);
     const view = render(
-      <OriginPageTools controller={browser} enabled defaultZoom={125} />,
+      <OriginPageZoom controller={browser} enabled defaultZoom={125} />,
     );
     view.rerender(
-      <OriginPageTools controller={browser} enabled defaultZoom={175} />,
+      <OriginPageZoom controller={browser} enabled defaultZoom={175} />,
     );
     expect(browser.zoom).toHaveBeenCalledTimes(1);
     await act(async () => first.resolve(true));
@@ -65,17 +65,13 @@ describe("initial native zoom settlement", () => {
       .mockReturnValueOnce(first.promise)
       .mockResolvedValue(false);
     const view = render(
-      <OriginPageTools controller={browser} enabled defaultZoom={150} />,
+      <OriginPageZoom controller={browser} enabled defaultZoom={150} />,
     );
     view.rerender(
-      <OriginPageTools
-        controller={browser}
-        enabled={false}
-        defaultZoom={150}
-      />,
+      <OriginPageZoom controller={browser} enabled={false} defaultZoom={150} />,
     );
     view.rerender(
-      <OriginPageTools controller={browser} enabled defaultZoom={150} />,
+      <OriginPageZoom controller={browser} enabled defaultZoom={150} />,
     );
     await act(async () => first.resolve(false));
     await waitFor(() =>
@@ -83,7 +79,7 @@ describe("initial native zoom settlement", () => {
     );
     expect(browser.zoom).toHaveBeenCalledTimes(2);
     view.rerender(
-      <OriginPageTools controller={{ ...browser }} enabled defaultZoom={150} />,
+      <OriginPageZoom controller={{ ...browser }} enabled defaultZoom={150} />,
     );
     await act(async () => {});
     expect(browser.zoom).toHaveBeenCalledTimes(2);
@@ -95,18 +91,18 @@ describe("initial native zoom settlement", () => {
       const first = deferred();
       vi.mocked(browser.zoom).mockReturnValueOnce(first.promise);
       const view = render(
-        <OriginPageTools controller={browser} enabled defaultZoom={150} />,
+        <OriginPageZoom controller={browser} enabled defaultZoom={150} />,
       );
       expect(browser.zoom).toHaveBeenCalledTimes(1);
       view.rerender(
-        <OriginPageTools
+        <OriginPageZoom
           controller={browser}
           enabled={false}
           defaultZoom={150}
         />,
       );
       view.rerender(
-        <OriginPageTools controller={browser} enabled defaultZoom={150} />,
+        <OriginPageZoom controller={browser} enabled defaultZoom={150} />,
       );
       expect(browser.zoom).toHaveBeenCalledTimes(1);
       await act(async () => {
@@ -121,7 +117,7 @@ describe("initial native zoom settlement", () => {
       expect(browser.zoom).toHaveBeenCalledTimes(2);
       expect(browser.zoom).toHaveBeenNthCalledWith(2, 150);
       view.rerender(
-        <OriginPageTools
+        <OriginPageZoom
           controller={{ ...browser }}
           enabled
           defaultZoom={150}
@@ -139,7 +135,7 @@ describe("initial native zoom settlement", () => {
         vi.mocked(browser.zoom).mockRejectedValue(new Error("declined"));
       else vi.mocked(browser.zoom).mockResolvedValue(false);
       const view = render(
-        <OriginPageTools controller={browser} enabled defaultZoom={150} />,
+        <OriginPageZoom controller={browser} enabled defaultZoom={150} />,
       );
       await waitFor(() =>
         expect(
@@ -148,7 +144,7 @@ describe("initial native zoom settlement", () => {
       );
       expect(browser.zoom).toHaveBeenCalledTimes(1);
       view.rerender(
-        <OriginPageTools
+        <OriginPageZoom
           controller={{ ...browser }}
           enabled
           defaultZoom={150}

@@ -1,8 +1,21 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { OriginBrowserIdentity } from "../../types/protocols/originBrowser";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import {
+  ORIGIN_BROWSER_FIND_OPEN_EVENT,
+  type OriginBrowserIdentity,
+} from "../../types/protocols/originBrowser";
+import { samePopupSource } from "../../types/protocols/originBrowserPopups";
 import {
   popupRequest,
   type useNativeOriginPopupBridge,
@@ -50,8 +63,7 @@ function readHistory(value: unknown): OriginHistorySnapshot {
 type Mutation =
   | { kind: "print" }
   | { kind: "open-tab"; url?: string }
-  | { kind: "historyJump"; snapshotId: string; index: number }
-  | { kind: "find" };
+  | { kind: "historyJump"; snapshotId: string; index: number };
 interface Options {
   identity: OriginBrowserIdentity | null;
   viewId: string | null;
@@ -110,7 +122,7 @@ export function useOriginPageMenu(options: Options) {
       read.current = null;
     };
   }, [epoch]);
-  function check(captured = epoch) {
+  const check = useCallback((captured: typeof epoch) => {
     if (
       !alive.current ||
       !captured.key ||
@@ -119,7 +131,54 @@ export function useOriginPageMenu(options: Options) {
     )
       throw new Error("The selected website changed.");
     current.current.options.assertOwner();
-  }
+  }, []);
+  const openFind = useCallback(
+    (captured: typeof epoch) => {
+      try {
+        check(captured);
+      } catch {
+        return;
+      }
+      setError("");
+      setFindOpenRequest((n) => n + 1);
+    },
+    [check],
+  );
+  useEffect(() => {
+    if (!epoch.key) return;
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      const stop = await listen<{
+        sourceIdentity?: OriginBrowserIdentity;
+        viewId?: string | null;
+      }>(
+        ORIGIN_BROWSER_FIND_OPEN_EVENT,
+        ({ payload }) => {
+          const selected = current.current.options;
+          if (
+            active &&
+            selected.interactive &&
+            samePopupSource(selected.identity, payload?.sourceIdentity) &&
+            selected.viewId === payload?.viewId
+          )
+            openFind(epoch);
+        },
+        {
+          target: {
+            kind: "WebviewWindow",
+            label: getCurrentWebviewWindow().label,
+          },
+        },
+      );
+      if (active) unlisten = stop;
+      else stop();
+    })().catch(() => {});
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [epoch, openFind]);
   async function refreshHistory() {
     if (read.current || queued.current) return;
     const token = {};
@@ -128,7 +187,7 @@ export function useOriginPageMenu(options: Options) {
       current.current.epoch === epoch &&
       read.current === token;
     try {
-      check();
+      check(epoch);
       options.assertOwner();
       read.current = token;
       setLoading(true);
@@ -142,7 +201,7 @@ export function useOriginPageMenu(options: Options) {
         },
       });
       if (!valid()) return;
-      check();
+      check(epoch);
       options.assertOwner();
       setHistory({ epoch, value: readHistory(value) });
     } catch {
@@ -159,7 +218,7 @@ export function useOriginPageMenu(options: Options) {
   }
   function enqueue(action: Mutation) {
     try {
-      check();
+      check(epoch);
     } catch {
       return;
     }
@@ -192,9 +251,7 @@ export function useOriginPageMenu(options: Options) {
           assertCurrent,
           async (revision) => {
             assertCurrent();
-            if (work.action.kind === "find") {
-              setFindOpenRequest((n) => n + 1);
-            } else if (work.action.kind === "open-tab") {
+            if (work.action.kind === "open-tab") {
               // Without a URL native duplicates the selected view's canonical
               // current URL. A supplied absolute URL (e.g. a bookmark) is
               // admitted by the same navigation policy as navigate(). Either
@@ -244,7 +301,7 @@ export function useOriginPageMenu(options: Options) {
       enqueue(
         url === undefined ? { kind: "open-tab" } : { kind: "open-tab", url },
       ),
-    find: () => enqueue({ kind: "find" }),
+    find: () => openFind(epoch),
     jump: (index: number) => {
       if (
         !snapshot ||

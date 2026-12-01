@@ -246,7 +246,7 @@ fn control(view: &View, target: Option<&str>, action: OriginBrowserAction) -> Re
             OriginBrowserAction::StopFind {
                 clear_selection,
                 presentation_revision,
-            } if presentation_revision == view.presentation => host.stop_find(id, clear_selection),
+            } => return find::stop(view, host, presentation_revision, clear_selection),
             _ => return Err("The website presentation changed.".into()),
         };
         result.map_err(|_| "The selected website action is unavailable.".into())

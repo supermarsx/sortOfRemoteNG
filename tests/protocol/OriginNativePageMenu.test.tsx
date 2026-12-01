@@ -108,7 +108,9 @@ describe("native page-menu integrations", () => {
         target: { kind: "WebviewWindow", label: "owner-window" },
       },
     );
-    const listener = mocked.listen.mock.calls[0][1];
+    const listener = mocked.listen.mock.calls.find(
+      ([event]) => event === "origin-browser-popups",
+    )![1];
     listener({
       payload: { sourceIdentity: { ...identity, attemptId: "foreign" } },
     });
@@ -362,12 +364,10 @@ describe("native page-menu integrations", () => {
     expect(h.result.current.menu.history).toBeNull();
     expect(h.result.current.menu.error).toContain("History");
   });
-  it("opens Find after the focus ACK without issuing a page mutation", async () => {
+  it("requests shell Find while the menu is open without calling native controls", () => {
     const h = harness();
-    await h.show(1);
     act(() => h.result.current.menu.find());
-    h.interactive();
-    await waitFor(() => expect(h.result.current.menu.findOpenRequest).toBe(1));
-    expect(mutations()).toHaveLength(0);
+    expect(h.result.current.menu.findOpenRequest).toBe(1);
+    expect(mocked.invoke).not.toHaveBeenCalled();
   });
 });

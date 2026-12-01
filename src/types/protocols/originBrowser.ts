@@ -330,6 +330,7 @@ export interface OriginBrowserStatusRequest {
 }
 
 export const ORIGIN_BROWSER_FIND_EVENT = "origin-browser-find-result";
+export const ORIGIN_BROWSER_FIND_OPEN_EVENT = "origin-browser-find-open";
 export interface OriginBrowserFindResult {
   readonly requestId: string;
   readonly activeMatchOrdinal: number;

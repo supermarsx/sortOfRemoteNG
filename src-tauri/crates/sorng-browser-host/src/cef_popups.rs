@@ -105,6 +105,10 @@ struct PopupSink {
     source: Arc<dyn BrowserEventSink>,
 }
 impl BrowserEventSink for PopupSink {
+    fn on_find_shortcut(&self, identity: &BrowserIdentity, view_id: Option<String>) -> bool {
+        self.source.on_find_shortcut(identity, view_id)
+    }
+
     fn on_website_dialog(&self, dialog: WebsiteDialog, reply: WebsiteDialogReply) -> bool {
         self.source.on_website_dialog(dialog, reply)
     }

@@ -1778,16 +1778,22 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
       )
         return false;
       const revision = attempt.presentationRevision;
+      const clearingFind = action.kind === "stop-find";
       const stale = () =>
         current.current !== attempt ||
         attempt.cancelled ||
-        revision !== attempt.presentationRevision;
+        (!clearingFind && revision !== attempt.presentationRevision);
       const { identity } = attempt;
       const send = async () => {
         ownerGuard.current?.();
         await attempt.transport.control({
           identity,
-          action: { ...action, presentationRevision: revision },
+          action: {
+            ...action,
+            presentationRevision: clearingFind
+              ? attempt.presentationRevision
+              : revision,
+          },
         });
       };
       let dispatched = false;
@@ -1814,7 +1820,7 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
           !!viewport.current,
         send,
       );
-      if (resent === false) attempt.fail("control");
+      if (resent === false && !clearingFind) attempt.fail("control");
       return resent === true && !stale();
     },
     [state.snapshot, controllable],

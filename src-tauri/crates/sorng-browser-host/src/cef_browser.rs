@@ -297,6 +297,10 @@ pub trait BrowserEventSink: Send + Sync {
     /// A current visible native view took focus from the shell (for example,
     /// a click outside an application context menu). No page data or authority.
     fn on_native_focus(&self, _identity: &BrowserIdentity) {}
+    /// Native keyboard accelerator for the current visible page.
+    fn on_find_shortcut(&self, _identity: &BrowserIdentity, _view_id: Option<String>) -> bool {
+        false
+    }
     /// Return true after taking responsibility for the reply. Dropping the
     /// reply cancels the dialog. A sink without UI can use CEF's default.
     fn on_website_dialog(&self, _dialog: WebsiteDialog, _reply: WebsiteDialogReply) -> bool {
@@ -3668,6 +3672,7 @@ wrap_client! {
         fn load_handler(&self) -> Option<LoadHandler> { Some(NativeLoad::new(self.shared.clone())) }
         fn focus_handler(&self) -> Option<FocusHandler> { Some(NativeFocus::new(self.shared.clone())) }
         fn find_handler(&self) -> Option<FindHandler> { Some(cef_find::handler(self.shared.clone())) }
+        fn keyboard_handler(&self) -> Option<KeyboardHandler> { Some(cef_find::keyboard_handler(self.shared.clone())) }
         fn dialog_handler(&self) -> Option<DialogHandler> { Some(NativeFileDialog::new(self.shared.clone())) }
         fn jsdialog_handler(&self) -> Option<JsdialogHandler> { Some(dialog_handler(self.shared.clone())) }
         fn permission_handler(&self) -> Option<PermissionHandler> { Some(NativePermissions::new(self.shared.clone())) }
