@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import RDPClientHeader from "../../src/components/rdp/RDPClientHeader";
+import { useTooltipSystem } from "../../src/hooks/window/useTooltipSystem";
 
 const buildProps = () => {
   const handleSendKeys = vi.fn();
@@ -55,6 +56,34 @@ const buildProps = () => {
 };
 
 describe("RDPClientHeader", () => {
+  it("shows the full reconnect message on hover and keyboard focus", async () => {
+    const { props } = buildProps();
+    const message =
+      "Reconnecting (12)... No connection could be made because the target machine actively refused it. (os error 10061)";
+    function Header({ statusMessage }: { statusMessage: string }) {
+      useTooltipSystem();
+      return (
+        <RDPClientHeader
+          {...props}
+          connectionStatus="reconnecting"
+          statusMessage={statusMessage}
+        />
+      );
+    }
+
+    const view = render(<Header statusMessage={message} />);
+    const status = screen.getByText(message);
+    fireEvent.mouseOver(status);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(message);
+    fireEvent.mouseOut(status);
+    act(() => status.focus());
+    expect(status).toHaveFocus();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(message);
+
+    const nextMessage = message.replace("(12)", "(13)");
+    await act(async () => view.rerender(<Header statusMessage={nextMessage} />));
+    expect(screen.getByRole("tooltip")).toHaveTextContent(nextMessage);
+  });
   it("disables local TOTP editing when the vault adapter is unavailable", () => {
     const { props } = buildProps();
     const reason = "Vault TOTP is unavailable. Local codes are ignored.";

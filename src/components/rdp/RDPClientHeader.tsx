@@ -29,7 +29,11 @@ export default function RDPClientHeader(p: RDPClientHeaderProps) {
           sessionHostname={p.sessionHostname}
         />
         {p.statusMessage && (
-          <span className="text-xs text-[var(--color-textSecondary)] ml-2 truncate max-w-xs">
+          <span
+            className="text-xs text-[var(--color-textSecondary)] ml-2 truncate max-w-xs"
+            data-tooltip={p.statusMessage}
+            tabIndex={0}
+          >
             {p.statusMessage}
           </span>
         )}
