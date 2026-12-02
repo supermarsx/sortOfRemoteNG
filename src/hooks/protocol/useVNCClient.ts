@@ -315,6 +315,7 @@ const validateFrameAckResult = (
 export function useVNCClient(session: ConnectionSession) {
   const toast = useContext(ToastContext)?.toast;
   const clipboardCopyBusy = useRef(false);
+  const clipboardSendBusy = useRef(false);
   const { isActive: isRenderActive } = useSessionRenderActivity();
   const { state, dispatch } = useConnections();
   const connection = resolveRuntimeConnection(
@@ -1564,13 +1565,24 @@ export function useVNCClient(session: ConnectionSession) {
     if (
       !sessionId ||
       settingsRef.current.viewOnly ||
+      clipboardSendBusy.current ||
       !canSendInput(sessionId)
     ) {
       return;
     }
+    clipboardSendBusy.current = true;
+    const toastId = toast?.loading("Sending clipboard to VNC…");
     try {
       const text = await navigator.clipboard.readText();
-      if (!canSendInput(sessionId)) return;
+      if (!canSendInput(sessionId) || settingsRef.current.viewOnly) {
+        if (toastId) {
+          toast?.update(toastId, {
+            type: "error",
+            message: "Clipboard send was interrupted.",
+          });
+        }
+        return;
+      }
       if (
         text.length > MAX_CLIPBOARD_BYTES ||
         new TextEncoder().encode(text).byteLength > MAX_CLIPBOARD_BYTES
@@ -1578,10 +1590,24 @@ export function useVNCClient(session: ConnectionSession) {
         throw new Error("The clipboard exceeds the VNC safety limit.");
       }
       await invoke("send_vnc_clipboard", { sessionId, text });
+      if (toastId) {
+        toast?.update(toastId, {
+          type: "success",
+          message: "Clipboard send queued for VNC.",
+        });
+      }
     } catch (error) {
+      if (toastId) {
+        toast?.update(toastId, {
+          type: "error",
+          message: "Clipboard text could not be sent to VNC.",
+        });
+      }
       if (canSendInteraction(sessionId)) markError(error);
+    } finally {
+      clipboardSendBusy.current = false;
     }
-  }, [canSendInput, canSendInteraction, markError]);
+  }, [canSendInput, canSendInteraction, markError, toast]);
 
   const copyRemoteClipboard = useCallback(async () => {
     if (

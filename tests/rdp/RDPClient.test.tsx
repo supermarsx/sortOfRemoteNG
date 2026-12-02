@@ -5062,6 +5062,33 @@ describe("RDPClient", () => {
         expect(screen.queryByText(/private (text|clipboard error)/)).not.toBeInTheDocument();
       },
     );
+    it.each(["success", "failure"] as const)(
+      "reports toolbar paste %s after the RDP input request settles",
+      async (outcome) => {
+        const { result } = await connected();
+        const pending = deferred<void>();
+        const originalInvoke = mockInvoke.getMockImplementation()!;
+        mockInvoke.mockImplementation((name, args) =>
+          name === "rdp_send_input" ? pending.promise : originalInvoke(name, args),
+        );
+        let paste!: Promise<void>;
+        act(() => {
+          paste = result.current.handlePasteFromClipboard();
+        });
+        await waitFor(() => expect(inputs()).toHaveLength(4));
+        expect(screen.getByText("Pasting from clipboard…")).toBeInTheDocument();
+        await act(async () => {
+          if (outcome === "success") pending.resolve();
+          else pending.reject(new Error("Native input rejected"));
+          await paste;
+        });
+        const message = outcome === "success"
+          ? "Clipboard paste sent to RDP."
+          : "Clipboard text could not be pasted into this RDP session.";
+        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(screen.queryByText("Pasting from clipboard…")).not.toBeInTheDocument();
+      },
+    );
     it("publishes local text before sending a balanced remote paste chord", async () => {
       const { result } = await connected();
       mockInvoke.mockClear();

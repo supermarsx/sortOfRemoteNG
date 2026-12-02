@@ -680,6 +680,7 @@ export function useRDPClient(session: ConnectionSession) {
   const clipboardPasteRef = useRef<{
     actor: ClipboardActor;
     inputQueued: boolean;
+    finish: (message?: string, type?: "success" | "error") => void;
   } | null>(null);
   const clipboardWriteTailRef = useRef<Promise<void>>(Promise.resolve());
   const clipboardCopyRef = useRef<{
@@ -756,6 +757,7 @@ export function useRDPClient(session: ConnectionSession) {
       if (copy) {
         finishClipboardCopy(copy, "Remote clipboard copy was interrupted.");
       }
+      clipboardPasteRef.current?.finish("Clipboard paste was interrupted.");
     };
     const changed = (event: Event) => {
       if (event.type === "blur") blur();
@@ -774,6 +776,7 @@ export function useRDPClient(session: ConnectionSession) {
       window.removeEventListener("focus", changed);
       document.removeEventListener("visibilitychange", hidden);
       clipboardLifetimeRef.current = lifetime + 1;
+      clipboardPasteRef.current?.finish();
       clipboardPasteRef.current = null;
       const copy = clipboardCopyRef.current;
       if (copy) finishClipboardCopy(copy);
@@ -805,6 +808,10 @@ export function useRDPClient(session: ConnectionSession) {
     if (copy && !isClipboardAllowed("server-to-client", copy.actor)) {
       finishClipboardCopy(copy, "Remote clipboard copy was interrupted.");
     }
+    const paste = clipboardPasteRef.current;
+    if (paste && !isClipboardAllowed("client-to-server", paste.actor)) {
+      paste.finish("Clipboard paste was interrupted.");
+    }
   }, [
     clipboardPolicyKey,
     finishClipboardCopy,
@@ -819,6 +826,7 @@ export function useRDPClient(session: ConnectionSession) {
     setClipboardPolicyStatus("pending");
     const actor = rdpStatusAuthorityRef.current;
     const pendingPaste = clipboardPasteRef.current;
+    pendingPaste?.finish("Clipboard paste was interrupted.");
     // Once paste keys entered the scheduler, hold singleflight until they
     // settle. A policy flip must not let a new offer overtake those keys.
     if (
@@ -1276,7 +1284,18 @@ export function useRDPClient(session: ConnectionSession) {
         !inputSchedulerRef.current?.canAcceptInput()
       )
         return;
-      const operation = { actor, inputQueued: false };
+      const toastId = toast.loading("Pasting from clipboard…");
+      let finished = false;
+      const operation = {
+        actor,
+        inputQueued: false,
+        finish(message?: string, type: "success" | "error" = "error") {
+          if (finished) return;
+          finished = true;
+          if (message) toast.update(toastId, { type, message });
+          else toast.remove(toastId);
+        },
+      };
       clipboardPasteRef.current = operation;
       setClipboardPasteBusy(true);
       const generation = clipboardPolicyRef.current.generation;
@@ -1335,12 +1354,15 @@ export function useRDPClient(session: ConnectionSession) {
         operation.inputQueued = true;
         inputSchedulerRef.current?.enqueue(events, true);
         await inputSchedulerRef.current?.waitForIdle();
+        if (current()) {
+          operation.finish("Clipboard paste sent to RDP.", "success");
+        }
       } catch {
-        if (current())
-          toast.error(
-            "Clipboard text could not be pasted into this RDP session.",
-          );
+        operation.finish(
+          "Clipboard text could not be pasted into this RDP session.",
+        );
       } finally {
+        operation.finish("Clipboard paste was interrupted.");
         if (clipboardPasteRef.current === operation) {
           clipboardPasteRef.current = null;
           if (lifetime === clipboardLifetimeRef.current)
@@ -3422,13 +3444,15 @@ export function useRDPClient(session: ConnectionSession) {
             ...clipboardPolicyRef.current,
             generation: clipboardPolicyRef.current.generation + 1,
           };
+          const paste = clipboardPasteRef.current;
+          const message = "RDP clipboard is unavailable. Reconnect this session.";
+          paste?.finish(message);
           clipboardPasteRef.current = null;
           setClipboardPasteBusy(false);
           setClipboardPolicyStatus("error");
-          const message = "RDP clipboard is unavailable. Reconnect this session.";
           const copy = clipboardCopyRef.current;
           if (copy?.actor === actor) finishClipboardCopy(copy, message);
-          else toast.warning(message);
+          else if (!paste) toast.warning(message);
         },
       ),
     );

@@ -1168,6 +1168,38 @@ describe("useVNCClient render activity", () => {
       )).toBeInTheDocument();
     },
   );
+  it("keeps the clipboard send toast pending until VNC queues the text", async () => {
+    const pending = deferred<void>();
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, {
+        clipboard: { value: { readText: vi.fn().mockResolvedValue("clipboard") } },
+      }),
+    );
+    queueResponse("send_vnc_clipboard", () => pending.promise);
+    render(
+      <ToastProvider>
+        <SessionRenderActivityProvider isActive>
+          <Probe session={makeSession()} />
+        </SessionRenderActivityProvider>
+      </ToastProvider>,
+    );
+    await flushAsyncWork();
+    const client = clients.get("vnc-frontend-1");
+    if (!client) throw new Error("VNC client did not mount");
+    let send!: Promise<void>;
+    await act(async () => {
+      send = client.sendClipboardFromSystem();
+    });
+    expect(commandCalls("send_vnc_clipboard")).toHaveLength(1);
+    expect(screen.getByText("Sending clipboard to VNC…")).toBeInTheDocument();
+    await act(async () => {
+      pending.resolve();
+      await send;
+    });
+    expect(screen.getByText("Clipboard send queued for VNC.")).toBeInTheDocument();
+    expect(screen.queryByText("Sending clipboard to VNC…")).not.toBeInTheDocument();
+  });
   it("blocks key, pointer, and clipboard sends while inactive", async () => {
     const readText = vi.fn().mockResolvedValue("local clipboard");
     Object.defineProperty(navigator, "clipboard", {
