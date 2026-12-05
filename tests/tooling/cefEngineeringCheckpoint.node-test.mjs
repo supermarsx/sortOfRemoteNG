@@ -2061,10 +2061,18 @@ test("Mac compile group interrupt requires the live original leader and exclusiv
   assert(!ownsMacCompileGroup([worker, detached], owned, 40));
   assert(!ownsMacCompileGroup([{ ...root, parent: 1 }, worker], owned, 40));
   assert(!ownsMacCompileGroup([{ ...root, group: 41 }, worker], owned, 40));
-  assert(!ownsMacCompileGroup([{ ...root, start: "reused" }, worker], owned, 40));
-  assert(!ownsMacCompileGroup([root, { ...worker, start: "reused" }], owned, 40));
   assert(
-    !ownsMacCompileGroup([root, worker, { ...detached, pid: 43, group: 40 }], owned, 40),
+    !ownsMacCompileGroup([{ ...root, start: "reused" }, worker], owned, 40),
+  );
+  assert(
+    !ownsMacCompileGroup([root, { ...worker, start: "reused" }], owned, 40),
+  );
+  assert(
+    !ownsMacCompileGroup(
+      [root, worker, { ...detached, pid: 43, group: 40 }],
+      owned,
+      40,
+    ),
   );
 });
 test("canonical workspace never reuses an existing local tree", async (t) => {
@@ -8422,7 +8430,10 @@ async function compileSupervisorModel(options = {}) {
     },
     compileWithin: within,
     macCensusFactories: new Map([
-      [censusFactory, { proofOnly: true, deadline: clock.now() + censusDeadlineMs }],
+      [
+        censusFactory,
+        { proofOnly: true, deadline: clock.now() + censusDeadlineMs },
+      ],
     ]),
     openCensusSession: async () => options.censusSession,
     checkpointLog: (sink, line) => (state.diagnostic = line),
@@ -8522,7 +8533,9 @@ async function compileSupervisorModel(options = {}) {
         )),
     clearTimeout: modelClock?.clearTimeout ?? clearTimeout,
   };
-  if (ast.statements.some((node) => node.name?.text === "interruptMacCompile")) {
+  if (
+    ast.statements.some((node) => node.name?.text === "interruptMacCompile")
+  ) {
     dependencies.ownsMacCompileGroup = new Function(
       "process",
       "return (" + body("ownsMacCompileGroup") + ")",
@@ -8611,7 +8624,10 @@ test("Mac compile deadline gives an owned group one interrupt before required ha
     close: async () => {},
     diagnostics: () => ({}),
   };
-  for (const [interrupt, expectedKills] of [["exit", 0], ["ignore", 1]]) {
+  for (const [interrupt, expectedKills] of [
+    ["exit", 0],
+    ["ignore", 1],
+  ]) {
     const state = await compileSupervisorModel({
       censusSession,
       cleanupMs: 400,

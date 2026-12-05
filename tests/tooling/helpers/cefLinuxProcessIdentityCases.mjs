@@ -155,10 +155,8 @@ function fixture(options = {}) {
   const opendir = async (file) => {
     assert.equal(file, "/proc");
     const attempt = ++directoryOpens;
-    const values =
-      options.directoryEntries?.(attempt) ??
-      options.entries ??
-      ["self", "sys", "101", "102"];
+    const values = options.directoryEntries?.(attempt) ??
+      options.entries ?? ["self", "sys", "101", "102"];
     let index = 0;
     const directory = {
       read: async () => {
