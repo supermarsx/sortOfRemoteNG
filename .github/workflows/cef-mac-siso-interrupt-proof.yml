@@ -7,6 +7,7 @@ on:
       - .github/workflows/cef-mac-siso-interrupt-proof.yml
       - tests/tooling/cefSisoInterrupt.probe.py
       - tests/tooling/cefSisoInterruptSupervisor.probe.mjs
+      - tests/tooling/cefMacSourceFd.probe.py
 
 permissions:
   contents: read
@@ -28,3 +29,5 @@ jobs:
           package-manager-cache: false
       - name: Verify the patched supervisor interrupts and reaps real Siso
         run: /usr/bin/python3 -I -B tests/tooling/cefSisoInterrupt.probe.py --supervisor
+      - name: Measure source hash worker counts with exact snapshot readback
+        run: /usr/bin/python3 -I -B tests/tooling/cefMacSourceFd.probe.py
