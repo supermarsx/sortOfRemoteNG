@@ -888,36 +888,60 @@
     "beforeSha256": "4da4a199ca8cba51d396f18ebf667af09601c5a8db0024753758e687698fb0c1"
   },
   "scripts/lib/cef-windows-arm-sdk-origin.mjs": {
-    "bytes": 93314,
-    "sha256": "37c811a44148fc7b599da33d678294748dd6fa170891a56539bd264d007c8d7b",
+    "bytes": 93687,
+    "sha256": "bf877a16a1f0ae6d2c5e7a440dd451211cc8ac3b092cd27b5a546be1c54957a7",
     "pairs": [
       {
-        "current": "  }\n}\nconst SOURCES = Object.freeze({\n  \"20261116.315.1\": Object.freeze({\n    sourceLockIdentity:\n      \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n    sourceProfileSha256:\n      \"218e300d66ff17e08a894547fb9cdb0c9ab4c751aabef6687c93ff37fbb67b1c\",\n  }),\n  \"20261021.278.1\": Object.freeze({\n    sourceLockIdentity:\n",
-        "previous": "  }\n}\nconst SOURCES = Object.freeze({\n  \"20261103.298.1\": Object.freeze({\n    sourceLockIdentity:\n      \"e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90\",\n    sourceProfileSha256:\n      \"5aec31b972bdd30bc05a480a9d21af700aed90ed12364c9986f8d1a4dc82e3cd\",\n  }),\n  \"20261021.278.1\": Object.freeze({\n    sourceLockIdentity:\n"
+        "current": "    sourceProfileSha256:\n      \"442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6\",\n  }),\n});\nconst CURRENT_IMAGE = \"20261129.326.1\";\nconst CURRENT_SOURCES = Object.freeze({\n  [CURRENT_IMAGE]: Object.freeze({\n    sourceLockIdentity:\n      \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n    sourceProfileSha256:\n      \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\",\n  }),\n  \"20261021.278.1\": SOURCES[\"20261021.278.1\"],\n});\nconst BRIDGE = Object.freeze({\n  abiVersion: 2,\n  patchId: \"sorng-tls-v2-682c378-5\",\n  headerSha256:\n",
+        "previous": "    sourceProfileSha256:\n      \"442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6\",\n  }),\n});\nconst BRIDGE = Object.freeze({\n  abiVersion: 2,\n  patchId: \"sorng-tls-v2-682c378-5\",\n  headerSha256:\n"
       },
       {
-        "current": "    ].join(\"-\")\n  );\n}\n// Job CPU hard caps, 1/100 percent: the source stages stay at 25 %, the engine roles run at 75 %.\nconst SOURCE_CPU_RATE = 2500;\nconst ENGINE_CPU_RATE = 7500;\nfunction rawJob(value, cap) {\n  const observed = job(\n    {\n",
-        "previous": "    ].join(\"-\")\n  );\n}\nfunction rawJob(value, cap) {\n  const observed = job(\n    {\n"
+        "current": "      value.kind === \"sorng-windows-arm64-sdk-origin-policy\" &&\n      value.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      value.target === WINDOWS_ARM_SDK_TARGET &&\n      value.workflow === WINDOWS_ARM_SDK_WORKFLOW &&\n      [SOURCES, CURRENT_SOURCES].some(\n        (sources) => canonical(value.sources) === canonical(sources),\n      ) &&\n      canonical(value.bridge) === canonical(BRIDGE),\n    \"POLICY\",\n  );\n  pin(value.workflowPin);\n",
+        "previous": "      value.kind === \"sorng-windows-arm64-sdk-origin-policy\" &&\n      value.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      value.target === WINDOWS_ARM_SDK_TARGET &&\n      value.workflow === WINDOWS_ARM_SDK_WORKFLOW &&\n      canonical(value.sources) === canonical(SOURCES) &&\n      canonical(value.bridge) === canonical(BRIDGE),\n    \"POLICY\",\n  );\n  pin(value.workflowPin);\n"
       },
       {
-        "current": "      activeAtEnd: 0,\n      processLimit: 64,\n      memoryBytes: 8 * 1024 ** 3,\n      cpuRate: cap === 131072 ? SOURCE_CPU_RATE : ENGINE_CPU_RATE,\n      workMs: 21600000 - 150000,\n      cleanupMs: 30000,\n      elapsedMs: value.value.elapsedMs,\n",
-        "previous": "      activeAtEnd: 0,\n      processLimit: 64,\n      memoryBytes: 8 * 1024 ** 3,\n      cpuRate: 2500,\n      workMs: 21600000 - 150000,\n      cleanupMs: 30000,\n      elapsedMs: value.value.elapsedMs,\n"
+        "current": "      review.kind === \"sorng-cef-owned-import-review\" &&\n      review.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      review.target === WINDOWS_ARM_SDK_TARGET &&\n      review.originPolicySha256 === state.policySha256 &&\n      Object.values(state.policy.sources).some(\n        (value) => value.sourceLockIdentity === review.sourceLockIdentity,\n      ),\n    \"REVIEW_SCOPE\",\n  );\n",
+        "previous": "      review.kind === \"sorng-cef-owned-import-review\" &&\n      review.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      review.target === WINDOWS_ARM_SDK_TARGET &&\n      review.originPolicySha256 === state.policySha256 &&\n      Object.values(SOURCES).some(\n        (value) => value.sourceLockIdentity === review.sourceLockIdentity,\n      ),\n    \"REVIEW_SCOPE\",\n  );\n"
       },
       {
-        "current": "    {\n      policy: { jobPolicy: { maxWorkMs: 21600000 - 150000, cleanupMs: 30000 } },\n    },\n    cap === 131072 ? SOURCE_CPU_RATE : ENGINE_CPU_RATE,\n  );\n  need(value.value.outputCapBytes === cap, \"RAW_JOB_CAP\");\n  return observed;\n",
-        "previous": "    {\n      policy: { jobPolicy: { maxWorkMs: 21600000 - 150000, cleanupMs: 30000 } },\n    },\n  );\n  need(value.value.outputCapBytes === cap, \"RAW_JOB_CAP\");\n  return observed;\n"
+        "current": "      value.kind === kind &&\n      value.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      value.target === WINDOWS_ARM_SDK_TARGET &&\n      value.originPolicySha256 === state.policySha256 &&\n      Object.hasOwn(state.policy.sources, value.image) &&\n      value.sourceLockIdentity ===\n        state.policy.sources[value.image].sourceLockIdentity,\n    \"RECORD\",\n  );\n  producer(value.producer);\n}\n",
+        "previous": "      value.kind === kind &&\n      value.origin === WINDOWS_ARM_SDK_ORIGIN &&\n      value.target === WINDOWS_ARM_SDK_TARGET &&\n      value.originPolicySha256 === state.policySha256 &&\n      Object.hasOwn(SOURCES, value.image) &&\n      value.sourceLockIdentity === SOURCES[value.image].sourceLockIdentity,\n    \"RECORD\",\n  );\n  producer(value.producer);\n}\n"
       },
       {
-        "current": "  );\n  const prefix =\n    \"native/cef-build-inputs/\" +\n    (source.image === \"20261116.315.1\"\n      ? \"20261101-r5-windows-arm64-cross-x64-current-source-gn\"\n      : \"20261101-r5-windows-arm64-cross-x64-reviewed-20261021-source-gn\") +\n    \"/source-lock.json\";\n",
-        "previous": "  );\n  const prefix =\n    \"native/cef-build-inputs/\" +\n    (source.image === \"20261103.298.1\"\n      ? \"20261101-r5-windows-arm64-cross-x64-current-source-gn\"\n      : \"20261101-r5-windows-arm64-cross-x64-reviewed-20261021-source-gn\") +\n    \"/source-lock.json\";\n"
+        "current": "      s.slice(20),\n    ].join(\"-\")\n  );\n}\nfunction rawJob(value, cap, cpuRate = 2500) {\n  const observed = job(\n    {\n      exitCode: 0,\n      outcome: \"success\",\n",
+        "previous": "      s.slice(20),\n    ].join(\"-\")\n  );\n}\nfunction rawJob(value, cap) {\n  const observed = job(\n    {\n      exitCode: 0,\n      outcome: \"success\",\n"
       },
       {
-        "current": "  \"cleanupMs\",\n  \"elapsedMs\",\n];\nfunction job(value, receipt, state, cpuRate = ENGINE_CPU_RATE) {\n  shape(value, JOB_FIELDS);\n  need(\n    value.exitCode === 0 &&\n",
-        "previous": "  \"cleanupMs\",\n  \"elapsedMs\",\n];\nfunction job(value, receipt, state) {\n  shape(value, JOB_FIELDS);\n  need(\n    value.exitCode === 0 &&\n"
+        "current": "      logReadersStopped: true,\n      activeAtEnd: 0,\n      processLimit: 64,\n      memoryBytes: 8 * 1024 ** 3,\n      cpuRate,\n      workMs: 21600000 - 150000,\n      cleanupMs: 30000,\n      elapsedMs: value.value.elapsedMs,\n    },\n    { ...value.pin, base64: value.raw.toString(\"base64\") },\n    {\n      policy: { jobPolicy: { maxWorkMs: 21600000 - 150000, cleanupMs: 30000 } },\n    },\n    cpuRate,\n  );\n  need(value.value.outputCapBytes === cap, \"RAW_JOB_CAP\");\n  return observed;\n}\n",
+        "previous": "      logReadersStopped: true,\n      activeAtEnd: 0,\n      processLimit: 64,\n      memoryBytes: 8 * 1024 ** 3,\n      cpuRate: 2500,\n      workMs: 21600000 - 150000,\n      cleanupMs: 30000,\n      elapsedMs: value.value.elapsedMs,\n    },\n    { ...value.pin, base64: value.raw.toString(\"base64\") },\n    {\n      policy: { jobPolicy: { maxWorkMs: 21600000 - 150000, cleanupMs: 30000 } },\n    },\n  );\n  need(value.value.outputCapBytes === cap, \"RAW_JOB_CAP\");\n  return observed;\n}\n"
       },
       {
-        "current": "      value.activeAtEnd === 0 &&\n      value.processLimit === 64 &&\n      value.memoryBytes === 8 * 1024 ** 3 &&\n      value.cpuRate === cpuRate &&\n      positive(value.workMs) &&\n      value.workMs <= state.policy.jobPolicy.maxWorkMs &&\n      positive(value.cleanupMs) &&\n",
-        "previous": "      value.activeAtEnd === 0 &&\n      value.processLimit === 64 &&\n      value.memoryBytes === 8 * 1024 ** 3 &&\n      value.cpuRate === 2500 &&\n      positive(value.workMs) &&\n      value.workMs <= state.policy.jobPolicy.maxWorkMs &&\n      positive(value.cleanupMs) &&\n"
+        "current": "      ),\n    \"RAW_SCOPE\",\n  );\n  const identity = seal.identity,\n    wf = seal.workflow,\n    sources = state.policy.sources,\n    engineCpuRate = Object.hasOwn(sources, CURRENT_IMAGE) ? 7500 : 2500;\n  shape(identity, [\n    \"image\",\n    \"sourceId\",\n    \"producerSha256\",\n",
+        "previous": "      ),\n    \"RAW_SCOPE\",\n  );\n  const identity = seal.identity,\n    wf = seal.workflow;\n  shape(identity, [\n    \"image\",\n    \"sourceId\",\n    \"producerSha256\",\n"
+      },
+      {
+        "current": "    \"toolProofPin\",\n    \"graphPin\",\n  ]);\n  need(\n    Object.hasOwn(sources, identity.image) &&\n      identity.sourceId === sources[identity.image].sourceLockIdentity &&\n      identity.canonicalRoot === rawRoot(identity.image, identity.sourceId) &&\n      equalRaw(identity.sourceDateEpoch, { present: false, value: null }),\n    \"RAW_IDENTITY\",\n  );\n",
+        "previous": "    \"toolProofPin\",\n    \"graphPin\",\n  ]);\n  need(\n    Object.hasOwn(SOURCES, identity.image) &&\n      identity.sourceId === SOURCES[identity.image].sourceLockIdentity &&\n      identity.canonicalRoot === rawRoot(identity.image, identity.sourceId) &&\n      equalRaw(identity.sourceDateEpoch, { present: false, value: null }),\n    \"RAW_IDENTITY\",\n  );\n"
+      },
+      {
+        "current": "      source.visibility === \"public\" &&\n      source.defaultBranch === \"main\" &&\n      source.policy === WINDOWS_ARM_SDK_POLICY &&\n      source.sourceProfileSha256 ===\n        sources[identity.image].sourceProfileSha256 &&\n      source.head === wf.head &&\n      source.workflowSha === wf.head &&\n      source.runId === wf.runId &&\n      source.attempt === wf.attempt &&\n",
+        "previous": "      source.visibility === \"public\" &&\n      source.defaultBranch === \"main\" &&\n      source.policy === WINDOWS_ARM_SDK_POLICY &&\n      source.sourceProfileSha256 ===\n        SOURCES[identity.image].sourceProfileSha256 &&\n      source.head === wf.head &&\n      source.workflowSha === wf.head &&\n      source.runId === wf.runId &&\n      source.attempt === wf.attempt &&\n"
+      },
+      {
+        "current": "      \"sdkBuilt\",\n      \"nativeAcceptance\",\n      \"runtimeReady\",\n    ]);\n    const identityKey = rawJob(raw, 64 * MAX, engineCpuRate);\n    need(!identities.has(identityKey), \"RAW_JOB_REUSE\");\n    identities.add(identityKey);\n    const caps = {\n      \"probe-clang\": 900,\n",
+        "previous": "      \"sdkBuilt\",\n      \"nativeAcceptance\",\n      \"runtimeReady\",\n    ]);\n    const identityKey = rawJob(raw, 64 * MAX);\n    need(!identities.has(identityKey), \"RAW_JOB_REUSE\");\n    identities.add(identityKey);\n    const caps = {\n      \"probe-clang\": 900,\n"
+      },
+      {
+        "current": "    ],\n    state,\n  );\n  need(\n    value.sourceProfileSha256 ===\n      state.policy.sources[value.image].sourceProfileSha256 &&\n      canonical(value.bridge) === canonical(BRIDGE) &&\n      value.beforeSha256 === value.afterSha256,\n    \"SOURCE\",\n  );\n",
+        "previous": "    ],\n    state,\n  );\n  need(\n    value.sourceProfileSha256 === SOURCES[value.image].sourceProfileSha256 &&\n      canonical(value.bridge) === canonical(BRIDGE) &&\n      value.beforeSha256 === value.afterSha256,\n    \"SOURCE\",\n  );\n"
+      },
+      {
+        "current": "  \"workMs\",\n  \"cleanupMs\",\n  \"elapsedMs\",\n];\nfunction job(value, receipt, state, cpuRate = 2500) {\n  shape(value, JOB_FIELDS);\n  need(\n    value.exitCode === 0 &&\n      value.outcome === \"success\" &&\n",
+        "previous": "  \"workMs\",\n  \"cleanupMs\",\n  \"elapsedMs\",\n];\nfunction job(value, receipt, state) {\n  shape(value, JOB_FIELDS);\n  need(\n    value.exitCode === 0 &&\n      value.outcome === \"success\" &&\n"
+      },
+      {
+        "current": "      value.logReadersStopped === true &&\n      value.activeAtEnd === 0 &&\n      value.processLimit === 64 &&\n      value.memoryBytes === 8 * 1024 ** 3 &&\n      value.cpuRate === cpuRate &&\n      positive(value.workMs) &&\n      value.workMs <= state.policy.jobPolicy.maxWorkMs &&\n      positive(value.cleanupMs) &&\n      value.cleanupMs === state.policy.jobPolicy.cleanupMs &&\n",
+        "previous": "      value.logReadersStopped === true &&\n      value.activeAtEnd === 0 &&\n      value.processLimit === 64 &&\n      value.memoryBytes === 8 * 1024 ** 3 &&\n      value.cpuRate === 2500 &&\n      positive(value.workMs) &&\n      value.workMs <= state.policy.jobPolicy.maxWorkMs &&\n      positive(value.cleanupMs) &&\n      value.cleanupMs === state.policy.jobPolicy.cleanupMs &&\n"
       }
     ],
     "beforeBytes": 93023,

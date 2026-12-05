@@ -15,8 +15,13 @@ import { deflateRawSync } from "node:zlib";
 import * as original from "../../scripts/lib/cef-windows-arm-sdk-origin.mjs";
 // Explicit MODELED native/process/API outcomes. Actual helper, exact128 path
 // inventory, held Git loader, raw JSON/ZIP validators and binding registry run.
-function rawModeledPacket(f, image = "20261103.298.1", manifestPadding = 0) {
-  const id = sourceTuples[image].sourceLockIdentity,
+function rawModeledPacket(
+  f,
+  image = "20261103.298.1",
+  manifestPadding = 0,
+  engineCpuRate = 2500,
+) {
+  const id = f.policy.sources[image].sourceLockIdentity,
     sources = f.policy.producerInputs;
   const evidence = (v, pretty = false) => {
     const b = pretty ? Buffer.from(JSON.stringify(v, null, 2) + "\n") : raw(v);
@@ -33,7 +38,7 @@ function rawModeledPacket(f, image = "20261103.298.1", manifestPadding = 0) {
     defaultBranch: "main",
     inputs: { restore_run: "0" },
     checkpointRestore: null,
-    sourceProfileSha256: sourceTuples[image].sourceProfileSha256,
+    sourceProfileSha256: f.policy.sources[image].sourceProfileSha256,
     ref: "refs/heads/main",
     event: "workflow_dispatch",
     visibility: "public",
@@ -186,7 +191,12 @@ function rawModeledPacket(f, image = "20261103.298.1", manifestPadding = 0) {
         parentCreationFiletime: "1000",
       };
     const jp = evidence(
-      { ...kernel, rootPid: 210 + i, rootCreationFiletime: String(2100 + i) },
+      {
+        ...kernel,
+        rootPid: 210 + i,
+        rootCreationFiletime: String(2100 + i),
+        policyReadback: { ...kernel.policyReadback, cpuRate: engineCpuRate },
+      },
       true,
     );
     const close = {
@@ -531,6 +541,45 @@ test("schema2 raw quarantine exact128/162 DATA views bind actual helper ZIP/API 
       /OPAQUE_BINDING/,
     );
   }
+});
+test("reviewed Windows runner policy binds the engine CPU rate without admitting native acceptance", async (t) => {
+  const candidatePolicy = await fs.readFile(
+    new URL("../../" + original.WINDOWS_ARM_SDK_POLICY, import.meta.url),
+  );
+  const image = "20261129.326.1";
+  const { sources } = JSON.parse(candidatePolicy);
+  assert.equal(
+    original.inspectWindowsArmSdkOriginPolicy(candidatePolicy)
+      .executionAdmitted,
+    false,
+  );
+  const tampered = JSON.parse(candidatePolicy);
+  tampered.sources[image].sourceProfileSha256 = "0".repeat(64);
+  assert.throws(
+    () => original.inspectWindowsArmSdkOriginPolicy(raw(tampered)),
+    /WINDOWS_ARM_SDK_POLICY/,
+  );
+
+  const f = await fixture(t, (policy) => (policy.sources = sources), true);
+  const good = rawModeledPacket(f, image, 0, 7500);
+  const records = await f.mod.projectWindowsArmSdkQuarantineRecords(
+    f.receipt,
+    raw(good.seal),
+    good.bundleMetadata,
+  );
+  const result = await f.mod.inspectWindowsArmSdkRecords(f.receipt, records);
+  assert.equal(result.nativeAcceptance, false);
+  assert.equal(result.producerVerified, false);
+
+  const wrongRate = rawModeledPacket(f, image);
+  await assert.rejects(
+    f.mod.projectWindowsArmSdkQuarantineRecords(
+      f.receipt,
+      raw(wrongRate.seal),
+      wrongRate.bundleMetadata,
+    ),
+    /WINDOWS_ARM_SDK_JOB_READBACK/,
+  );
 });
 test("schema2 raw source/phase/metadata/checked-input/timing and bundle tampering cannot become imported evidence", async (t) => {
   const f = await fixture(t, () => {}, true),
