@@ -220,7 +220,14 @@ describe("on-premises Exchange OWA application", () => {
       fireEvent.click(screen.getByLabelText(label));
       fireEvent.mouseDown(screen.getByRole("option", { name: option }));
     };
-    choose("Website application", EXCHANGE_OWA_PROFILE.label);
+    fireEvent.click(screen.getByLabelText("Website application"));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Search all website applications…" }),
+      { target: { value: "OWA" } },
+    );
+    fireEvent.mouseDown(
+      screen.getByRole("option", { name: EXCHANGE_OWA_PROFILE.label }),
+    );
     expect(value()).toMatchObject({
       hostname: saved.hostname,
       port: saved.port,
