@@ -9,7 +9,7 @@ import json
 import math
 import re
 
-PROFILE_SHA256 = 'fc72b7d7614cd3bcfdfef2a31c617cc2ae71e567afb9634e134ebf668d74d437'
+PROFILE_SHA256 = '842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef'
 PRIVATE_QUALIFICATION_ADMITTED = False
 MODE = 'private-compiler-input-qualification'
 REF = 'refs/heads/codex/windows-arm-engine-qualification-20261101'

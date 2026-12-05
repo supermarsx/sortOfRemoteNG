@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { parse } from "acorn";
 import {
   FULL_SDK_SOURCE_ROOT_POLICY,
@@ -13,9 +13,9 @@ import {
 const prefix = new URL("../../native/windows-arm-full-sdk/", import.meta.url);
 const vectors = [
   [
-    "20261123.321.1",
+    "20261129.326.1",
     "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    "windows-arm-full-sdk-123389ce-2add-4467-aee5-9ad5a734e589",
+    "windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586",
     "image-qualified-current-profile.json",
   ],
   [
@@ -49,6 +49,30 @@ test("fixed domain and independently reviewed image/source tuples have stable di
     assert.equal(path.isAbsolute(expected), false);
   }
   assert.notEqual(roots[0], roots[1]);
+});
+
+test("the 326 image profile preserves the exact reviewed compiler and host inputs", async () => {
+  const active = JSON.parse(await fs.readFile(new URL(vectors[0][3], prefix)));
+  const evidence = active.imageRefreshEvidence;
+  const previousBytes = await fs.readFile(new URL(
+    "../../" + evidence.historicalProfile.path, import.meta.url,
+  ));
+  const previous = JSON.parse(previousBytes);
+  assert.equal(evidence.fromImage, previous.image);
+  assert.equal(evidence.image, active.image);
+  assert.equal(previousBytes.length, evidence.historicalProfile.bytes);
+  assert.equal(createHash("sha256").update(previousBytes).digest("hex"),
+    evidence.historicalProfile.sha256);
+  assert.equal(evidence.probe.runId, 47532747722);
+  assert.equal(evidence.probe.admits, false);
+  assert.equal(evidence.installedMsvcPinsEqual, 14);
+  assert.equal(evidence.runtimeSourcePinsEqual, 17);
+  for (const profile of [active, previous]) {
+    delete profile.image;
+    delete profile.sourceGn.hostClosure.image;
+    delete profile.imageRefreshEvidence;
+  }
+  assert.deepEqual(active, previous);
 });
 
 test("existing exact Python root grammar accepts both names while arbitrary roots and source tuples deny", async () => {

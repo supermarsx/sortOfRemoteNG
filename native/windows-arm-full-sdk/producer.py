@@ -38,9 +38,9 @@ REVIEWED_NAMESPACE = 'native/cef-build-inputs/20261101-r5-windows-arm64-cross-x6
 
 IMAGE_MODE = 'image-qualified-source-gn'
 IMAGE_REF = 'refs/heads/codex/windows-arm-image-qualified-source-gn-20261101'
-IMAGE_TUPLES = {'20261123.321.1': {'image': '20261123.321.1',
+IMAGE_TUPLES = {'20261129.326.1': {'image': '20261129.326.1',
                     'profile': 'image-qualified-current-profile.json',
-                    'sha256': 'd421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c',
+                    'sha256': 'e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26',
                     'driver': 'image-qualified-current-driver.mjs',
                     'sourceId': 'e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d',
                     'namespace': 'native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/'},

@@ -31,9 +31,9 @@ const sourceSessions = new WeakMap(); // Sole writer: actual runSourcePhase crea
 const leases = new WeakMap();
 const controls = new WeakMap();
 const sources = Object.freeze({
-  "20261123.321.1": Object.freeze({
+  "20261129.326.1": Object.freeze({
     id: "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    profile: "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
+    profile: "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
   }),
   "20261021.278.1": Object.freeze({
     id: "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
@@ -673,7 +673,7 @@ async function retireControl(token) {
 const CONTROLLER_ADMITTED = false; // Native acceptance is established by later actual evidence.
 const SOURCE_QUALIFICATION_ALLOWED = true;
 const FULL_SOURCE_PROFILE_SHA256 =
-  "2a2d9c9dc1fb25528148d254dfc36f86c1b91593c5084168a1538b87c1f0f929";
+  "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d";
 const MODULE_URL = import.meta.url;
 const CONTROLLER_HERE = path.dirname(fileURLToPath(MODULE_URL));
 const CONTROLLER_REPO = path.resolve(CONTROLLER_HERE, "../..");
@@ -1080,10 +1080,10 @@ const EXPECTED_DEFAULTS_PATH =
   "native/windows-arm-full-sdk/expected-defaults.mjs";
 const EXPECTED_DEFAULTS_PIN = Object.freeze({
   bytes: 36630,
-  sha256: "3748cdb9191e26dda2efd596d9fc4752362fd7bf37ede7a562f695406d77ad56",
+  sha256: "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434",
 });
 const EXPECTED_DEFAULTS_POLICY_SHA256 =
-  "42210d8bb9d0614124b326366d9efcf130ad1e64ea293fafb1e7a83b8463f156";
+  "05b807bfb68f089bfd99076da6d25cd2441a49326c237d94ff28a89193a18d04";
 async function heldExpectedDefaultsLive(token, joinedAllowed = false) {
   const relative = EXPECTED_DEFAULTS_PATH,
     maximum = 65536,
@@ -1320,7 +1320,7 @@ function expectedDefaultsFact(state, projected, binding) {
 
 // Strict DATA readers only. These cannot register a source, create a child or open admission.
 const parentMetadata_PRIVATE_PROFILE_SHA256 =
-  "fc72b7d7614cd3bcfdfef2a31c617cc2ae71e567afb9634e134ebf668d74d437";
+  "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef";
 
 const parentMetadata_PRIVATE_MODE = "private-compiler-input-qualification";
 
@@ -4112,6 +4112,7 @@ async function readRestoreHandoff(bootstrap, rows, image, sourceId) {
   const reviewedPrior =
     ready.priorRunId === "46180452586" &&
     ready.priorAttempt === "1" &&
+    source.image === "20261123.321.1" &&
     ready.head === "b86d17b0fd931b201af90a2480c225c441ce55f7" &&
     ready.record?.bytes === 29094 &&
     ready.record?.sha256 === "4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0" &&
@@ -4682,7 +4683,7 @@ async function createSourceOperation(bootstrap) {
       {
         bytes: 1895,
         sha256:
-          "988f442a54e569aa3a4b9d935263898ea92a5b68f2698a71db197c72d5b2166a",
+          "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932",
       },
     )
   ).raw;
@@ -4690,7 +4691,7 @@ async function createSourceOperation(bootstrap) {
   need(
     rootCode.length === 1895 &&
       hashBytes(rootCode) ===
-        "988f442a54e569aa3a4b9d935263898ea92a5b68f2698a71db197c72d5b2166a",
+        "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932",
     "SOURCE_ROOT_MODULE_PIN",
   );
   need(

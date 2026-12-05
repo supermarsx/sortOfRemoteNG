@@ -19,7 +19,7 @@ from pathlib import Path
 MODE = 'full-sdk-source-gn'
 WORKFLOW = '.github/workflows/windows-arm-full-sdk.yml'
 POLICY = 'native/windows-arm-full-sdk/sdk-origin-review.json'
-PROFILE_SHA256 = '2a2d9c9dc1fb25528148d254dfc36f86c1b91593c5084168a1538b87c1f0f929'
+PROFILE_SHA256 = 'cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d'
 FULL_SOURCE_ADMITTED = False
 SOURCE_QUALIFICATION_ALLOWED = True
 HEX = re.compile(r'[a-f0-9]{64}')

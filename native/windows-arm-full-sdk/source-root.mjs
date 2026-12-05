@@ -8,7 +8,7 @@ export const FULL_SDK_SOURCE_ROOT_POLICY = Object.freeze({
   repositoryId: "1010282954",
   target: "aarch64-pc-windows-msvc",
   sources: Object.freeze({
-    "20261123.321.1":
+    "20261129.326.1":
       "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
     "20261021.278.1":
       "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",

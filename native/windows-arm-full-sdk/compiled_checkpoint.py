@@ -1253,7 +1253,7 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
 # One download-only handoff across the restore-tool update. Compiler sources,
 # archives, graph and tool identity are still validated against the old seal.
 REVIEWED_RESTORE = dict(
-    run='46180452586', attempt='1', head='b86d17b0fd931b201af90a2480c225c441ce55f7',
+    run='46180452586', attempt='1', image='20261123.321.1', head='b86d17b0fd931b201af90a2480c225c441ce55f7',
     producerSha256='357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939',
     record=dict(bytes=29094, sha256='4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0'),
     artifact=dict(id=15288702638, bytes=1256, sha256='53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df'))
@@ -1269,7 +1269,9 @@ def _reviewed_restore_handoff(ready):
     review = REVIEWED_RESTORE
     return (ready.get('priorRunId') == review['run'] and ready.get('priorAttempt') == review['attempt'] and
             ready.get('head') == review['head'] and ready.get('record') == review['record'] and
-            ready.get('sealArtifact') == review['artifact'])
+            ready.get('sealArtifact') == review['artifact'] and
+            ready.get('identity', {}).get('image') == review['image'] and
+            ready.get('identity', {}).get('producerSha256') == review['producerSha256'])
 
 
 def _reviewed_prior_inputs(current):
@@ -1290,6 +1292,7 @@ def transport_download(client, prior_run, prior_attempt, image):
         reviewed = prior_run == REVIEWED_RESTORE['run'] and prior_attempt == REVIEWED_RESTORE['attempt']
         prior_inputs = policy['producerInputs']
         if reviewed:
+            need(image == REVIEWED_RESTORE['image'], 'IMAGE')
             need(prior['head_sha'] == REVIEWED_RESTORE['head'], 'PRIOR_BINDING')
             prior_inputs = _reviewed_prior_inputs(prior_inputs)
         prior_producer = producer_digest(prior_inputs)

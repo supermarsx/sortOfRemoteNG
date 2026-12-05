@@ -57,7 +57,7 @@ def prior_engine_assembly_inverse(raw):
 
 
 def packet(role='probe-clang'):
-    image = '20261123.321.1'
+    image = '20261129.326.1'
     source = dict(kind='windows-arm-full-sdk-context', mode='full-sdk-source-gn',
                   workflow='.github/workflows/windows-arm-full-sdk.yml', ref='refs/heads/main',
                   event='workflow_dispatch', visibility='public', repositoryId='1010282954',
@@ -157,8 +157,8 @@ class EngineTests(unittest.TestCase):
             engine.validate_packet(changed, changed['role'], source)
 
     def test_canonical_root_matches_frozen_golden_names(self):
-        self.assertEqual(engine.canonical_root_name('20261123.321.1', engine.SOURCES['20261123.321.1']),
-                         'windows-arm-full-sdk-123389ce-2add-4467-aee5-9ad5a734e589')
+        self.assertEqual(engine.canonical_root_name('20261129.326.1', engine.SOURCES['20261129.326.1']),
+                         'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')
         self.assertEqual(engine.canonical_root_name('20261021.278.1', engine.SOURCES['20261021.278.1']),
                          'windows-arm-full-sdk-adaa4b45-ea3f-4a01-b88f-10a988c6b0ac')
 
