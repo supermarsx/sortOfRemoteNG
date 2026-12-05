@@ -330,6 +330,7 @@ beforeEach(() => {
   h.stateListeners.clear();
   h.save.mockReset().mockResolvedValue(undefined);
   h.settings = {
+    browserSettingsReconnect: "automatic",
     webBrowser: normalizeWebBrowserSettings({ engine: "real-origin" }),
   };
   h.updateSettings.mockReset().mockImplementation(async () => {
@@ -776,6 +777,79 @@ describe("in-tab session restart", () => {
 });
 
 describe("a saved connection edited while its tab is open (K2)", () => {
+  const prompt = () =>
+    screen.queryByRole("region", { name: "Saved connection settings changed" });
+
+  it("asks by default only after the save, and Later keeps the tab open", async () => {
+    delete h.settings.browserSettingsReconnect;
+    await openTab();
+    await edit({ port: 8443 });
+    expect(prompt()).toBeNull();
+    await flush();
+    await screen.findByRole("button", { name: "Reconnect now" });
+    expect(calls("origin_browser_close")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(prompt()).toBeNull();
+    expect(tab().status).toBe("connected");
+    expect(calls("origin_browser_create")).toHaveLength(1);
+
+    await edit({ port: 9443 });
+    await flush();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Reconnect now" }),
+    );
+    await reattached(2);
+    expect(h.creates[1]).toMatchObject({
+      initialUrl: "https://fixture.invalid:9443/",
+      row: { port: 9443 },
+    });
+    expect(calls("origin_browser_close")).toHaveLength(1);
+  });
+
+  it("waits for a manual reconnect without prompting in apply-on-next-connection mode", async () => {
+    h.settings.browserSettingsReconnect = "manual";
+    await openTab();
+    await edit({ port: 8443 });
+    await flush();
+    expect(prompt()).toBeNull();
+    expect(calls("origin_browser_create")).toHaveLength(1);
+    expect(calls("origin_browser_close")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    await reattached(2);
+    expect(h.creates[1]).toMatchObject({
+      initialUrl: "https://fixture.invalid:8443/",
+      row: { port: 8443 },
+    });
+  });
+
+  it.each(["ask", "manual"])(
+    "keeps native access revocation in force without creating a replacement in %s mode",
+    async (mode) => {
+      h.settings.browserSettingsReconnect = mode;
+      await openTab();
+      await emit(
+        snapshot("attempt-1", {
+          sequence: 5,
+          phase: "failed",
+          failureReason: "source-changed",
+        }),
+      );
+      await waitFor(() => expect(tab().status).toBe("error"));
+      expect(calls("origin_browser_close")).toHaveLength(1);
+      expect(calls("origin_browser_create")).toHaveLength(1);
+      expect(!!prompt()).toBe(mode === "ask");
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: mode === "ask" ? "Reconnect now" : "Reconnect",
+        }),
+      );
+      await reattached(2);
+    },
+  );
+
   it("restarts nothing for a rename or any other presentation or display edit", async () => {
     const mounted = await openTab();
     await edit({

@@ -46,6 +46,7 @@ import {
   normalizeDefaultConnectionProtocol,
 } from "../connection/defaultConnectionProtocol";
 import {
+  normalizeBrowserSettingsReconnect,
   normalizeWebBrowserSettings,
   normalizeInternalProxySettings,
 } from "./webBrowserSettings";
@@ -549,6 +550,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   websiteDarkMode: normalizeWebsiteDarkModeSettings(undefined),
   credentialVaultView: normalizeCredentialVaultView(undefined),
   webBrowser: normalizeWebBrowserSettings(undefined),
+  browserSettingsReconnect: "ask",
   internalProxy: normalizeInternalProxySettings(undefined),
   macros: {
     defaultStepDelayMs: 200,
@@ -1240,6 +1242,9 @@ export class SettingsManager {
       ),
       ...normalizeConnectionAdmissionSettings(normalizedStored),
       webBrowser: normalizeWebBrowserSettings(normalizedStored.webBrowser),
+      browserSettingsReconnect: normalizeBrowserSettingsReconnect(
+        normalizedStored.browserSettingsReconnect,
+      ),
       internalProxy: normalizeInternalProxySettings(
         normalizedStored.internalProxy,
       ),
@@ -1430,6 +1435,10 @@ export class SettingsManager {
       );
     if ("webBrowser" in safePatch)
       safePatch.webBrowser = normalizeWebBrowserSettings(safePatch.webBrowser);
+    if ("browserSettingsReconnect" in safePatch)
+      safePatch.browserSettingsReconnect = normalizeBrowserSettingsReconnect(
+        safePatch.browserSettingsReconnect,
+      );
     if ("internalProxy" in safePatch)
       safePatch.internalProxy = normalizeInternalProxySettings(
         safePatch.internalProxy,

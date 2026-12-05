@@ -81,6 +81,8 @@ export interface UseOriginBrowserOptions {
    * The hook does not read it: native's saved-connection report is handled
    * the same whether the row or a record it depends on changed. */
   authoritySignature?: string;
+  /** Recreate a session when native revokes its saved connection authority. */
+  reconnectOnSourceChange?: boolean;
   /** Deadline for one native create. The default covers native's slowest
    * permitted start; pass less when the saved load timeout is known. */
   startTimeoutMs?: number;
@@ -515,6 +517,7 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
     transport = tauriOriginBrowserTransport,
     assertOwner,
     quickConnect: sourceQuickConnect,
+    reconnectOnSourceChange = true,
     startTimeoutMs,
   } = options;
   // An explicit address-bar hop in a temporary browser is new authority for
@@ -606,6 +609,10 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
   );
   const restartCycle = useRef<RestartCycle | null>(null);
   const restartSerial = useRef(0);
+  const reconnectSavedChanges = useRef(reconnectOnSourceChange);
+  useLayoutEffect(() => {
+    reconnectSavedChanges.current = reconnectOnSourceChange;
+  }, [reconnectOnSourceChange]);
   // A changed deadline must not start an attempt, so it is not a scope.
   const lifecycle = useRef<{ createTimeoutMs: number }>({
     createTimeoutMs: ORIGIN_BROWSER_LIFECYCLE.startTimeoutMs,
@@ -1152,7 +1159,11 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
           const replacing =
             !!restartCycle.current && !restartCycle.current.ended;
           let follow = replacing;
-          if (!replacing && repair === "source-changed") {
+          if (
+            !replacing &&
+            repair === "source-changed" &&
+            reconnectSavedChanges.current
+          ) {
             // Followed however soon after the last one, and apart from the
             // relay's run. Only their number inside the budget's window is
             // bounded; Retry, or a restart the user asks for, starts a new
@@ -1165,7 +1176,7 @@ export function useOriginBrowser(options: UseOriginBrowserOptions) {
             if (follow) recent.push(now);
             savedChanges.current = recent;
             exhausted = !follow;
-          } else if (!replacing) {
+          } else if (!replacing && repair === "relay-ended") {
             // Loop protection: the relay is restarted unless it ended within
             // the loop window of its last automatic replacement coming up, or
             // this would be the fourth such restart in a row; a run ends when

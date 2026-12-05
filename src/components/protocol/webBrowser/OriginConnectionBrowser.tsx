@@ -61,7 +61,10 @@ import {
   originBrowserSavedSource,
 } from "../../../hooks/protocol/originBrowserConnectionTarget";
 import { nativeBrowserAuthoritySignature } from "../../../utils/connection/nativeBrowserAuthoritySignature";
-import { normalizeWebBrowserSettings } from "../../../utils/settings/webBrowserSettings";
+import {
+  normalizeBrowserSettingsReconnect,
+  normalizeWebBrowserSettings,
+} from "../../../utils/settings/webBrowserSettings";
 import { resolveConnectionBrowserSettings } from "../../../utils/settings/browserSessionSettings";
 import { captureSessionDatabaseAccess } from "../../../utils/session/sessionDatabaseOwnership";
 import type { SettingsTabId } from "../../SettingsDialog/settingsConstants";
@@ -234,6 +237,9 @@ export default function OriginConnectionBrowser({
 }) {
   const context = useConnections();
   const { settings, settingsReady } = useSettings();
+  const reconnectMode = normalizeBrowserSettingsReconnect(
+    settings.browserSettingsReconnect,
+  );
   const { toast } = useToastContext();
   // These fallback values are display-only. Invalid shared settings never
   // reach native creation or the permissions dialog's save path.
@@ -403,6 +409,7 @@ export default function OriginConnectionBrowser({
     assertOwner: proof?.assertCurrent,
     quickConnect: temporary?.quickConnect,
     authoritySignature: source.authoritySignature,
+    reconnectOnSourceChange: reconnectMode === "automatic",
     startTimeoutMs: browserConfigInvalid
       ? undefined
       : Math.max(
@@ -582,22 +589,46 @@ export default function OriginConnectionBrowser({
   const saveFlushed =
     !context.persistence?.dirty && !context.persistence?.saving;
   const liveAttempt = phase === "starting" || nativeAttached;
+  const sourceUpdated =
+    applied.initialUrl !== targetUrl ||
+    applied.authoritySignature !== authoritySignature;
+  const hasSavedSources =
+    authoritySignature !== undefined &&
+    applied.authoritySignature !== undefined;
+  const savedChangePending = sourceUpdated && hasSavedSources;
+  const nativeSourceClosed =
+    rootSnapshot?.phase === "failed" &&
+    rootSnapshot.failureReason === "source-changed";
+  const settingsChangeKey = savedChangePending
+    ? authoritySignature
+    : nativeSourceClosed
+      ? rootSnapshot.identity.attemptId
+      : undefined;
+  const [deferredChange, setDeferredChange] = useState<string>();
   useEffect(() => {
-    if (
-      applied.initialUrl === targetUrl &&
-      applied.authoritySignature === authoritySignature
-    )
-      return;
+    if (!settingsChangeKey) setDeferredChange(undefined);
+  }, [settingsChangeKey]);
+
+  const applySavedChange = () => {
+    if (!saveFlushed || !targetUrl || !ownerAvailable) return;
+    setApplied({ initialUrl: targetUrl, authoritySignature });
+    void restart("source-changed");
+  };
+  const reconnect = () => {
+    if (savedChangePending || nativeSourceClosed) applySavedChange();
+    else browser.reconnect();
+  };
+
+  useEffect(() => {
+    if (!sourceUpdated) return;
     const next = { initialUrl: targetUrl, authoritySignature };
-    // No saved row was started from, or none is left to wait for.
-    if (
-      authoritySignature === undefined ||
-      applied.authoritySignature === undefined
-    ) {
+    if (!hasSavedSources) {
       setApplied(next);
       return;
     }
-    if (!saveFlushed) return;
+    // Keep the old URL too. Changing it would replace the native attempt
+    // independently of the explicit restart.
+    if (!saveFlushed || reconnectMode !== "automatic") return;
     setApplied(next);
     // The attempt has to be replaced by one that reads the row just written.
     // A failed or finally closed tab keeps its explicit Retry instead. A
@@ -613,7 +644,10 @@ export default function OriginConnectionBrowser({
     )
       void restart("source-changed");
   }, [
-    applied,
+    sourceUpdated,
+    hasSavedSources,
+    reconnectMode,
+    applied.authoritySignature,
     targetUrl,
     authoritySignature,
     saveFlushed,
@@ -1681,7 +1715,7 @@ export default function OriginConnectionBrowser({
           disabled={
             !ownerAvailable || phase === "starting" || phase === "closing"
           }
-          onClick={browser.reconnect}
+          onClick={reconnect}
         >
           <RotateCw size={16} aria-hidden="true" />
         </button>
@@ -2122,6 +2156,50 @@ export default function OriginConnectionBrowser({
             </p>
           </div>
         )}
+        {reconnectMode === "ask" &&
+          isActive &&
+          ownerAvailable &&
+          saveFlushed &&
+          targetUrl &&
+          settingsChangeKey &&
+          deferredChange !== settingsChangeKey &&
+          !restarting && (
+            <div
+              role="region"
+              aria-label={t(
+                "originBrowser.savedSettingsChanged",
+                "Saved connection settings changed",
+              )}
+              {...nativeBrowserOcclusion()}
+              className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] shadow-lg"
+            >
+              <p role="status" className="min-w-0 flex-1">
+                {nativeSourceClosed
+                  ? t(
+                      "originBrowser.reconnectAfterAccessChange",
+                      "This browser session ended after its saved connection settings changed. Reconnect now?",
+                    )
+                  : t(
+                      "originBrowser.reconnectAfterSettingsChange",
+                      "Saved connection settings changed. Reconnect now to apply them?",
+                    )}
+              </p>
+              <button
+                type="button"
+                className="sor-btn sor-btn-secondary"
+                onClick={() => setDeferredChange(settingsChangeKey)}
+              >
+                {t("originBrowser.reconnectLater", "Later")}
+              </button>
+              <button
+                type="button"
+                className="sor-btn sor-btn-primary"
+                onClick={applySavedChange}
+              >
+                {t("originBrowser.reconnectNow", "Reconnect now")}
+              </button>
+            </div>
+          )}
         {restartNotice &&
           lastRestart &&
           !(
@@ -2186,7 +2264,7 @@ export default function OriginConnectionBrowser({
       <OriginBrowserViewport
         preserveRenderingUnderOverlays={awaitingConfirmation === null}
         awaitingConfirmation={awaitingConfirmation}
-        controller={{ ...browser, state: viewportState }}
+        controller={{ ...browser, state: viewportState, reconnect }}
         remote={
           display
             ? {
@@ -2204,7 +2282,11 @@ export default function OriginConnectionBrowser({
         showLoadingProgress={false}
         loading={loading}
         retryAllowed={
-          settingsReady !== false && !browserConfigInvalid && !!initialUrl
+          settingsReady !== false &&
+          !browserConfigInvalid &&
+          (savedChangePending || nativeSourceClosed
+            ? saveFlushed && !!targetUrl
+            : !!initialUrl)
         }
         onOpenSettings={onOpenSettings}
         errorDetails={

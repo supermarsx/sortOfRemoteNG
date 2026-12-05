@@ -9,6 +9,23 @@ import type { SettingSearchEntry } from "./types";
  */
 export const WEB_BROWSER_SEARCH_ENTRIES: SettingSearchEntry[] = [
   {
+    key: "browserSettingsReconnect",
+    label: "Reconnect when saved connection settings change",
+    description:
+      "Ask first, apply on the next connection, or reconnect open native browser tabs automatically after saved settings change.",
+    tags: ["reconnect", "restart", "save", "session", "CEF"],
+    values: [
+      "ask",
+      "Ask before reconnecting",
+      "manual",
+      "Apply on next connection",
+      "automatic",
+      "Reconnect automatically",
+    ],
+    section: "webBrowser",
+    sectionLabel: "Web Browser",
+  },
+  {
     key: "webBrowser.defaultPolicy.nativeBrowsingMode",
     label: "Browsing mode",
     description:
