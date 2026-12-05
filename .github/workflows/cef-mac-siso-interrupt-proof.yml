@@ -1,0 +1,23 @@
+name: CEF native Siso interrupt proof
+
+on:
+  push:
+    branches: [cef/mac-siso-interrupt-proof]
+    paths:
+      - .github/workflows/cef-mac-siso-interrupt-proof.yml
+      - tests/tooling/cefSisoInterrupt.probe.py
+
+permissions:
+  contents: read
+
+jobs:
+  interrupt:
+    if: github.repository_id == '1010282954' && github.event.repository.visibility == 'public'
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Verify the pinned Siso binary can resume after a group interrupt
+        run: /usr/bin/python3 -I -B tests/tooling/cefSisoInterrupt.probe.py
