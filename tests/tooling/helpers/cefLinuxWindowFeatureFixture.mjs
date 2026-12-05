@@ -7,6 +7,7 @@ import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./cefMacSnapshotReviewedHistory.m
 import { CURRENT_MAC_GCS_BINDING_PRODUCER } from "./cefMacGcsBindingReviewedHistory.mjs";
 import { CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER } from "./cefMacCompileInterruptHistory.mjs";
 import { CURRENT_ARCHIVE_FILE_ID_PRODUCER } from "./cefCheckpointArchiveFileIdHistory.mjs";
+import { CURRENT_LINUX_PROC_DIRECTORY_PRODUCER } from "./cefLinuxProcDirectoryHistory.mjs";
 import { CURRENT_COMPOSITE_PRODUCER } from "./cefCompositeReviewedHistory.mjs";
 import { CURRENT_SLOW_SNAPSHOT_PRODUCER } from "./cefSlowSnapshotReviewedHistory.mjs";
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./cefCensusRestartReviewedHistory.mjs";
@@ -160,6 +161,7 @@ export function actualFeatureSource(root) {
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_ARCHIVE_FILE_ID_PRODUCER,
+      CURRENT_LINUX_PROC_DIRECTORY_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,
@@ -203,6 +205,7 @@ export function actualFeatureSource(root) {
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_ARCHIVE_FILE_ID_PRODUCER,
+      CURRENT_LINUX_PROC_DIRECTORY_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,

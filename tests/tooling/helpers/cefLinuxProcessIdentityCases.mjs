@@ -63,6 +63,7 @@ function fixture(options = {}) {
   const opened = new Set(),
     calls = [],
     openedPerPath = new Map();
+  let directoryOpens = 0;
   const info = (directory, ino) => ({
     dev: 1n,
     ino: BigInt(ino),
@@ -153,17 +154,24 @@ function fixture(options = {}) {
   };
   const opendir = async (file) => {
     assert.equal(file, "/proc");
-    const values = options.entries ?? ["self", "sys", "101", "102"];
+    const attempt = ++directoryOpens;
+    const values =
+      options.directoryEntries?.(attempt) ??
+      options.entries ??
+      ["self", "sys", "101", "102"];
     let index = 0;
     const directory = {
-      read: async () =>
-        index === values.length
+      read: async () => {
+        const error = options.directoryReadError?.(attempt, index);
+        if (error) throw error;
+        return index === values.length
           ? null
           : {
               name: values[index++],
               isDirectory: () => !options.symbolic,
               isSymbolicLink: () => !!options.symbolic,
-            },
+            };
+      },
       close: async () => opened.delete(directory),
     };
     opened.add(directory);
@@ -203,6 +211,7 @@ function fixture(options = {}) {
     opened,
     calls,
     probeJoins,
+    directoryOpens: () => directoryOpens,
     setClock: (value) => (current = value),
   };
 }
@@ -338,6 +347,47 @@ export function registerLinuxProcessIdentityTests() {
         [101],
       );
       assert.equal(f.opened.size, 0);
+    }
+  });
+  test("Linux kernel reader discards a partial listing when a proc directory entry disappears", async () => {
+    const f = fixture({
+      directoryEntries: (attempt) => (attempt === 1 ? ["101"] : ["102"]),
+      directoryReadError: (attempt, index) =>
+        attempt === 1 && index === 1
+          ? Object.assign(new Error("entry disappeared"), {
+              code: "ENOENT",
+              syscall: "lstat",
+              path: "/proc/101",
+            })
+          : null,
+    });
+    const rows = await f.run();
+    assert.deepEqual(
+      rows.map((row) => row.pid),
+      [102],
+    );
+    assert(!f.calls.includes("/proc/101/stat"));
+    assert.equal(f.directoryOpens(), 2);
+    assert.equal(f.opened.size, 0);
+    assert.equal(f.probeJoins.size, 0);
+  });
+  test("Linux kernel reader retries only one numeric proc directory lstat race", async () => {
+    for (const [file, opens] of [
+      ["/proc/101", 2],
+      ["/proc", 1],
+      ["/proc/101/stat", 1],
+    ]) {
+      const error = Object.assign(new Error("entry disappeared"), {
+        code: "ENOENT",
+        syscall: "lstat",
+        path: file,
+      });
+      const f = fixture({ directoryReadError: () => error });
+      await assert.rejects(f.run(), (reason) => reason === error);
+      await Promise.allSettled([...f.probeJoins]);
+      assert.equal(f.directoryOpens(), opens);
+      assert.equal(f.opened.size, 0);
+      assert.equal(f.probeJoins.size, 0);
     }
   });
   test("Linux kernel reader preserves the original deadline and joins a late opened descriptor", async () => {
