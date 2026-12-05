@@ -3942,7 +3942,21 @@ describe("real-origin connection-tab integration", () => {
       }),
     }));
     const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
-    const savedMailbox = within(picker).getByRole("combobox", { name: "Saved mailbox" });
+    const toolbar = screen.getByRole("form", { name: "Native browser navigation" });
+    const mailboxButton = within(toolbar).getByRole("button", { name: "Choose mailbox" });
+    expect(mailboxButton).toHaveAttribute("aria-expanded", "true");
+    expect(toolbar).not.toContainElement(picker);
+    expect(picker.closest(".sor-popover-surface")).not.toBeNull();
+    fireEvent.keyDown(picker, { key: "Escape" });
+    expect(screen.queryByRole("form", { name: "Choose Exchange mailbox" })).toBeNull();
+    fireEvent.click(mailboxButton);
+    const reopened = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
+    await waitFor(() => expect(within(reopened).getByLabelText("Mailbox address")).toHaveFocus());
+    const savedMailbox = within(reopened).getByRole("combobox", { name: "Saved mailbox" });
+    fireEvent.click(savedMailbox);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Search saved mailboxes" }), { key: "Escape" });
+    expect(savedMailbox).toHaveAttribute("aria-expanded", "false");
+    expect(reopened).toBeInTheDocument();
     fireEvent.click(savedMailbox);
     const savedOptions = screen.getAllByRole("option").slice(1);
     expect(savedOptions[0]).toHaveTextContent(id === "exchange-owa" ? "Accounts" : "Finance");
@@ -3953,21 +3967,21 @@ describe("real-origin connection-tab integration", () => {
     expect(savedMailbox).toHaveTextContent("Accounts");
     fireEvent.click(savedMailbox);
     fireEvent.mouseDown(screen.getByRole("option", { name: "Enter another address" }));
-    fireEvent.change(within(picker).getByLabelText("Mailbox address"), {
+    fireEvent.change(within(reopened).getByLabelText("Mailbox address"), {
       target: { value: "shared+ops@example.test" },
     });
-    const remember = within(picker).getByRole("checkbox", { name: "Remember this mailbox" });
+    const remember = within(reopened).getByRole("checkbox", { name: "Remember this mailbox" });
     if (id === "exchange-owa") {
       expect(remember).toBeChecked();
       fireEvent.click(remember);
-      expect(within(picker).queryByLabelText("Friendly name")).not.toBeInTheDocument();
+      expect(within(reopened).queryByLabelText("Friendly name")).not.toBeInTheDocument();
     } else {
       expect(remember).not.toBeChecked();
     }
     fireEvent.click(remember);
     expect(f.context.dispatchAndFlush).not.toHaveBeenCalled();
-    fireEvent.change(within(picker).getByLabelText("Friendly name"), { target: { value: "Operations" } });
-    fireEvent.click(within(picker).getByRole("button", { name: "Open mailbox" }));
+    fireEvent.change(within(reopened).getByLabelText("Friendly name"), { target: { value: "Operations" } });
+    fireEvent.submit(reopened);
     await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
     expect(calls("origin_browser_navigate")[0][1].request.url).toBe("https://fixture.invalid/owa/shared+ops@example.test/");
     expect(f.context.dispatchAndFlush).toHaveBeenCalledWith({
