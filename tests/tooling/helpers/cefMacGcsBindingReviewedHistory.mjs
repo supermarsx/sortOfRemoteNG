@@ -12,6 +12,10 @@ import {
   beforeMacCompileInterruptFile,
   beforeMacCompileInterruptRows,
 } from "./cefMacCompileInterruptHistory.mjs";
+  beforeArchiveFileIdData,
+  beforeArchiveFileIdFile,
+  beforeArchiveFileIdRows,
+} from "./cefCheckpointArchiveFileIdHistory.mjs";
 
 // Exact test-only source history. No build, restore, SDK or runtime authority.
 const RAW = readFileSync(
@@ -59,6 +63,7 @@ export function inverseMacGcsBindingFile(raw, file) {
 export function beforeMacGcsBindingFileForHistory(raw, file) {
   raw = beforeWindowsArmVerifierFileForHistory(raw, file);
   raw = beforeMacCompileInterruptFile(raw, file);
+  raw = beforeArchiveFileIdFile(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -99,6 +104,7 @@ function rewindRows(rows) {
 export function beforeMacGcsBindingDataForHistory(rows, files) {
   ({ rows, files } = beforeWindowsArmVerifierDataForHistory(rows, files));
   ({ rows, files } = beforeMacCompileInterruptData(rows, files));
+  ({ rows, files } = beforeArchiveFileIdData(rows, files));
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return { rows, files };
   return inverseMacGcsBindingData(rows, files);
 }
@@ -121,6 +127,7 @@ export function inverseMacGcsBindingData(rows, files) {
 export function beforeMacGcsBindingRowsForHistory(rows, root) {
   rows = beforeWindowsArmVerifierRowsForHistory(rows, root);
   rows = beforeMacCompileInterruptRows(rows, root);
+  rows = beforeArchiveFileIdRows(rows, root);
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,

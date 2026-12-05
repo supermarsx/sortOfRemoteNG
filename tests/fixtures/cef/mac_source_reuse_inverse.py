@@ -69,28 +69,50 @@ def before_avf_compatibility(raw, filename):
     return value.decode() if isinstance(raw, str) else value
 
 
+def _pin_git_blob(value, expected):
+    assert len(value) == expected['bytes']
+    assert hashlib.sha256(value).hexdigest() == expected['sha256']
+    assert hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest() == expected['blob']
+
+
+def before_archive_file_id(raw, filename):
+    """Rewind the exact file-ID decoder change for older archive test fixtures."""
+    data_raw = (_HERE / 'checkpoint_archive_file_id_history.json').read_text(encoding='utf8').encode()
+    assert len(data_raw) == 1674 and hashlib.sha256(data_raw).hexdigest() == '57baa92c418087088bf3863b180af520e767c9175ebb4f0bb77e46f8978422eb'
+    spec = json.loads(data_raw)
+    if filename != spec['path']:
+        return raw
+    value = raw.encode() if isinstance(raw, str) else raw
+    after = spec['after']
+    if len(value) != after['bytes'] or hashlib.sha256(value).hexdigest() != after['sha256']:
+        return raw
+    _pin_git_blob(value, after)
+    text = value.decode()
+    assert text.count(spec['current']) == 1
+    previous = text.replace(spec['current'], spec['previous'], 1).encode()
+    _pin_git_blob(previous, spec['before'])
+    return previous.decode() if isinstance(raw, str) else previous
+
+
 def before_compiler_compatibility(raw, filename):
     """Closed whole-file test DATA rewind; never production/source authority."""
+    raw = before_archive_file_id(raw, filename)
     raw = before_avf_compatibility(raw, filename)
     data_raw = (_HERE / 'compiler_compat_inverse.json').read_bytes()
     assert len(data_raw) == 30210 and hashlib.sha256(data_raw).hexdigest() == 'b69d5e1f82821f4dbf6e7e894eb83cecf9f696a08ffa9c984e1f68149836c6da'
     data = json.loads(data_raw)
     spec = next(row for row in data['files'] if row['path'] == filename)
     value = raw.encode() if isinstance(raw, str) else raw
-    def pin(value, expected):
-        assert len(value) == expected['bytes']
-        assert hashlib.sha256(value).hexdigest() == expected['sha256']
-        assert hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest() == expected['blob']
     if len(value) == spec['before']['bytes'] and hashlib.sha256(value).hexdigest() == spec['before']['sha256']:
-        pin(value, spec['before'])
+        _pin_git_blob(value, spec['before'])
         return raw
-    pin(value, spec['after'])
+    _pin_git_blob(value, spec['after'])
     text = value.decode()
     for pair in reversed(spec['pairs']):
         assert text.count(pair['current']) == 1
         text = text.replace(pair['current'], pair['previous'], 1)
     value = text.encode()
-    pin(value, spec['before'])
+    _pin_git_blob(value, spec['before'])
     return value.decode() if isinstance(raw, str) else value
 
 
