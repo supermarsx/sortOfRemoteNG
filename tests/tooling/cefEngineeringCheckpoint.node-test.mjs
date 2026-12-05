@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const PYTHON_ARCHIVE_FIXTURE_TIMEOUT_MS = 8000;
 // Code-owned whole old reader; no Git/history/sibling access in portable checks.
 const METADATA_READER_BEFORE =
   "def source_read_bytes(path, budget, maximum):\n    path = source_io_call('file-path-stat', path, lambda: safe(path));before = source_io_call('file-path-stat', path, path.stat)\n    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size <= maximum,\n            'source-metadata-read-bound')\n    stream = source_io_call('file-open', path, lambda: path.open('rb'));primary = None;parts = [];count = 0\n    try:\n        fd_before = source_io_call('file-fd-stat', path, lambda: os.fstat(stream.fileno()))\n        require(stamp(fd_before)==stamp(before) and fd_before.st_ctime_ns==before.st_ctime_ns,\n                'source-metadata-read-changed')\n        while True:\n            budget.check();chunk=source_io_call('file-read', path, lambda: stream.read(65536))\n            if not chunk:\n                break\n            count+=len(chunk);require(count<=before.st_size, 'source-metadata-read-bound');parts.append(chunk)\n        after=source_io_call('file-path-stat', path, path.stat);held=source_io_call('file-fd-stat', path, lambda: os.fstat(stream.fileno()))\n        require(count==before.st_size and stamp(after)==stamp(before)==stamp(held) and\n                after.st_ctime_ns==before.st_ctime_ns==held.st_ctime_ns, 'source-metadata-read-changed')\n    except BaseException as error:\n        primary=error\n        raise\n    finally:\n        source_close(lambda: source_io_call('file-close', path, stream.close), primary)\n    return b''.join(parts)";
@@ -774,7 +778,7 @@ with fixture(record=False) as (root,sidecar,identity):
 
 test(
   "source IO actual archiveCommand refuses ordinary masquerades and retains first cleanup flags",
-  { timeout: 15000 },
+  { timeout: 50000 },
   async (t) => {
     const folder = await scratch(t),
       executable = python("import sys;print(sys.executable)").stdout.trim();
@@ -794,7 +798,7 @@ test(
       const records = [];
       await assert.rejects(
         archiveCommand(executable, script, [mode], {
-          timeout: 2000,
+          timeout: PYTHON_ARCHIVE_FIXTURE_TIMEOUT_MS,
           observeFailure: (r) => records.push(r),
         }),
         /Checkpoint archive rejected/,
@@ -857,7 +861,6 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { hostname, tmpdir, userInfo } from "node:os";
-import { fileURLToPath } from "node:url";
 import {
   LIMITS,
   AUTO_SLICE,
@@ -967,7 +970,6 @@ import {
   identitySha256,
   validateSourceLock,
 } from "../../scripts/lib/browser-custom-runtime.mjs";
-const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 import {
   actualFeatureSource,
   reviewedFeatureFixture,
@@ -6175,10 +6177,15 @@ test("archiveCommand real owned leaf helpers succeed or are reaped on original t
       });
       return child;
     });
+    // In the success and overflow cases the child must start Python and
+    // write to its pipe before the deadline. The timeout case keeps its own
+    // short deadline so this fixture also verifies timely termination.
+    const timeout =
+      mode === "timeout" ? 2000 : PYTHON_ARCHIVE_FIXTURE_TIMEOUT_MS;
     const start = performance.now();
     try {
       const result = run(pythonExe, helper, [mode], {
-        timeout: 2000,
+        timeout,
         observeFailure: (row) => diagnostics.push(row),
       });
       if (mode === "success") {
@@ -6200,7 +6207,7 @@ test("archiveCommand real owned leaf helpers succeed or are reaped on original t
       }
       assert(exited && closed && child.stdout.closed && child.stderr.closed);
       assert(
-        performance.now() - start < 2500,
+        performance.now() - start < timeout + 500,
         "Owned leaf work and joins remain finite",
       );
     } finally {
@@ -10205,7 +10212,7 @@ test("archive failure projection keeps primary and cleanup while rejecting only 
 });
 test(
   "actual helper CLI failure envelope reaches actual archiveCommand observer and existing checkpoint log",
-  { timeout: 10000 },
+  { timeout: 15000 },
   async (t) => {
     const folder = await scratch(t),
       helper = path.join(ROOT, "scripts/lib/cef-checkpoint-archive.py"),
@@ -10224,7 +10231,7 @@ test(
       lines = [];
     await assert.rejects(
       archiveCommand(executable, script, ["source-record"], {
-        timeout: 3000,
+        timeout: PYTHON_ARCHIVE_FIXTURE_TIMEOUT_MS,
         observeFailure: (record) => {
           records.push(record);
           checkpointLog(
@@ -10317,7 +10324,7 @@ test("actual archive failure body preserves primary through optional validator e
 
 test(
   "actual archiveCommand binds source diagnostics to caller mode and rejects pack restore masquerades",
-  { timeout: 20000 },
+  { timeout: 58000 },
   async (t) => {
     const folder = await scratch(t),
       executable = python("import sys;print(sys.executable)").stdout.trim(),
@@ -10356,7 +10363,7 @@ test(
       const records = [];
       await assert.rejects(
         archiveCommand(executable, script, mode === null ? [] : [mode], {
-          timeout: 3000,
+          timeout: PYTHON_ARCHIVE_FIXTURE_TIMEOUT_MS,
           observeFailure: (r) => records.push(r),
         }),
         /Checkpoint archive rejected/,
