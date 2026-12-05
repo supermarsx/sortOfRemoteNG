@@ -675,7 +675,7 @@ test("one monotonic hosted budget is carried across stages rather than reset for
 
 test(
   "actual hosted deadline stops only its spawned child tree and retains failure diagnostics",
-  { timeout: 15_000 },
+  { timeout: 20_000 },
   async (t) => {
     const root = await temp(t);
     const heartbeat = path.join(root, "heartbeat");
@@ -683,7 +683,7 @@ test(
     const grandchild = path.join(root, "grandchild.cjs");
     await writeFile(
       grandchild,
-      `const fs=require('node:fs');setInterval(()=>fs.appendFileSync(${JSON.stringify(heartbeat)},'x'),20);`,
+      `const fs=require('node:fs');const beat=()=>fs.appendFileSync(${JSON.stringify(heartbeat)},'x');beat();setInterval(beat,20);`,
     );
     await writeFile(
       child,
@@ -695,7 +695,8 @@ test(
         env: process.env,
         logs: root,
         name: "deadline-fixture",
-        budget: createHostedBuildBudget(2000),
+        // Two separate Node processes must start under a loaded contract run.
+        budget: createHostedBuildBudget(8000),
       }),
       /budget exhausted/,
     );
