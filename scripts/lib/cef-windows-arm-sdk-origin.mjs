@@ -453,6 +453,16 @@ const SOURCES = Object.freeze({
       "442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6",
   }),
 });
+const CURRENT_IMAGE = "20261129.326.1";
+const CURRENT_SOURCES = Object.freeze({
+  [CURRENT_IMAGE]: Object.freeze({
+    sourceLockIdentity:
+      "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+    sourceProfileSha256:
+      "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+  }),
+  "20261021.278.1": SOURCES["20261021.278.1"],
+});
 const BRIDGE = Object.freeze({
   abiVersion: 2,
   patchId: "sorng-tls-v2-682c378-5",
@@ -572,7 +582,9 @@ function policyShape(value) {
       value.origin === WINDOWS_ARM_SDK_ORIGIN &&
       value.target === WINDOWS_ARM_SDK_TARGET &&
       value.workflow === WINDOWS_ARM_SDK_WORKFLOW &&
-      canonical(value.sources) === canonical(SOURCES) &&
+      [SOURCES, CURRENT_SOURCES].some(
+        (sources) => canonical(value.sources) === canonical(sources),
+      ) &&
       canonical(value.bridge) === canonical(BRIDGE),
     "POLICY",
   );
@@ -746,7 +758,7 @@ export async function inspectWindowsArmSdkOriginReview(receipt, review) {
       review.origin === WINDOWS_ARM_SDK_ORIGIN &&
       review.target === WINDOWS_ARM_SDK_TARGET &&
       review.originPolicySha256 === state.policySha256 &&
-      Object.values(SOURCES).some(
+      Object.values(state.policy.sources).some(
         (value) => value.sourceLockIdentity === review.sourceLockIdentity,
       ),
     "REVIEW_SCOPE",
@@ -806,8 +818,9 @@ function base(value, kind, extra, state) {
       value.origin === WINDOWS_ARM_SDK_ORIGIN &&
       value.target === WINDOWS_ARM_SDK_TARGET &&
       value.originPolicySha256 === state.policySha256 &&
-      Object.hasOwn(SOURCES, value.image) &&
-      value.sourceLockIdentity === SOURCES[value.image].sourceLockIdentity,
+      Object.hasOwn(state.policy.sources, value.image) &&
+      value.sourceLockIdentity ===
+        state.policy.sources[value.image].sourceLockIdentity,
     "RECORD",
   );
   producer(value.producer);
@@ -1063,7 +1076,7 @@ function rawRoot(image, sourceId) {
     ].join("-")
   );
 }
-function rawJob(value, cap) {
+function rawJob(value, cap, cpuRate = 2500) {
   const observed = job(
     {
       exitCode: 0,
@@ -1074,7 +1087,7 @@ function rawJob(value, cap) {
       activeAtEnd: 0,
       processLimit: 64,
       memoryBytes: 8 * 1024 ** 3,
-      cpuRate: 2500,
+      cpuRate,
       workMs: 21600000 - 150000,
       cleanupMs: 30000,
       elapsedMs: value.value.elapsedMs,
@@ -1083,6 +1096,7 @@ function rawJob(value, cap) {
     {
       policy: { jobPolicy: { maxWorkMs: 21600000 - 150000, cleanupMs: 30000 } },
     },
+    cpuRate,
   );
   need(value.value.outputCapBytes === cap, "RAW_JOB_CAP");
   return observed;
@@ -1174,7 +1188,9 @@ function rawDetails(seal, state) {
     "RAW_SCOPE",
   );
   const identity = seal.identity,
-    wf = seal.workflow;
+    wf = seal.workflow,
+    sources = state.policy.sources,
+    engineCpuRate = Object.hasOwn(sources, CURRENT_IMAGE) ? 7500 : 2500;
   shape(identity, [
     "image",
     "sourceId",
@@ -1185,8 +1201,8 @@ function rawDetails(seal, state) {
     "graphPin",
   ]);
   need(
-    Object.hasOwn(SOURCES, identity.image) &&
-      identity.sourceId === SOURCES[identity.image].sourceLockIdentity &&
+    Object.hasOwn(sources, identity.image) &&
+      identity.sourceId === sources[identity.image].sourceLockIdentity &&
       identity.canonicalRoot === rawRoot(identity.image, identity.sourceId) &&
       equalRaw(identity.sourceDateEpoch, { present: false, value: null }),
     "RAW_IDENTITY",
@@ -1301,7 +1317,7 @@ function rawDetails(seal, state) {
       source.defaultBranch === "main" &&
       source.policy === WINDOWS_ARM_SDK_POLICY &&
       source.sourceProfileSha256 ===
-        SOURCES[identity.image].sourceProfileSha256 &&
+        sources[identity.image].sourceProfileSha256 &&
       source.head === wf.head &&
       source.workflowSha === wf.head &&
       source.runId === wf.runId &&
@@ -1533,7 +1549,7 @@ function rawDetails(seal, state) {
       "nativeAcceptance",
       "runtimeReady",
     ]);
-    const identityKey = rawJob(raw, 64 * MAX);
+    const identityKey = rawJob(raw, 64 * MAX, engineCpuRate);
     need(!identities.has(identityKey), "RAW_JOB_REUSE");
     identities.add(identityKey);
     const caps = {
@@ -2141,7 +2157,8 @@ function sourceRecord(value, state) {
     state,
   );
   need(
-    value.sourceProfileSha256 === SOURCES[value.image].sourceProfileSha256 &&
+    value.sourceProfileSha256 ===
+      state.policy.sources[value.image].sourceProfileSha256 &&
       canonical(value.bridge) === canonical(BRIDGE) &&
       value.beforeSha256 === value.afterSha256,
     "SOURCE",
@@ -2170,7 +2187,7 @@ const JOB_FIELDS = [
   "cleanupMs",
   "elapsedMs",
 ];
-function job(value, receipt, state) {
+function job(value, receipt, state, cpuRate = 2500) {
   shape(value, JOB_FIELDS);
   need(
     value.exitCode === 0 &&
@@ -2181,7 +2198,7 @@ function job(value, receipt, state) {
       value.activeAtEnd === 0 &&
       value.processLimit === 64 &&
       value.memoryBytes === 8 * 1024 ** 3 &&
-      value.cpuRate === 2500 &&
+      value.cpuRate === cpuRate &&
       positive(value.workMs) &&
       value.workMs <= state.policy.jobPolicy.maxWorkMs &&
       positive(value.cleanupMs) &&

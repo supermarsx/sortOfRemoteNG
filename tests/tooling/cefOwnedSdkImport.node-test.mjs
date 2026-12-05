@@ -1930,14 +1930,15 @@ test("portable source25 admits only its new closed origin/source/raw with unchan
   assertPortableIsolated(true));
 
 // Synthetic byte candidates only: no policy/workflow or actual FULLSDK exists.
-function windowsArmReviewFixture() {
+function windowsArmReviewFixture(
+  sourceLockIdentity = "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+) {
   const f = fixture(),
     review = f.review;
   review.origin = WINDOWS_ARM_SDK_ORIGIN;
   review.target = WINDOWS_ARM_SDK_TARGET;
   review.originPolicySha256 = "2".repeat(64);
-  review.sourceLockIdentity =
-    "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90";
+  review.sourceLockIdentity = sourceLockIdentity;
   review.assets.find((row) => row.name.endsWith(".tar.bz2")).name =
     `sorng-cef-custom-${review.sourceLockIdentity}-${review.target}.tar.bz2`;
   review.reviewBinding.evidencePins = Object.fromEntries(
@@ -1972,6 +1973,11 @@ test("Windows ARM import adds only its policy pin and four fixed typed evidence 
   const { review, bytes } = windowsArmReviewFixture();
   assert.equal(validateOwnedReview(review), review);
   validateLocalHandoff(review, bytes);
+  const current = windowsArmReviewFixture(
+    "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+  );
+  assert.equal(validateOwnedReview(current.review), current.review);
+  validateLocalHandoff(current.review, current.bytes);
   for (const mutate of [
     (r) => delete r.originPolicySha256,
     (r) => (r.sourceLockIdentity = "a".repeat(64)),
