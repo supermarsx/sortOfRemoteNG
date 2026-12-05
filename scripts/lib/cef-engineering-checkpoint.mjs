@@ -4336,41 +4336,60 @@ async function linuxProcessSnapshot({ deadline, signal, probeJoins } = {}) {
           "Invalid kernel boot identity",
           "PROC_BOOT_ID",
         );
-        const directory = adopt(await opendir("/proc", { bufferSize: 64 }));
-        guard();
-        const pids = [],
-          seen = new Set();
-        for (let count = 0; ; count++) {
-          guard();
-          compileMonitorGuard(
-            count < 65536,
-            "Kernel directory entry bound",
-            "PROC_ROWS_COUNT",
-          );
-          const entry = await directory.read();
-          guard();
-          if (entry === null) break;
-          if (!/^[0-9]+$/.test(entry.name)) continue;
-          const pid = Number(entry.name);
-          compileMonitorGuard(
-            /^[1-9][0-9]{0,9}$/.test(entry.name) &&
-              Number.isSafeInteger(pid) &&
-              pid <= 2147483647 &&
-              !seen.has(pid) &&
-              entry.isDirectory() &&
-              !entry.isSymbolicLink(),
-            "Ambiguous kernel process directory",
-            "PROC_ROWS_IDENTITY",
-          );
-          seen.add(pid);
-          pids.push(pid);
-          compileMonitorGuard(
-            pids.length <= 32768,
-            "Ownership process bound",
-            "PROC_ROWS_COUNT",
-          );
+        let pids, entries = 0;
+        for (let attempt = 0; ; attempt++) {
+          const directory = adopt(await opendir("/proc", { bufferSize: 64 }));
+          const seen = new Set();
+          try {
+            for (;;) {
+              guard();
+              compileMonitorGuard(
+                entries++ < 65536,
+                "Kernel directory entry bound",
+                "PROC_ROWS_COUNT",
+              );
+              const entry = await directory.read();
+              guard();
+              if (entry === null) break;
+              if (!/^[0-9]+$/.test(entry.name)) continue;
+              const pid = Number(entry.name);
+              compileMonitorGuard(
+                /^[1-9][0-9]{0,9}$/.test(entry.name) &&
+                  Number.isSafeInteger(pid) &&
+                  pid <= 2147483647 &&
+                  !seen.has(pid) &&
+                  entry.isDirectory() &&
+                  !entry.isSymbolicLink(),
+                "Ambiguous kernel process directory",
+                "PROC_ROWS_IDENTITY",
+              );
+              seen.add(pid);
+              compileMonitorGuard(
+                seen.size <= 32768,
+                "Ownership process bound",
+                "PROC_ROWS_COUNT",
+              );
+            }
+          } catch (error) {
+            // Node can lstat a directory entry when procfs omits its type.
+            // Discard the whole partial listing if that PID disappeared.
+            if (attempt || !missing(error)) throw error;
+            const fields = Object.getOwnPropertyDescriptors(error);
+            if (
+              fields.code?.value !== "ENOENT" ||
+              fields.syscall?.value !== "lstat" ||
+              typeof fields.path?.value !== "string" ||
+              !/^\/proc\/[1-9][0-9]{0,9}$/.test(fields.path.value)
+            )
+              throw error;
+            await close(directory);
+            await rootFence();
+            continue;
+          }
+          pids = [...seen];
+          await close(directory);
+          break;
         }
-        await close(directory);
         await rootFence();
         pids.sort((a, b) => a - b);
         const found = new Array(pids.length);
