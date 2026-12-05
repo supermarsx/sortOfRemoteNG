@@ -7921,8 +7921,13 @@ async function inactiveControl(
   assert.equal(source.split(clockImport).length, 2);
   const clock =
     await import("../../native/windows-arm-full-sdk/workflow-clock.mjs");
+  const zlibImport =
+    'import {\n  zstdDecompressSync,\n  zstdCompressSync,\n  constants as zlibConstants,\n} from "node:zlib";\n';
+  assert.equal(source.split(zlibImport).length, 2);
+  const zlib = await import("node:zlib");
   const body = source
     .replace(clockImport, "")
+    .replace(zlibImport, "")
     .replace(/^import .*;\r?\n/gm, "")
     .replace(
       "const MODULE_URL = import.meta.url;",
@@ -7957,6 +7962,9 @@ async function inactiveControl(
     WORKFLOW_CLOCK_ENV: clock.WORKFLOW_CLOCK_ENV,
     readWorkflowClock: clock.readWorkflowClock,
     intersectWorkflowClock: clock.intersectWorkflowClock,
+    zstdDecompressSync: zlib.zstdDecompressSync,
+    zstdCompressSync: zlib.zstdCompressSync,
+    zlibConstants: zlib.constants,
     utilTypes: (await import("node:util")).types,
     expectedDefaults: defaultsModule,
     fullSdkSourceRootName: (
