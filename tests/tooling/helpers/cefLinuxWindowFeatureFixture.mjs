@@ -5,6 +5,7 @@ import {
 } from "./cefAvfCompatibilityReviewedHistory.mjs";
 import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./cefMacSnapshotReviewedHistory.mjs";
 import { CURRENT_MAC_GCS_BINDING_PRODUCER } from "./cefMacGcsBindingReviewedHistory.mjs";
+import { CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER } from "./cefMacCompileInterruptHistory.mjs";
 import { CURRENT_COMPOSITE_PRODUCER } from "./cefCompositeReviewedHistory.mjs";
 import { CURRENT_SLOW_SNAPSHOT_PRODUCER } from "./cefSlowSnapshotReviewedHistory.mjs";
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./cefCensusRestartReviewedHistory.mjs";
@@ -156,6 +157,7 @@ export function actualFeatureSource(root) {
   assert(
     [
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
+      CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,
@@ -197,6 +199,7 @@ export function actualFeatureSource(root) {
   if (
     [
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
+      CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,

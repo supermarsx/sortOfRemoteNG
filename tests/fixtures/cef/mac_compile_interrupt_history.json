@@ -1,0 +1,20 @@
+{
+  "path": "scripts/lib/cef-engineering-checkpoint.mjs",
+  "beforeProducer": "f10bed7ae33312e2bb677f83b971daa20bb7ad7e88d9258f59416dafa9a53e4f",
+  "currentProducer": "4ae6796431078218b0f749f2f7d90ca63a5aa30c9ae8999a532e1b0494e55358",
+  "before": {
+    "bytes": 282146,
+    "sha256": "4c3db4941b736006b2a4b49b1c90f240a378dd92e4d3fa69f5e39073df4d6bd6",
+    "blob": "f96f868d572ba3ccf9fd6c6b774f2a4dad849127"
+  },
+  "after": {
+    "bytes": 283906,
+    "sha256": "fa6a896ad3d9aedcb786e1faa0c2bc8e459c2e1c42f68c36c70af1148fc95033",
+    "blob": "5e7e8c30fa1f14f07378f05cef19cf41f0a2d844"
+  },
+  "inserts": [
+    "export function ownsMacCompileGroup(rows, observed, pid) {\n  const root = rows.find((row) => row.pid === pid);\n  if (\n    !root ||\n    root.parent !== process.pid ||\n    root.group !== pid ||\n    observed[0]?.pid !== pid ||\n    root.start !== observed[0].start\n  )\n    return false;\n  const starts = new Map(observed.map((row) => [row.pid, row.start]));\n  return rows.every(\n    (row) => row.group !== pid || starts.get(row.pid) === row.start,\n  );\n}\n",
+    "const MAC_COMPILE_INTERRUPT_GRACE_MS = 2000;\nasync function interruptMacCompile(child, rootExit, observed, options) {\n  const rows = await processSnapshot(options);\n  const cohort = observedLineage(rows, observed);\n  if (\n    child.exitCode !== null ||\n    child.signalCode !== null ||\n    performance.now() + MAC_COMPILE_INTERRUPT_GRACE_MS >= options.deadline ||\n    !ownsMacCompileGroup(rows, cohort, child.pid)\n  )\n    return cohort;\n  try {\n    // The pinned wrapper lets Siso handle the first Ctrl-C so it can flush\n    // its build state and reap its workers.\n    process.kill(-child.pid, \"SIGINT\");\n  } catch (error) {\n    if (error.code === \"ESRCH\") return cohort;\n    throw error;\n  }\n  checkpointLog(\n    console.log,\n    \"[cef-engineering-checkpoint] Mac compile interrupt requested\",\n  );\n  let graceTimer;\n  try {\n    await Promise.race([\n      rootExit,\n      new Promise((resolve) => {\n        graceTimer = setTimeout(resolve, MAC_COMPILE_INTERRUPT_GRACE_MS);\n      }),\n    ]);\n  } finally {\n    clearTimeout(graceTimer);\n  }\n  return cohort;\n}\n",
+    "        if (censusSession && timedOut && !hasFailure && !rootExited)\n          observed = await interruptMacCompile(child, rootExit, observed, {\n            deadline: cleanupDeadline,\n            probeJoins,\n            censusSession,\n          });\n"
+  ]
+}

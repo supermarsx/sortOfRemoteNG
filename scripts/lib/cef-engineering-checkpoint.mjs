@@ -4673,6 +4673,21 @@ export function sameObservedCohort(left, right) {
     );
   return key(left) === key(right);
 }
+export function ownsMacCompileGroup(rows, observed, pid) {
+  const root = rows.find((row) => row.pid === pid);
+  if (
+    !root ||
+    root.parent !== process.pid ||
+    root.group !== pid ||
+    observed[0]?.pid !== pid ||
+    root.start !== observed[0].start
+  )
+    return false;
+  const starts = new Map(observed.map((row) => [row.pid, row.start]));
+  return rows.every(
+    (row) => row.group !== pid || starts.get(row.pid) === row.start,
+  );
+}
 export async function observedQuiet(records, group, options = {}) {
   const native = records.some(
     (row) =>
@@ -4836,6 +4851,42 @@ export function sisoLoggerIdentity(host, username) {
 }
 const liveCompileSlices = new WeakMap();
 const COMPILE_CLEANUP_MS = 30000;
+const MAC_COMPILE_INTERRUPT_GRACE_MS = 2000;
+async function interruptMacCompile(child, rootExit, observed, options) {
+  const rows = await processSnapshot(options);
+  const cohort = observedLineage(rows, observed);
+  if (
+    child.exitCode !== null ||
+    child.signalCode !== null ||
+    performance.now() + MAC_COMPILE_INTERRUPT_GRACE_MS >= options.deadline ||
+    !ownsMacCompileGroup(rows, cohort, child.pid)
+  )
+    return cohort;
+  try {
+    // The pinned wrapper lets Siso handle the first Ctrl-C so it can flush
+    // its build state and reap its workers.
+    process.kill(-child.pid, "SIGINT");
+  } catch (error) {
+    if (error.code === "ESRCH") return cohort;
+    throw error;
+  }
+  checkpointLog(
+    console.log,
+    "[cef-engineering-checkpoint] Mac compile interrupt requested",
+  );
+  let graceTimer;
+  try {
+    await Promise.race([
+      rootExit,
+      new Promise((resolve) => {
+        graceTimer = setTimeout(resolve, MAC_COMPILE_INTERRUPT_GRACE_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(graceTimer);
+  }
+  return cohort;
+}
 async function compileWithin(operation, deadline) {
   const remaining = Math.floor(deadline - performance.now());
   assert(
@@ -5369,6 +5420,12 @@ export async function compileSlice(
           observed.length > 0,
           "Unconfirmed compiler ownership; checkpoint denied",
         );
+        if (censusSession && timedOut && !hasFailure && !rootExited)
+          observed = await interruptMacCompile(child, rootExit, observed, {
+            deadline: cleanupDeadline,
+            probeJoins,
+            censusSession,
+          });
         observed = await compileWithin(
           () =>
             stopObserved(child, observed, {

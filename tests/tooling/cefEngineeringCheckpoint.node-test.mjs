@@ -905,6 +905,7 @@ import {
   createMacCensusProofClient,
   observedLineage,
   sameObservedCohort,
+  ownsMacCompileGroup,
   compileSlice,
   archiveCommand,
   archiveFailureRecord,
@@ -2049,6 +2050,21 @@ test("quiescence does not mistake a remaining owned group for safe archive input
       },
       wait: async () => {},
     }),
+  );
+});
+test("Mac compile group interrupt requires the live original leader and exclusively owned members", () => {
+  const root = { pid: 40, parent: process.pid, group: 40, start: "original" };
+  const worker = { pid: 41, parent: 40, group: 40, start: "worker" };
+  const detached = { pid: 42, parent: 40, group: 42, start: "detached" };
+  const owned = [root, worker, detached];
+  assert(ownsMacCompileGroup(owned, owned, 40));
+  assert(!ownsMacCompileGroup([worker, detached], owned, 40));
+  assert(!ownsMacCompileGroup([{ ...root, parent: 1 }, worker], owned, 40));
+  assert(!ownsMacCompileGroup([{ ...root, group: 41 }, worker], owned, 40));
+  assert(!ownsMacCompileGroup([{ ...root, start: "reused" }, worker], owned, 40));
+  assert(!ownsMacCompileGroup([root, { ...worker, start: "reused" }], owned, 40));
+  assert(
+    !ownsMacCompileGroup([root, worker, { ...detached, pid: 43, group: 40 }], owned, 40),
   );
 });
 test("canonical workspace never reuses an existing local tree", async (t) => {
@@ -8346,18 +8362,29 @@ async function compileSupervisorModel(options = {}) {
     return true;
   };
   child.unref = () => state.unrefs++;
-  const root = { pid: 100, parent: 200, start: "Sat Oct 24 00:00:00 2026" };
+  const root = {
+    pid: 100,
+    parent: 200,
+    group: options.interrupt ? 100 : undefined,
+    start: "Sat Oct 24 00:00:00 2026",
+  };
   const censusFactory = options.censusSession ? {} : undefined;
   const dependencies = {
     assert,
     process: {
       platform: "darwin",
       pid: 200,
-      kill: () => assert.fail("no global signals"),
+      kill: (pid, signal) => {
+        assert.ok(options.interrupt, "no global signals");
+        assert.deepEqual([pid, signal], [-root.pid, "SIGINT"]);
+        state.signals.push(signal);
+        if (options.interrupt === "exit") close(130);
+      },
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
     COMPILE_CLEANUP_MS: 80,
+    MAC_COMPILE_INTERRUPT_GRACE_MS: 5,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
     hostname: () => "model.host",
@@ -8457,7 +8484,7 @@ async function compileSupervisorModel(options = {}) {
         owned.map(({ pid, start }) => ({ pid, start })),
       );
       if (options.stopError) throw sentinel;
-      child.kill("SIGKILL");
+      if (options.interrupt !== "exit") child.kill("SIGKILL");
       return owned;
     },
     observedQuiet: async () =>
@@ -8477,6 +8504,16 @@ async function compileSupervisorModel(options = {}) {
         )),
     clearTimeout: modelClock?.clearTimeout ?? clearTimeout,
   };
+  if (ast.statements.some((node) => node.name?.text === "interruptMacCompile")) {
+    dependencies.ownsMacCompileGroup = new Function(
+      "process",
+      "return (" + body("ownsMacCompileGroup") + ")",
+    )(dependencies.process);
+    dependencies.interruptMacCompile = new Function(
+      ...Object.keys(dependencies),
+      "return (" + body("interruptMacCompile") + ")",
+    )(...Object.values(dependencies));
+  }
   const execute = new Function(
     ...Object.keys(dependencies),
     "return (" +
@@ -8550,6 +8587,27 @@ async function compileSupervisorModel(options = {}) {
   await Promise.allSettled(state.outputs.map((stream) => finished(stream)));
   return state;
 }
+
+test("Mac compile deadline gives an owned group one interrupt before required hard cleanup checks", async () => {
+  const censusSession = {
+    close: async () => {},
+    diagnostics: () => ({}),
+  };
+  for (const [interrupt, expectedKills] of [["exit", 0], ["ignore", 1]]) {
+    const state = await compileSupervisorModel({
+      censusSession,
+      interrupt,
+      realClock: true,
+    });
+    assert.equal(state.error, undefined);
+    assert.deepEqual(state.signals, ["SIGINT"]);
+    assert.equal(state.kills, expectedKills);
+    assert.equal(state.stops, 1);
+    assert.equal(state.result.outcome, "slice-ended");
+    assert.equal(state.result.quiescent, true);
+    assert.equal(state.writes.length, 1);
+  }
+});
 
 test("single supervisor returns finite original cleanup failure despite inherited open pipes", async () => {
   const state = await compileSupervisorModel({
