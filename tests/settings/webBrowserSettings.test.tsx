@@ -86,6 +86,23 @@ function number(label: string, value: string) {
 }
 
 describe("Web Browser settings", () => {
+  it("defaults to asking and saves either reconnect preference independently of browser policy", () => {
+    const { update } = setup();
+    const label = "Reconnect when saved connection settings change";
+    expect(screen.getByRole("combobox", { name: label })).toHaveTextContent(
+      "Ask before reconnecting",
+    );
+    expect(update).not.toHaveBeenCalled();
+    choose(label, "Apply on next connection");
+    expect(update).toHaveBeenLastCalledWith({
+      browserSettingsReconnect: "manual",
+    });
+    choose(label, "Reconnect automatically");
+    expect(update).toHaveBeenLastCalledWith({
+      browserSettingsReconnect: "automatic",
+    });
+  });
+
   it("shows Standard browsing by default and persists an explicit Restricted choice", () => {
     const { update } = setup();
     const toggle = screen.getByRole("combobox", { name: "Browsing mode" });
@@ -1426,6 +1443,7 @@ describe("Browser and Internal Proxy navigation, search and resets", () => {
     ).toBe("Internal Proxy");
     expect(TAB_DEFAULTS.webBrowser).toEqual([
       "webBrowser",
+      "browserSettingsReconnect",
       "websiteDarkMode",
       "confirmDeleteAllBookmarks",
     ]);

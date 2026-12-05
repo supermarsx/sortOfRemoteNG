@@ -23,7 +23,10 @@ import {
   NATIVE_BROWSING_MODE_OPTIONS,
   NATIVE_BROWSING_MODE_HELP,
 } from "../../../utils/connection/nativeBrowsingDefaults";
-import { normalizeWebBrowserSettings } from "../../../utils/settings/webBrowserSettings";
+import {
+  normalizeBrowserSettingsReconnect,
+  normalizeWebBrowserSettings,
+} from "../../../utils/settings/webBrowserSettings";
 import { MAX_BROWSER_FORM_COMBINED_DELAY_MS } from "../../../utils/connection/httpFormAutomation";
 import { normalizeExternalFontOrigins } from "../../../utils/connection/httpProxyPolicy";
 import SectionHeading from "../../ui/SectionHeading";
@@ -196,6 +199,27 @@ function WebBrowserSettingsContent({
           onChange={(next) => {
             update(next);
           }}
+        />
+      </Card>
+      <Card>
+        <BrowserSelectRow
+          settingKey="browserSettingsReconnect"
+          label="Reconnect when saved connection settings change"
+          description="Applies to open native browser tabs. Display-only edits apply without reconnecting. Changes to a tab's saved access can end its current browser session."
+          value={normalizeBrowserSettingsReconnect(
+            settings.browserSettingsReconnect,
+          )}
+          options={[
+            { value: "ask", label: "Ask before reconnecting" },
+            { value: "manual", label: "Apply on next connection" },
+            { value: "automatic", label: "Reconnect automatically" },
+          ]}
+          onChange={(value) =>
+            updateSettings({
+              browserSettingsReconnect:
+                normalizeBrowserSettingsReconnect(value),
+            })
+          }
         />
       </Card>
       <BrowserNativeCapabilitiesCard

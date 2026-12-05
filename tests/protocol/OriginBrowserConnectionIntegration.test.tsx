@@ -219,6 +219,7 @@ beforeEach(() => {
   f.accessListeners = [];
   f.currentListeners = [];
   f.settings = {
+    browserSettingsReconnect: "automatic",
     webBrowser: normalizeWebBrowserSettings({ engine: "real-origin" }),
   };
   f.context = {

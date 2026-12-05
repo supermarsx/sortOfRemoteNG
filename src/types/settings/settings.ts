@@ -657,6 +657,7 @@ export interface GlobalSettings {
 
   // ── Web Browser / HTTP proxy settings ──
   webBrowser?: import("./webBrowser").WebBrowserSettingsConfig;
+  browserSettingsReconnect?: "ask" | "automatic" | "manual";
   internalProxy?: import("./webBrowser").InternalProxySettings;
   /** In-memory diagnostic requests retained; zero disables and clears this log only. */
   proxyRequestLogLimit: number;

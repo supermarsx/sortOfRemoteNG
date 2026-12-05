@@ -421,7 +421,12 @@ export const TAB_DEFAULTS: Record<string, (keyof GlobalSettings)[]> = {
   diagnostics: ["diagnostics"],
   backend: ["backendConfig"],
   sshTerminal: ["sshTerminal"],
-  webBrowser: ["webBrowser", "websiteDarkMode", "confirmDeleteAllBookmarks"],
+  webBrowser: [
+    "webBrowser",
+    "browserSettingsReconnect",
+    "websiteDarkMode",
+    "confirmDeleteAllBookmarks",
+  ],
   internalProxy: [
     "internalProxy",
     "proxyKeepaliveEnabled",
@@ -438,6 +443,7 @@ export const TAB_DEFAULTS: Record<string, (keyof GlobalSettings)[]> = {
 
 export const DEFAULT_VALUES: Partial<GlobalSettings> = {
   webBrowser: normalizeWebBrowserSettings(undefined),
+  browserSettingsReconnect: "ask",
   websiteDarkMode: normalizeWebsiteDarkModeSettings(undefined),
   internalProxy: normalizeInternalProxySettings(undefined),
   proxyKeepaliveEnabled: true,

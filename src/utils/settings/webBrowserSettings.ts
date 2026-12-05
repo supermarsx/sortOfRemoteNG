@@ -3,6 +3,7 @@ import type {
   WebBrowserSettingsConfig,
 } from "../../types/settings/webBrowser";
 import type { HttpProxyPolicy } from "../../types/connection/httpProxyPolicy";
+import type { GlobalSettings } from "../../types/settings/settings";
 import { normalizeHttpProxyPolicy } from "../connection/httpProxyPolicy";
 import { MAX_BROWSER_FORM_COMBINED_DELAY_MS } from "../connection/httpFormAutomation";
 import { normalizeWebsiteDomainPermissions } from "./websiteDomainPermissions";
@@ -12,6 +13,12 @@ import {
   normalizeBrowserUpstreamTlsProfile,
   normalizeBrowserSessionRetention,
 } from "./browserSessionSettings";
+
+export function normalizeBrowserSettingsReconnect(
+  value: unknown,
+): NonNullable<GlobalSettings["browserSettingsReconnect"]> {
+  return value === "automatic" || value === "manual" ? value : "ask";
+}
 
 export const DEFAULT_INTERNAL_PROXY_SETTINGS: Readonly<InternalProxySettings> =
   Object.freeze({

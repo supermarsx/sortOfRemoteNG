@@ -56,6 +56,7 @@ export interface SettingsContextType {
 export const defaultSettings: GlobalSettings = {
   credentialVaultView: normalizeCredentialVaultView(undefined),
   webBrowser: normalizeWebBrowserSettings(undefined),
+  browserSettingsReconnect: "ask",
   internalProxy: normalizeInternalProxySettings(undefined),
   nasFileViewers: DEFAULT_NAS_FILE_VIEWERS,
   passwordPolicy: DEFAULT_PASSWORD_POLICY,
