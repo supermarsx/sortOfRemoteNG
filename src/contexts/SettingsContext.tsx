@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components, react/only-export-components */
+import { DEFAULT_RDP_SESSION_CLOSE_POLICY } from "../utils/session/sessionClose";
 import { normalizeCredentialVaultView } from "../utils/settings/credentialVaultView";
 import React, {
   createContext,
@@ -555,7 +556,7 @@ export const defaultSettings: GlobalSettings = {
     fullFrameSyncInterval: 300,
     readTimeoutMs: 16,
     // Advanced
-    sessionClosePolicy: "detach" as const,
+    sessionClosePolicy: DEFAULT_RDP_SESSION_CLOSE_POLICY,
     clientName: "",
     clientBuild: 0,
     maxConsecutiveErrors: 50,
@@ -581,7 +582,7 @@ export const defaultSettings: GlobalSettings = {
   rdpSessionThumbnailsEnabled: true,
   rdpSessionThumbnailPolicy: "realtime" as const,
   rdpSessionThumbnailInterval: 5,
-  rdpSessionClosePolicy: "detach" as const,
+  rdpSessionClosePolicy: DEFAULT_RDP_SESSION_CLOSE_POLICY,
   rdpSessionHistoryMax: 1000,
   toolDisplayModes: {
     recordingManager: "tab" as const,

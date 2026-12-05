@@ -73,6 +73,7 @@ import {
   type IntegrationSessionStateEvent,
 } from "../integrations/IntegrationSessionLifecycle";
 import {
+  DEFAULT_RDP_SESSION_CLOSE_POLICY,
   DEFAULT_SESSION_CLOSE_TIMEOUT_MS,
   RDP_SESSION_FORCE_CLOSE_TIMEOUT_MS,
   type SessionCloseState,
@@ -1819,7 +1820,7 @@ export const useSessionManager = () => {
         const closePolicy =
           perConn && perConn !== "global"
             ? perConn
-            : settings.rdpSessionClosePolicy || "detach";
+            : settings.rdpSessionClosePolicy ?? DEFAULT_RDP_SESSION_CLOSE_POLICY;
 
         if (closePolicy === "ask") {
           // Single confirmation — OK closes tab (session stays running), Cancel aborts.

@@ -71,7 +71,11 @@ const mocks = vi.hoisted(() => {
     settings: {
       confirmCloseActiveTab: true,
       warnOnClose: true,
-      rdpSessionClosePolicy: "detach" as "detach" | "ask" | "disconnect",
+      rdpSessionClosePolicy: "detach" as
+        | "detach"
+        | "ask"
+        | "disconnect"
+        | undefined,
       retryAttempts: 0,
       retryDelay: 0,
       notifyOnConnect: false,
@@ -2108,6 +2112,27 @@ describe("handleSessionClose — negative controls (live sessions keep fail-clos
       "dialogs.confirmClose",
     );
     expect(sessions()).toHaveLength(1);
+  });
+
+  it("disconnects the exact RDP backend when no close policy is configured", async () => {
+    mocks.settings.rdpSessionClosePolicy = undefined;
+    mocks.settings.warnOnClose = false;
+    mocks.settings.confirmCloseActiveTab = false;
+    const connection = makeConnection("rdp-default", { protocol: "rdp" });
+    const session = makeSession("rdp-default-session", connection.id, {
+      protocol: "rdp",
+      status: "connected",
+      backendSessionId: "native-rdp-default",
+    });
+    seed([connection], [session]);
+
+    const { result } = renderHook(() => useSessionManager());
+    expect(await closeOrPending(() => result.current.handleSessionClose(session.id))).toBe(true);
+    expect(mocks.invoke).toHaveBeenCalledWith("disconnect_rdp", {
+      sessionId: session.backendSessionId,
+    });
+    expect(invokedCommands()).not.toContain("detach_rdp_session");
+    expect(removeDispatched(session.id)).toBe(true);
   });
 
   it("connected RDP with 'detach' policy still detaches instead of disconnecting", async () => {

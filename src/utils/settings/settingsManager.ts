@@ -1,3 +1,4 @@
+import { DEFAULT_RDP_SESSION_CLOSE_POLICY } from "../session/sessionClose";
 import { normalizeCredentialVaultView } from "./credentialVaultView";
 import { normalizeConnectionAdmissionSettings } from "../session/connectionAdmission";
 import {
@@ -888,7 +889,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     fullFrameSyncInterval: 300,
     readTimeoutMs: 16,
     // Advanced
-    sessionClosePolicy: "detach" as const,
+    sessionClosePolicy: DEFAULT_RDP_SESSION_CLOSE_POLICY,
     clientName: "",
     clientBuild: 0,
     maxConsecutiveErrors: 50,
@@ -909,7 +910,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   rdpSessionThumbnailsEnabled: true,
   rdpSessionThumbnailPolicy: "realtime" as const,
   rdpSessionThumbnailInterval: 5,
-  rdpSessionClosePolicy: "detach" as const,
+  rdpSessionClosePolicy: DEFAULT_RDP_SESSION_CLOSE_POLICY,
   rdpSessionHistoryMax: 1000,
   toolDisplayModes: {
     recordingManager: "tab" as const,

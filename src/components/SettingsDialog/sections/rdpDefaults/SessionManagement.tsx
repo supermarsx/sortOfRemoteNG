@@ -1,3 +1,4 @@
+import { DEFAULT_RDP_SESSION_CLOSE_POLICY } from "../../../../utils/session/sessionClose";
 import type { SessionSectionProps } from "./selectClass";
 import React from "react";
 import { Layers, Image, PanelRight, XSquare, Camera, Timer } from "lucide-react";
@@ -44,8 +45,10 @@ const SessionManagement: React.FC<SessionSectionProps> = ({
           settingKey="rdpSessionClosePolicy"
           icon={<XSquare size={16} />}
           label="Tab close policy"
-          description="Detach keeps the session alive for reattachment; Disconnect ends it immediately."
-          value={settings.rdpSessionClosePolicy ?? "ask"}
+          description="Detach keeps the connection open for reattachment. Disconnect closes the connection to the remote desktop."
+          value={
+            settings.rdpSessionClosePolicy ?? DEFAULT_RDP_SESSION_CLOSE_POLICY
+          }
           options={[
             { value: "ask", label: "Ask every time" },
             {

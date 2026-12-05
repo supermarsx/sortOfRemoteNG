@@ -102,6 +102,20 @@ describe("default connection preference", () => {
   });
 });
 
+describe("RDP close policy defaults", () => {
+  it("disconnects by default when the close policy is absent", async () => {
+    const settings = await SettingsManager.getInstance().loadSettings();
+    expect(settings.rdpSessionClosePolicy).toBe("disconnect");
+    expect(settings.rdpDefaults.sessionClosePolicy).toBe("disconnect");
+  });
+
+  it("keeps a saved detach policy", async () => {
+    fakeStoredSettings = { rdpSessionClosePolicy: "detach" };
+    const settings = await SettingsManager.getInstance().loadSettings();
+    expect(settings.rdpSessionClosePolicy).toBe("detach");
+  });
+});
+
 describe("tab opening preferences", () => {
   it("adds foreground editor/tool defaults while preserving legacy background choices", async () => {
     seedStoredSettings({
