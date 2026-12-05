@@ -4,6 +4,7 @@ import {
 } from "./cefAvfCompatibilityReviewedHistory.mjs";
 import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./cefMacSnapshotReviewedHistory.mjs";
 import { CURRENT_MAC_GCS_BINDING_PRODUCER } from "./cefMacGcsBindingReviewedHistory.mjs";
+import { CURRENT_LINUX_PROC_DIRECTORY_PRODUCER } from "./cefLinuxProcDirectoryHistory.mjs";
 import { CURRENT_COMPOSITE_PRODUCER } from "./cefCompositeReviewedHistory.mjs";
 import { CURRENT_SLOW_SNAPSHOT_PRODUCER } from "./cefSlowSnapshotReviewedHistory.mjs";
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./cefCensusRestartReviewedHistory.mjs";
@@ -154,6 +155,7 @@ export function actualFeatureSource(root) {
   let producer = codeTreeDigest(rows);
   assert(
     [
+      CURRENT_LINUX_PROC_DIRECTORY_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,
@@ -192,7 +194,14 @@ export function actualFeatureSource(root) {
   assert.equal(offset, output.length);
   // The newest reviewed layer is rewound here so every older layer keeps its
   // own "current producer" contract.
-  if ([CURRENT_MAC_GCS_BINDING_PRODUCER, CURRENT_MAC_SNAPSHOT_PRODUCER, CURRENT_AVF_COMPAT_PRODUCER].includes(producer)) {
+  if (
+    [
+      CURRENT_LINUX_PROC_DIRECTORY_PRODUCER,
+      CURRENT_MAC_GCS_BINDING_PRODUCER,
+      CURRENT_MAC_SNAPSHOT_PRODUCER,
+      CURRENT_AVF_COMPAT_PRODUCER,
+    ].includes(producer)
+  ) {
     ({ rows, files } = beforeAvfCompatDataForHistory(rows, files));
     producer = codeTreeDigest(rows);
   }
