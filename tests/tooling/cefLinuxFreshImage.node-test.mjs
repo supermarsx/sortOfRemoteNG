@@ -1,7 +1,10 @@
 import { CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER } from "./helpers/cefWindowsArmVerifierReviewedHistory.mjs";
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./helpers/cefCensusRestartReviewedHistory.mjs";
 import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./helpers/cefMacSnapshotReviewedHistory.mjs";
-import { CURRENT_MAC_GCS_BINDING_PRODUCER } from "./helpers/cefMacGcsBindingReviewedHistory.mjs";
+import {
+  CURRENT_MAC_GCS_BINDING_PRODUCER,
+  INTEGRATED_RUNTIME_FIXES_PRODUCER,
+} from "./helpers/cefMacGcsBindingReviewedHistory.mjs";
 import { CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER } from "./helpers/cefMacCompileInterruptHistory.mjs";
 import { CURRENT_ARCHIVE_FILE_ID_PRODUCER } from "./helpers/cefCheckpointArchiveFileIdHistory.mjs";
 import { CURRENT_LINUX_PROC_DIRECTORY_PRODUCER } from "./helpers/cefLinuxProcDirectoryHistory.mjs";
@@ -280,6 +283,7 @@ test("historical Linux370 closed history rewinds both complete source files and 
     });
   assert(
     [
+      INTEGRATED_RUNTIME_FIXES_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_ARCHIVE_FILE_ID_PRODUCER,

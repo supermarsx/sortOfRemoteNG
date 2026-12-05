@@ -8,14 +8,17 @@ import {
   beforeWindowsArmVerifierFileForHistory,
   beforeWindowsArmVerifierRowsForHistory,
 } from "./cefWindowsArmVerifierReviewedHistory.mjs";
+import {
   beforeMacCompileInterruptData,
   beforeMacCompileInterruptFile,
   beforeMacCompileInterruptRows,
 } from "./cefMacCompileInterruptHistory.mjs";
+import {
   beforeArchiveFileIdData,
   beforeArchiveFileIdFile,
   beforeArchiveFileIdRows,
 } from "./cefCheckpointArchiveFileIdHistory.mjs";
+import {
   beforeLinuxProcDirectoryData,
   beforeLinuxProcDirectoryFile,
   beforeLinuxProcDirectoryRows,
@@ -39,6 +42,14 @@ assert.equal(
 const DATA = JSON.parse(RAW);
 export const CURRENT_MAC_GCS_BINDING_PRODUCER = DATA.currentProducer;
 export const BEFORE_MAC_GCS_BINDING_PRODUCER = DATA.beforeProducer;
+export const INTEGRATED_RUNTIME_FIXES_PRODUCER =
+  "d0b95f37346ade8cecfdad043251ea7bd69deeb758649d2bb5e2b810d3f31764";
+const INTEGRATED_FILES = new Set([
+  "scripts/lib/cef-checkpoint-archive.py",
+  "scripts/lib/cef-engineering-checkpoint.mjs",
+  "scripts/lib/cef-owned-sdk-handoff.mjs",
+  "scripts/lib/cef-windows-arm-sdk-origin.mjs",
+]);
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 function pin(raw, expected) {
@@ -64,11 +75,27 @@ export function inverseMacGcsBindingFile(raw, file) {
   pin(previous, spec.before);
   return previous;
 }
-export function beforeMacGcsBindingFileForHistory(raw, file) {
+function beforeRuntimeFixesFile(raw, file) {
   raw = beforeWindowsArmVerifierFileForHistory(raw, file);
-  raw = beforeMacCompileInterruptFile(raw, file);
-  raw = beforeArchiveFileIdFile(raw, file);
   raw = beforeLinuxProcDirectoryFile(raw, file);
+  raw = beforeMacCompileInterruptFile(raw, file);
+  return beforeArchiveFileIdFile(raw, file);
+}
+function beforeIntegratedRuntimeFixesRows(rows, read) {
+  const previous = rows.map((row) => {
+    if (!INTEGRATED_FILES.has(row.path)) return row;
+    const current = read(row.path);
+    assert.equal(row.mode, "100644");
+    assert.equal(blob(current), row.sha);
+    const sha = blob(beforeRuntimeFixesFile(current, row.path));
+    assert.notEqual(sha, row.sha);
+    return { ...row, sha };
+  });
+  assert.equal(digest(previous), CURRENT_MAC_GCS_BINDING_PRODUCER);
+  return previous;
+}
+export function beforeMacGcsBindingFileForHistory(raw, file) {
+  raw = beforeRuntimeFixesFile(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -107,6 +134,16 @@ function rewindRows(rows) {
   return previous;
 }
 export function beforeMacGcsBindingDataForHistory(rows, files) {
+  if (digest(rows) === INTEGRATED_RUNTIME_FIXES_PRODUCER) {
+    assert(files instanceof Map && files.size === rows.length);
+    for (const row of rows)
+      assert.equal(blob(files.get(row.path)), row.sha, row.path);
+    const previous = new Map(files);
+    rows = beforeIntegratedRuntimeFixesRows(rows, (file) => files.get(file));
+    for (const file of INTEGRATED_FILES)
+      previous.set(file, beforeRuntimeFixesFile(files.get(file), file));
+    files = previous;
+  }
   ({ rows, files } = beforeWindowsArmVerifierDataForHistory(rows, files));
   ({ rows, files } = beforeMacCompileInterruptData(rows, files));
   ({ rows, files } = beforeArchiveFileIdData(rows, files));
@@ -131,6 +168,15 @@ export function inverseMacGcsBindingData(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeMacGcsBindingRowsForHistory(rows, root) {
+  if (digest(rows) === INTEGRATED_RUNTIME_FIXES_PRODUCER)
+    rows = beforeIntegratedRuntimeFixesRows(rows, (file) =>
+      execFileSync("git", ["cat-file", "blob", `HEAD:${file}`], {
+        cwd: root,
+        timeout: 10000,
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      }),
+    );
   rows = beforeWindowsArmVerifierRowsForHistory(rows, root);
   rows = beforeMacCompileInterruptRows(rows, root);
   rows = beforeArchiveFileIdRows(rows, root);

@@ -53,6 +53,22 @@ function previousRows(rows) {
 }
 
 export function beforeLinuxProcDirectoryFile(raw, file) {
+  if (
+    file === data.path &&
+    raw.length === 284776 &&
+    sha(raw) === "af0d9e1d56eebb90087d873e1f82edc06f74d6b4ca5591fd789eebd7ef100de1"
+  ) {
+    assert.equal(blob(raw), "34e1067c31231aebd516edc5ed00213becc56da2");
+    const text = raw.toString("utf8");
+    assert.equal(text.split(data.current).length, 2);
+    const previous = Buffer.from(text.replace(data.current, () => data.previous));
+    assertPinned(previous, {
+      bytes: 283906,
+      sha256: "fa6a896ad3d9aedcb786e1faa0c2bc8e459c2e1c42f68c36c70af1148fc95033",
+      blob: "5e7e8c30fa1f14f07378f05cef19cf41f0a2d844",
+    });
+    return previous;
+  }
   return file === data.path &&
     raw.length === data.after.bytes &&
     sha(raw) === data.after.sha256

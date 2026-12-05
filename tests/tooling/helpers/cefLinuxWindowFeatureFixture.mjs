@@ -4,7 +4,10 @@ import {
   beforeAvfCompatDataForHistory,
 } from "./cefAvfCompatibilityReviewedHistory.mjs";
 import { CURRENT_MAC_SNAPSHOT_PRODUCER } from "./cefMacSnapshotReviewedHistory.mjs";
-import { CURRENT_MAC_GCS_BINDING_PRODUCER } from "./cefMacGcsBindingReviewedHistory.mjs";
+import {
+  CURRENT_MAC_GCS_BINDING_PRODUCER,
+  INTEGRATED_RUNTIME_FIXES_PRODUCER,
+} from "./cefMacGcsBindingReviewedHistory.mjs";
 import { CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER } from "./cefMacCompileInterruptHistory.mjs";
 import { CURRENT_ARCHIVE_FILE_ID_PRODUCER } from "./cefCheckpointArchiveFileIdHistory.mjs";
 import { CURRENT_LINUX_PROC_DIRECTORY_PRODUCER } from "./cefLinuxProcDirectoryHistory.mjs";
@@ -158,6 +161,7 @@ export function actualFeatureSource(root) {
   let producer = codeTreeDigest(rows);
   assert(
     [
+      INTEGRATED_RUNTIME_FIXES_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_ARCHIVE_FILE_ID_PRODUCER,
@@ -202,6 +206,7 @@ export function actualFeatureSource(root) {
   // own "current producer" contract.
   if (
     [
+      INTEGRATED_RUNTIME_FIXES_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_COMPILE_INTERRUPT_PRODUCER,
       CURRENT_ARCHIVE_FILE_ID_PRODUCER,
