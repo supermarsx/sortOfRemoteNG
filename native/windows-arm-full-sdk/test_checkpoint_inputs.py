@@ -590,6 +590,26 @@ class CheckpointInputTests(unittest.TestCase):
         (self.root / subject.CIPD_PKGS).write_bytes(b'not a directory')
         self.assertEqual(subject.audit_links(self.root)['violations'][0]['checks'], ['not-directory'])
 
+    def test_held_sidecar_reads_avoid_repeating_the_tree_walk_fence(self):
+        for i in range(64):
+            (self.root / 'llvm' / f'fixture-{i}').write_bytes(b'input')
+        pin = self.record()
+        header = subject._identity(self.identity)
+
+        def verify():
+            self.calls = 0
+            guard = subject._Guard(self.root, header, self.clock, self.fence)
+            rows = subject._verify(guard, header, pin, workers=1)
+            return rows, self.calls
+
+        with patch.object(subject, 'SHARED_CHECK_INTERVAL', 0):
+            baseline, repeated = verify()
+        with patch.object(subject, 'SHARED_CHECK_INTERVAL', 60):
+            actual, bounded = verify()
+        self.assertEqual(actual, baseline)
+        self.assertGreaterEqual(repeated - bounded, 64)
+        self.assertGreaterEqual(bounded, len(actual))
+
     def test_apply_reads_every_file_once_and_proves_the_rest_by_metadata(self):
         pin = self.record()
         self.fresh_times()

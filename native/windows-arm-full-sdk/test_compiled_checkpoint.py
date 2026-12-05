@@ -108,6 +108,20 @@ PRODUCER_METRIC_CODEC_INVERSE = json.loads(r'''{
     }
   ]
 }''')
+def checkpoint_restore_codec_inverse(text):
+    fixture = Path(__file__).resolve().parents[2] / 'tests/fixtures/cef/windows_checkpoint_codec_history.json'
+    spec = json.loads(fixture.read_text(encoding='utf-8'))
+    def pin(value):
+        raw = value.encode('utf-8')
+        return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    assert pin(text) == spec['current']
+    for row in reversed(spec['changes']):
+        assert text.count(row['current']) == 1
+        text = text.replace(row['current'], row['previous'], 1)
+    assert pin(text) == spec['previous']
+    return text
+
+
 def producer_metric_codec_inverse(raw):
     spec = PRODUCER_METRIC_CODEC_INVERSE
     binary = isinstance(raw, bytes)
@@ -413,6 +427,11 @@ class CodecTests(unittest.TestCase):
         stray.write_bytes(b'not sealed')
         with self.assertRaisesRegex(ValueError, 'NAME_SET'):
             subject.apply_restored_inputs(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)
+        progress_path = self.root / subject.inputs.RESTORE_PROGRESS_FILE
+        progress = json.loads(progress_path.read_text(encoding='ascii'))
+        self.assertEqual(progress['kind'], subject.inputs.RESTORE_PROGRESS_KIND)
+        self.assertEqual(progress['outcome'], 'failed')
+        self.assertEqual([row['name'] for row in progress['stages']], ['copy-sidecar', 'verify-restore'])
         self.assertEqual(input_file.stat().st_mtime_ns, original_ns + 1000000000)
         stray.unlink()
         (self.root / subject.inputs.SIDECAR).unlink()
@@ -428,6 +447,11 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(input_file.stat().st_mtime_ns, original_ns)
         self.assertFalse((self.root / subject.inputs.SIDECAR).exists())
         self.assertFalse(applied['executionAdmitted'])
+        progress = json.loads(progress_path.read_text(encoding='ascii'))
+        self.assertEqual(progress['outcome'], 'applied')
+        self.assertEqual([row['name'] for row in progress['stages']],
+                         ['copy-sidecar', 'verify-restore', 'apply-timestamps', 'verify-after-apply'])
+        self.assertEqual(progress['stages'][2]['files'], applied['files'])
         # A later seal creates the sidecar again at the same path, so apply must have removed the restored copy.
         subject.inputs.record_inputs(self.root, subject.identity_header(self.identity)[1], self.clock, self.fence)
         self.assertTrue((self.root / subject.inputs.SIDECAR).exists())
@@ -435,6 +459,7 @@ class CodecTests(unittest.TestCase):
     def test_engine_entry_is_a_no_op_for_a_first_run_without_a_restore_packet(self):
         self.assertIsNone(subject.apply_restored_from_context(self.root, self.source_pin['sha256'], self.clock, self.fence))
         self.assertFalse((self.root / subject.inputs.SIDECAR).exists())
+        self.assertFalse((self.root / subject.inputs.RESTORE_PROGRESS_FILE).exists())
 
     def test_fixed_https_redirect_strips_token_and_foreign_host_or_header_failure_closes(self):
         from email.message import Message
@@ -501,7 +526,9 @@ class CodecTests(unittest.TestCase):
 
     def test_fresh_carrier_finite_inverse_restores_complete_reviewed_codec(self):
         raw = Path(subject.__file__).read_text()
-        raw = producer_metric_codec_inverse(raw)
+        with self.assertRaises(AssertionError):
+            checkpoint_restore_codec_inverse(raw + '\n')
+        raw = producer_metric_codec_inverse(checkpoint_restore_codec_inverse(raw))
         start = raw.index('# BEGIN FRESH DEFAULT-MAIN TRANSPORT CARRIER\n')
         end = raw.index('# END FRESH DEFAULT-MAIN TRANSPORT CARRIER\n', start) + len('# END FRESH DEFAULT-MAIN TRANSPORT CARRIER\n\n\n')
         raw = raw[:start] + raw[end:]

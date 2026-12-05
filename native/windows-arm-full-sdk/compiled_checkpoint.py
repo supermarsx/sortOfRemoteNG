@@ -1446,12 +1446,19 @@ def apply_restored_inputs(root, identity, source_context_sha256, ready_pin, cloc
     _, record_raw = held(guard, 'full-sdk-checkpoint-import/checkpoint.json', MAX_RECORD, ready['record'])
     record = strict_json(record_raw)
     validate_record(record, identity)
-    with stage('sidecar-apply'):
-        _copy(guard, 'full-sdk-checkpoint-import/inputs.jsonl', inputs.SIDECAR, record['inputSidecar'], inputs.MAX_SIDECAR)
-        applied = inputs.apply_inputs(root, basic, record['inputSidecar'], clock, fence)
-        sidecar = guard.root / inputs.SIDECAR
-        os.unlink(sidecar)
-        need(not os.path.lexists(sidecar), 'TREE_PATH')
+    inputs.PROGRESS.enable(guard.root, restore=True)
+    outcome = 'failed'
+    try:
+        with stage('sidecar-apply'):
+            inputs.PROGRESS.stage('copy-sidecar')
+            _copy(guard, 'full-sdk-checkpoint-import/inputs.jsonl', inputs.SIDECAR, record['inputSidecar'], inputs.MAX_SIDECAR)
+            applied = inputs.apply_inputs(root, basic, record['inputSidecar'], clock, fence)
+            sidecar = guard.root / inputs.SIDECAR
+            os.unlink(sidecar)
+            need(not os.path.lexists(sidecar), 'TREE_PATH')
+        outcome = 'applied'
+    finally:
+        inputs.PROGRESS.final(outcome)
     return dict(dataOnly=True, sidecarApplied=True, files=applied['files'], sourceQualified=False,
                 checkpointAdmission=False, executionAdmitted=False)
 

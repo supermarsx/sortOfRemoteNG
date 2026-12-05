@@ -90,11 +90,13 @@ HASH_WINDOW = 128
 SHARED_CHECK_INTERVAL = 0.2
 PROGRESS_FILE = 'full-sdk-engine-checkpoint-seal-progress.json'  # matches the always() records glob full-sdk-engine-*.json
 PROGRESS_KIND = 'windows-arm-full-sdk-checkpoint-seal-progress'
+RESTORE_PROGRESS_FILE = 'full-sdk-engine-checkpoint-restore-progress.json'
+RESTORE_PROGRESS_KIND = 'windows-arm-full-sdk-checkpoint-restore-progress'
 PROGRESS_INTERVAL = 30.0
 
 
 class Progress:
-    """Best-effort seal heartbeat DATA; it never gates, reorders or alters any integrity check.
+    """Best-effort checkpoint heartbeat data, independent of integrity checks.
 
     Every emission (stage boundary, rate-limited tick, daemon-thread beat, final) goes to stderr and
     atomically replaces one small JSON record, so a deadline kill leaves the last beat behind. Disabled
@@ -104,6 +106,8 @@ class Progress:
     def __init__(self):
         self.enabled = False
         self.path = None
+        self.kind = PROGRESS_KIND
+        self.prefix = 'seal-progress'
         self.interval = PROGRESS_INTERVAL
         self._lock = threading.Lock()
         self._stop = None
@@ -115,15 +119,21 @@ class Progress:
         self.stages, self.current, self.outcome = [], None, None
         self.entries = self.files = self.bytes = 0
 
-    def enable(self, root, interval=PROGRESS_INTERVAL, thread=True):
+    def enable(self, root, interval=PROGRESS_INTERVAL, thread=True, *, restore=False):
         self.disable()
         self._reset()
-        self.path, self.interval, self.enabled = Path(root) / PROGRESS_FILE, float(interval), True
+        self.path = Path(root) / (RESTORE_PROGRESS_FILE if restore else PROGRESS_FILE)
+        self.kind = RESTORE_PROGRESS_KIND if restore else PROGRESS_KIND
+        self.prefix = 'restore-progress' if restore else 'seal-progress'
+        self.interval, self.enabled = float(interval), True
         self.last = time.monotonic()
         if thread:
             self._stop = threading.Event()
-            self._thread = threading.Thread(target=self._beat, args=(self._stop,), name='seal-progress', daemon=True)
-            self._thread.start()
+            self._thread = threading.Thread(target=self._beat, args=(self._stop,), name=self.prefix, daemon=True)
+            try:
+                self._thread.start()
+            except RuntimeError:
+                self._stop = self._thread = None
         return self
 
     def disable(self):
@@ -170,7 +180,7 @@ class Progress:
 
     def snapshot(self, reason):
         now, current = time.monotonic(), self.current
-        report = dict(schemaVersion=1, kind=PROGRESS_KIND, seq=self.seq, reason=reason, outcome=self.outcome,
+        report = dict(schemaVersion=1, kind=self.kind, seq=self.seq, reason=reason, outcome=self.outcome,
                       utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), elapsedSeconds=round(now - self.started, 1),
                       stage=None, entries=self.entries, files=self.files, bytes=self.bytes,
                       stages=[dict((k, v) for k, v in row.items() if k != 'start') for row in self.stages if 'seconds' in row])
@@ -190,7 +200,7 @@ class Progress:
                 self.seq += 1
                 report = self.snapshot(reason)
                 raw = json.dumps(report, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
-                print('seal-progress ' + raw, file=sys.stderr, flush=True)
+                print(self.prefix + ' ' + raw, file=sys.stderr, flush=True)
                 temporary = self.path.with_name(self.path.name + '.tmp')
                 with temporary.open('wb') as stream:
                     stream.write(raw.encode('ascii') + bytes((10,)))
@@ -428,9 +438,9 @@ class _Guard:
             self.last_full = time.monotonic()
 
     def check_shared(self):
-        # Worker-thread check: the complete check (root identity, alias, fence, rollback) runs at most every
-        # SHARED_CHECK_INTERVAL seconds (the main thread runs it at every walk entry anyway); in between, a failure
-        # already latched by any thread and the original deadline are still enforced on every call.
+        # Hash workers and held sidecar reads can reuse a recent full check.
+        # The tree walk checks the full fence at every entry. Between those
+        # checks, enforce the original deadline and any latched failure.
         if self.failed:
             raise self.primary
         if time.monotonic() - self.last_full >= SHARED_CHECK_INTERVAL:
@@ -841,12 +851,16 @@ def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify
         need(before[3] == pin['bytes'], 'SIDECAR_PIN')
         def read():
             nonlocal total
-            guard.check()
+            # The sidecar is already open by a pinned handle. Each tree row's
+            # walk checks the full fence before accessing a path. Here we only
+            # read the held stream, so reuse the existing bounded shared check.
+            guard.check_shared()
             raw = stream.readline(32769)
             total += len(raw)
             need(total <= MAX_SIDECAR, 'SIDECAR_BOUND')
             digest.update(raw)
             return _parse(raw)
+        guard.check()
         need(_line(read()) == _line(header), 'HEADER')
         walker = _walk(guard)
         ordered = _Ordered(guard, workers if content else 1)
@@ -903,6 +917,7 @@ def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify
         if changed:
             _changed_report(changed)
         need(not changed, 'BYTES')
+        guard.check()
         need(_line(read()) == _line(dict(kind='end', entries=count, files=files, rawBytes=raw_bytes)), 'END')
         need(stream.read(1) == b'' and total == pin['bytes'] and digest.hexdigest() == pin['sha256'] and
              _signature(os.fstat(stream.fileno())) == before and _signature(sidecar.lstat()) == path_before, 'SIDECAR_CHANGED')
@@ -916,7 +931,8 @@ def apply_inputs(root, identity, sidecar_pin, clock, fence, workers=None):
     # file bytes: re-hashing the 29 GB tree for the timestamp pass and again for the final check cost ~53 minutes
     # each (the seal's record walk took 3156 s), so both later passes prove the tree by metadata instead.
     signatures = _verify(guard, header, sidecar_pin, label='verify-restore', restore=True, workers=workers)
-    for name, signature, nanoseconds, sha in signatures:
+    PROGRESS.stage('apply-timestamps', total_entries=len(signatures))
+    for completed, (name, signature, nanoseconds, sha) in enumerate(signatures, start=1):
         path = guard.root / name
         # The pass-1 signature pins size, mtime, file id and birth; a replaced or rewritten file fails CHANGED.
         with _hash(path, guard, signature, timestamp=True, content=False) as (stream, before, _):
@@ -925,8 +941,9 @@ def apply_inputs(root, identity, sidecar_pin, clock, fence, workers=None):
             after = _signature(os.fstat(stream.fileno()))
             need(_shared(after)[:4] == _shared(before)[:4] and _shared(after)[5:] == _shared(before)[5:] and after[4] == nanoseconds and
                  _shared(_signature(path.lstat())) == _shared(after), 'MTIME_CHANGED')
+        PROGRESS.tick(completed, completed, 0)
     # A changed sidecar/tree or uncertain close cannot publish successful DATA.
-    _verify(guard, header, sidecar_pin, require_mtime=True, collect=False, content=False, label='verify-after-apply',
-            total_entries=len(signatures), restore=True)
+    _verify(guard, header, sidecar_pin, require_mtime=True, collect=False, content=False,
+            label='verify-after-apply', restore=True)
     return dict(dataOnly=True, timestampsApplied=True, files=len(signatures), sidecar=dict(sidecar_pin),
                 sourceQualified=False, checkpointAdmission=False, executionAdmitted=False)
