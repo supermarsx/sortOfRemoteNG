@@ -3,6 +3,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
+import {
+  beforeArchiveFileIdData,
+  beforeArchiveFileIdFile,
+  beforeArchiveFileIdRows,
+} from "./cefCheckpointArchiveFileIdHistory.mjs";
 
 // Exact test-only source history. No build, restore, SDK or runtime authority.
 const RAW = readFileSync(
@@ -48,6 +53,7 @@ export function inverseMacGcsBindingFile(raw, file) {
   return previous;
 }
 export function beforeMacGcsBindingFileForHistory(raw, file) {
+  raw = beforeArchiveFileIdFile(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -86,6 +92,7 @@ function rewindRows(rows) {
   return previous;
 }
 export function beforeMacGcsBindingDataForHistory(rows, files) {
+  ({ rows, files } = beforeArchiveFileIdData(rows, files));
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return { rows, files };
   return inverseMacGcsBindingData(rows, files);
 }
@@ -106,6 +113,7 @@ export function inverseMacGcsBindingData(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeMacGcsBindingRowsForHistory(rows, root) {
+  rows = beforeArchiveFileIdRows(rows, root);
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,

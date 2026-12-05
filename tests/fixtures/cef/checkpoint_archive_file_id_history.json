@@ -1,0 +1,17 @@
+{
+  "path": "scripts/lib/cef-checkpoint-archive.py",
+  "beforeProducer": "f10bed7ae33312e2bb677f83b971daa20bb7ad7e88d9258f59416dafa9a53e4f",
+  "currentProducer": "171a99ac95b6016109261e7dd914f1b11b6dccba86343a24eb132aaf5ea585d5",
+  "before": {
+    "bytes": 242586,
+    "sha256": "ec45909ba0cb4464f460f97c73cfa1bc307ffbafb517429cbc59ec39dc361014",
+    "blob": "156ce2d6c66aa7c84b633098af7ad7fa2239333f"
+  },
+  "after": {
+    "bytes": 242882,
+    "sha256": "c3f19ff869baf6682aff74361589463d00a0cc826ceaf489c347a92f028e28ff",
+    "blob": "dca2a9684d28ee79793f938867c997d8461589fe"
+  },
+  "previous": "        require(isinstance(values,list) and len(values)==6, 'inventory-stamp')\n        for i in (1,2,3):\n            require(isinstance(values[i],str) and re.fullmatch(r'0|[1-9][0-9]{0,19}',values[i]) is not None, 'lossless-inventory-stamp')\n            values[i] = int(values[i])\n        require(all(type(v) is int and 0 <= v < 2**64 for v in values), 'inventory-stamp')\n",
+  "current": "        require(isinstance(values,list) and len(values)==6, 'inventory-stamp')\n        # Windows stat can return a 128-bit file ID. Only the inode field\n        # needs that width; timestamps and volume IDs retain their old bounds.\n        for i, digits in ((1, 20), (2, 20), (3, 39)):\n            require(isinstance(values[i], str) and\n                    re.fullmatch(r'0|[1-9][0-9]{0,%d}' % (digits - 1), values[i]) is not None,\n                    'lossless-inventory-stamp')\n            values[i] = int(values[i])\n        require(all(type(v) is int and 0 <= v < (2**128 if i == 3 else 2**64)\n                    for i, v in enumerate(values)), 'inventory-stamp')\n"
+}
