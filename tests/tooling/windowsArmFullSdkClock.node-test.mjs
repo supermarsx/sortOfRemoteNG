@@ -3357,10 +3357,11 @@ test("actual controller intersects the first-step lease before source creation w
 test("actual failed-run carrier needs the workflow's bound public visibility without changing either original endpoint", async () => {
   const file = "native/windows-arm-full-sdk/workflow-clock.mjs";
   const currentClock = (await readFile(file, "utf8")).replaceAll("\r\n", "\n");
-  assert.equal(createHash("sha256").update(currentClock).digest("hex"),
-    "d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8");
-  const priorClock = currentClock.replace("20261129.326.1", "20261123.321.1");
-  const historicalClock = withoutReviewedWindowsImage(priorClock, file);
+  assert.equal(
+    createHash("sha256").update(currentClock).digest("hex"),
+    "d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8",
+  );
+  const historicalClock = withoutReviewedWindowsImage(currentClock, file);
   const { readWorkflowClock: historicalReadWorkflowClock } = await import(
     "data:text/javascript;base64," +
       Buffer.from(historicalClock).toString("base64")

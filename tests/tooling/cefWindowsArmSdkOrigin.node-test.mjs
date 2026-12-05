@@ -2368,11 +2368,11 @@ test("reviewed current image refresh preserves whole historical inputs and admit
   ).replaceAll("\r\n", "\n");
   const current = JSON.parse(text),
     previous = JSON.parse(withoutReviewedWindowsImage(text, file));
-  assert.equal(current.image, "20261123.321.1");
+  assert.equal(current.image, "20261129.326.1");
   assert.equal(current.sourceGn.hostClosure.image, current.image);
-  // The 321 host retained the exact declared 315 tool and runtime source pins.
+  // The 326 host retained the exact declared 321 tool and runtime source pins.
   const evidence = current.imageRefreshEvidence;
-  assert.equal(evidence.fromImage, "20261116.315.1");
+  assert.equal(evidence.fromImage, "20261123.321.1");
   assert.equal(evidence.probe.admits, false);
   assert.equal(evidence.probe.executed, false);
   assert.equal(evidence.hostClosureRowsEqual, 18);
@@ -2387,7 +2387,7 @@ test("reviewed current image refresh preserves whole historical inputs and admit
   assert.equal(historicalRaw.length, evidence.historicalProfile.bytes);
   assert.equal(digest(historicalRaw), evidence.historicalProfile.sha256);
   const historical = JSON.parse(historicalRaw);
-  assert.equal(historical.image, "20261116.315.1");
+  assert.equal(historical.image, evidence.fromImage);
   const unchanged = structuredClone(current);
   unchanged.image = historical.image;
   unchanged.sourceGn.hostClosure.image = historical.sourceGn.hostClosure.image;
