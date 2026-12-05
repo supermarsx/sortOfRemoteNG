@@ -179,8 +179,11 @@ describe("saved authority signature of a native website tab", () => {
   // the same review: the native lease removes exactly these before hashing.
   const reviewed = [
     ["httpBookmarks"],
+    ["httpApplication", "exchangeEcpMailboxes"],
+    ["httpApplication", "exchangeEcpAskMailbox"],
     ["httpAutomation", "items"],
     ["updatedAt"],
+    ["httpAutomation", "folders"],
     ["lastConnected"],
     ["connectionCount"],
     ["name"],
@@ -206,6 +209,7 @@ describe("saved authority signature of a native website tab", () => {
     password: "saved-secret",
     tags: ["one"],
     httpAutomation: { version: 1, items: [], scriptInjectionEnabled: false },
+    httpApplication: { version: 1, id: "exchange-ecp", loginMode: "manual" },
     websiteDomainPermissions: { version: 1, websites: [] },
     browserSession: { version: 1, webglEnabled: true },
   } as unknown as Connection;

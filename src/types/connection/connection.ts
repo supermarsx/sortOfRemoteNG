@@ -102,6 +102,8 @@ export interface HttpApplicationSettings {
   joomlaVersion?: "auto" | "3" | "4" | "5" | "6";
   /** Optional OWA mailbox SMTP address; never the authenticating account. */
   exchangeOwaMailbox?: string;
+  exchangeEcpAskMailbox?: boolean;
+  exchangeEcpMailboxes?: ExchangeEcpMailbox[];
   /** Amazon Shopping: auto (default) or a reviewed uppercase marketplace code. */
   amazonMarketplace?: string;
   /** Custom application only: frame, password-only, pre-step and submit
@@ -109,6 +111,11 @@ export interface HttpApplicationSettings {
   customLogin?: HttpCustomLoginOptions;
   /** Preserves fail-closed status when imported profile metadata is malformed. */
   invalid?: true;
+}
+
+export interface ExchangeEcpMailbox {
+  name: string;
+  address: string;
 }
 
 /** Explicit first-party OTP opt-in; references an existing authenticator only. */

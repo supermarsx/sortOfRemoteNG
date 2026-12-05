@@ -2554,11 +2554,14 @@ export const CONNECTION_EDITOR_SEARCH_DESCRIPTORS = [
           "MeshCentral origin",
           "Secondary mailbox",
           "Delegated mailbox SMTP address",
+          "Ask which mailbox to open",
         ],
         valuePaths: [
           "httpApplication.id",
           "httpApplication.meshOrigin",
           "httpApplication.exchangeOwaMailbox",
+          "httpApplication.exchangeEcpAskMailbox",
+          "httpApplication.exchangeEcpMailboxes",
         ],
       },
       {

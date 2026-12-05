@@ -21,6 +21,7 @@ import {
 import type {
   Connection,
   ConnectionSession,
+  ExchangeEcpMailbox,
 } from "../../../types/connection/connection";
 import { useConnections } from "../../../contexts/useConnections";
 import { useSettings } from "../../../contexts/SettingsContext";
@@ -79,6 +80,12 @@ import { useNativeBrowserRecording } from "../../../hooks/protocol/useNativeBrow
 import { useOriginWebsiteAutomation } from "../../../hooks/protocol/useOriginWebsiteAutomation";
 import OriginAutomationControls from "./OriginAutomationControls";
 import OriginMcpRequest from "./OriginMcpRequest";
+import OriginExchangeEcpMailbox from "./OriginExchangeEcpMailbox";
+import {
+  isExchangeEcpPage,
+  normalizeExchangeEcpMailboxes,
+} from "../../../utils/connection/exchangeEcpProfile";
+import { resolveExchangeOwaInitialUrl } from "../../../utils/connection/exchangeOwaProfile";
 import { useOriginBrowserNotices } from "../../../hooks/protocol/useOriginBrowserNotices";
 import {
   httpTypingOrigin,
@@ -1339,6 +1346,59 @@ export default function OriginConnectionBrowser({
     event.preventDefault();
     if (canNavigateAddress) navigateTo(addressValue.trim());
   };
+  const ecpApplication =
+    !isTemporary && connection?.httpApplication?.id === "exchange-ecp"
+      ? connection.httpApplication
+      : undefined;
+  const ecpPage = snapshot?.currentUrl ?? snapshot?.displayUrl ?? "";
+  const canChooseEcpMailbox = Boolean(
+    ecpApplication &&
+      !ecpApplication.invalid &&
+      attached &&
+      !selectedPopupId &&
+      !snapshot?.loading &&
+      snapshot?.documentLoaded &&
+      !snapshot.loadFailure &&
+      isExchangeEcpPage(initialUrl, ecpPage),
+  );
+  const rememberEcpMailbox = async (mailbox: ExchangeEcpMailbox) => {
+    assertShellOwner();
+    const scope = context.databaseAvailability;
+    if (!canEdit || scope?.status !== "ready") throw new Error();
+    const current = context
+      .getCurrentConnections?.({
+        databaseId: ownerDatabaseId,
+        generation: scope.generation,
+      })
+      ?.find((row) => row.id === session.connectionId);
+    const application = current?.httpApplication;
+    if (
+      !current ||
+      application?.id !== "exchange-ecp" ||
+      nativeBrowserAuthoritySignature(current) !== source.authoritySignature
+    ) {
+      throw new Error();
+    }
+    const entries = normalizeExchangeEcpMailboxes(
+      application.exchangeEcpMailboxes,
+    );
+    if (!entries) throw new Error();
+    const existing = entries.findIndex(
+      (entry) => entry.address.toLowerCase() === mailbox.address.toLowerCase(),
+    );
+    if (existing < 0) entries.push(mailbox);
+    else entries[existing] = mailbox;
+    const exchangeEcpMailboxes = normalizeExchangeEcpMailboxes(entries);
+    if (!exchangeEcpMailboxes) throw new Error();
+    await context.dispatchAndFlush({
+      type: "UPDATE_CONNECTION",
+      payload: {
+        ...current,
+        httpApplication: { ...application, exchangeEcpMailboxes },
+      },
+    });
+    assertShellOwner();
+  };
   const latestAttempt = useRef(identity);
   const [bookmarkNavigation, setBookmarkNavigation] = useState<{
     attempt: string;
@@ -1925,6 +1985,22 @@ export default function OriginConnectionBrowser({
             automation={automation}
           />
         )}
+      {ecpApplication && (
+        <OriginExchangeEcpMailbox
+          key={identity}
+          ask={ecpApplication.exchangeEcpAskMailbox === true}
+          ready={canChooseEcpMailbox}
+          page={ecpPage}
+          mailboxes={
+            normalizeExchangeEcpMailboxes(ecpApplication.exchangeEcpMailboxes) ?? []
+          }
+          onRemember={canEdit ? rememberEcpMailbox : undefined}
+          onOpen={(address) => {
+            assertShellOwner();
+            navigateTo(resolveExchangeOwaInitialUrl(initialUrl, address));
+          }}
+        />
+      )}
       {settings.mcpServer?.enabled &&
         selectedViewAvailable &&
         attached &&

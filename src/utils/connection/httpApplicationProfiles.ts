@@ -16,7 +16,10 @@ import {
 import { ANALYTICS_CMS_PROFILES } from "./analyticsCmsProfiles";
 import { FREEPBX_ADMIN_PROFILE } from "./freepbxProfile";
 import { PORKBUN_PROFILE } from "./porkbunProfile";
-import { EXCHANGE_ECP_PROFILE } from "./exchangeEcpProfile";
+import {
+  EXCHANGE_ECP_PROFILE,
+  normalizeExchangeEcpMailboxes,
+} from "./exchangeEcpProfile";
 import { normalizeExchangeOwaMailbox } from "./exchangeOwaProfile";
 import { ADOBE_ADMIN_CONSOLE_PROFILE } from "./adobeAdminConsoleProfile";
 import { CANVA_PROFILE } from "./canvaProfile";
@@ -950,6 +953,14 @@ export function normalizeHttpApplicationSettings(
       : undefined;
   const exchangeOwaMailboxValid =
     raw.exchangeOwaMailbox === undefined || exchangeOwaMailbox !== undefined;
+  const exchangeEcpMailboxes =
+    id === "exchange-ecp"
+      ? normalizeExchangeEcpMailboxes(raw.exchangeEcpMailboxes)
+      : undefined;
+  const exchangeEcpValid =
+    (raw.exchangeEcpMailboxes === undefined || exchangeEcpMailboxes !== undefined) &&
+    (raw.exchangeEcpAskMailbox === undefined ||
+      (id === "exchange-ecp" && typeof raw.exchangeEcpAskMailbox === "boolean"));
   // Drone CI's Git provider: one fail-closed group, only on drone-ci, and
   // required before form login may run (there is nothing else to type into).
   const droneScmGiven =
@@ -989,6 +1000,7 @@ export function normalizeHttpApplicationSettings(
     apiOriginValid &&
     meshOriginValid &&
     exchangeOwaMailboxValid &&
+    exchangeEcpValid &&
     droneScmValid &&
     customLogin !== null &&
     amazonMarketplaceValid &&
@@ -1000,6 +1012,10 @@ export function normalizeHttpApplicationSettings(
     ...(apiOrigin ? { apiOrigin } : {}),
     ...(meshOrigin ? { meshOrigin } : {}),
     ...(exchangeOwaMailbox ? { exchangeOwaMailbox } : {}),
+    ...(id === "exchange-ecp" && raw.exchangeEcpAskMailbox === true
+      ? { exchangeEcpAskMailbox: true }
+      : {}),
+    ...(exchangeEcpMailboxes?.length ? { exchangeEcpMailboxes } : {}),
     ...(droneScm?.ok
       ? {
           droneScmProvider: droneScm.value.provider,

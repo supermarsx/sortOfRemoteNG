@@ -28,6 +28,35 @@ const saved: Partial<Connection> = {
   httpApplication: { version: 1, id: "exchange-ecp", loginMode: "form" },
 };
 describe("Exchange ECP reviewed application", () => {
+  it("configures the prompt and adds, edits, and removes named mailboxes", () => {
+    function Fixture() {
+      const [formData, setFormData] = React.useState(saved);
+      return (
+        <>
+          <HTTPOptions formData={formData} setFormData={setFormData} sections={["application"]} />
+          <output data-testid="mailbox-settings">{JSON.stringify(normalizeHttpApplicationSettings(formData.httpApplication))}</output>
+        </>
+      );
+    }
+    render(<Fixture />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ask which mailbox to open" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add mailbox" }));
+    fireEvent.change(screen.getByLabelText("Friendly name"), { target: { value: "Finance" } });
+    fireEvent.change(screen.getByLabelText("Mailbox address"), { target: { value: "../bad@example.test" } });
+    expect(screen.getByRole("button", { name: "Save mailbox" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Mailbox address"), { target: { value: "invoices@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save mailbox" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit mailbox 1" }));
+    fireEvent.change(screen.getByLabelText("Friendly name"), { target: { value: "Accounts payable" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save mailbox" }));
+    const config = () => JSON.parse(screen.getByTestId("mailbox-settings").textContent!);
+    expect(config()).toMatchObject({
+      exchangeEcpAskMailbox: true,
+      exchangeEcpMailboxes: [{ name: "Accounts payable", address: "invoices@example.test" }],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Remove mailbox 1" }));
+    expect(config()).not.toHaveProperty("exchangeEcpMailboxes");
+  });
   it.each([true, false])(
     "requires fresh manual consent without replacing endpoint, TLS=%s or credentials",
     (verifySsl) => {
