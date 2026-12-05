@@ -296,7 +296,7 @@ def write(guard, relative, value):
     return held(guard, relative, expected=dict(bytes=len(raw), sha256=sha(raw)))[0]
 
 
-def _source(guard, identity):
+def _source(guard, identity, restore_pin=None):
     source, source_pin = read(guard, 'context.json')
     need(source.get('kind') == 'windows-arm-full-sdk-context' and source.get('mode') == 'full-sdk-source-gn' and
          source.get('repository') == REPOSITORY and source.get('repositoryId') == str(REPOSITORY_ID) and
@@ -305,8 +305,13 @@ def _source(guard, identity):
          source.get('image') == identity['image'] and source.get('sourceId') == identity['sourceId'] and
          source.get('head') == source.get('workflowSha') and re.fullmatch('[a-f0-9]{40}', source.get('head', '')) and
          re.fullmatch('[1-9][0-9]{0,19}', source.get('runId', '')) and
-         re.fullmatch('[1-9][0-9]{0,8}', source.get('attempt', '')) and
-         producer_digest(source['sources']) == identity['producerSha256'], 'SOURCE_SCOPE')
+         re.fullmatch('[1-9][0-9]{0,8}', source.get('attempt', '')), 'SOURCE_SCOPE')
+    if producer_digest(source['sources']) != identity['producerSha256']:
+        need(restore_pin is not None, 'SOURCE_SCOPE')
+        _, ready = _read_ready(guard, source, identity, restore_pin)
+        need(_reviewed_restore_handoff(ready) and
+             identity['producerSha256'] == REVIEWED_RESTORE['producerSha256'], 'SOURCE_SCOPE')
+        _reviewed_prior_inputs(source['sources'])
     for row in source['sources']:
         index = source['sources'].index(row)
         held(guard, 'source-inputs/' + str(index), expected={k: row[k] for k in ('bytes', 'sha256')})
@@ -1245,13 +1250,50 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
     return seal, dict(id=artifact['id'], **expected)
 
 
+# One download-only handoff across the restore-tool update. Compiler sources,
+# archives, graph and tool identity are still validated against the old seal.
+REVIEWED_RESTORE = dict(
+    run='46180452586', attempt='1', head='b86d17b0fd931b201af90a2480c225c441ce55f7',
+    producerSha256='357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939',
+    record=dict(bytes=29094, sha256='4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0'),
+    artifact=dict(id=15288702638, bytes=1256, sha256='53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df'))
+REVIEWED_RESTORE_FILES = {
+    'native/windows-arm-full-sdk/checkpoint_inputs.py': (43948, '472aee2039eeecb33bca74ca327e05d57eaae60635e3cc95751c92754faeb15b'),
+    'native/windows-arm-full-sdk/compiled_checkpoint.py': (118012, 'ccdc2245971c570790189bbe198e5a2c08829b978a0011fe541004aa2328c15e'),
+    'native/windows-arm-full-sdk/full_sdk_control.mjs': (198672, 'f1dc25c49febbc720952ba16657c89d72a644aa174a0b74b9812b06251f5be41'),
+    'tests/tooling/windowsArmFullSdk.node-test.mjs': (860926, '6f5da142fc24844645ec2442bf15b326025ef493233229e02dd42b88375420bd'),
+}
+
+
+def _reviewed_restore_handoff(ready):
+    review = REVIEWED_RESTORE
+    return (ready.get('priorRunId') == review['run'] and ready.get('priorAttempt') == review['attempt'] and
+            ready.get('head') == review['head'] and ready.get('record') == review['record'] and
+            ready.get('sealArtifact') == review['artifact'])
+
+
+def _reviewed_prior_inputs(current):
+    rows = []
+    for row in current:
+        old = REVIEWED_RESTORE_FILES.get(row['path'])
+        rows.append(dict(path=row['path'], bytes=old[0], sha256=old[1]) if old else row)
+    need(producer_digest(rows) == REVIEWED_RESTORE['producerSha256'], 'PRIOR_BINDING')
+    return rows
+
+
 def transport_download(client, prior_run, prior_attempt, image):
     with stage('api-scope'):
         current, policy = _transport_scope(client)
     with stage('api-run'):
         prior = _run(client, prior_run, prior_attempt)
         need(inputs.SOURCES.get(image) is not None, 'IMAGE')
-        _tree(client, prior['head_sha'], policy['producerInputs'], policy['workflowPin'])
+        reviewed = prior_run == REVIEWED_RESTORE['run'] and prior_attempt == REVIEWED_RESTORE['attempt']
+        prior_inputs = policy['producerInputs']
+        if reviewed:
+            need(prior['head_sha'] == REVIEWED_RESTORE['head'], 'PRIOR_BINDING')
+            prior_inputs = _reviewed_prior_inputs(prior_inputs)
+        prior_producer = producer_digest(prior_inputs)
+        _tree(client, prior['head_sha'], prior_inputs, policy['workflowPin'])
     temp = REPO.parent.parent / '_temp'
     need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')
     inputs._directory(temp.lstat())
@@ -1259,8 +1301,11 @@ def transport_download(client, prior_run, prior_attempt, image):
     destination.mkdir()  # Exclusive; partial/old handoffs are never overwritten.
     with stage('api-run'):
         immutable, artifact_pin = authenticated_seal(client, prior, prior_run, prior_attempt, destination)
+    if reviewed:
+        need(artifact_pin == REVIEWED_RESTORE['artifact'] and immutable['record'] == REVIEWED_RESTORE['record'],
+             'PRIOR_BINDING')
     need(immutable['identity']['image'] == image and immutable['identity']['sourceId'] == inputs.SOURCES[image] and
-         immutable['identity']['producerSha256'] == producer_digest(policy['producerInputs']), 'SEAL_SCOPE')
+         immutable['identity']['producerSha256'] == prior_producer, 'SEAL_SCOPE')
     _carrier_commit(client, immutable['release']['carrierHead'])
     release = client.get('/repos/' + REPOSITORY + '/releases/' + str(immutable['release']['id']))
     need(type(release) is dict and release.get('id') == immutable['release']['id'] and
@@ -1279,7 +1324,7 @@ def transport_download(client, prior_run, prior_attempt, image):
     record = strict_json(bootstrap_read(destination / 'checkpoint.json', MAX_RECORD, record_pin))
     need(record['workflow']['runId'] == prior_run and record['workflow']['attempt'] == prior_attempt and
          record['workflow']['head'] == prior['head_sha'] and record['identity']['image'] == image and
-         record['identity']['producerSha256'] == producer_digest(policy['producerInputs']) and tag(record, record_pin) == release['tag_name'] and
+         record['identity']['producerSha256'] == prior_producer and tag(record, record_pin) == release['tag_name'] and
          canonical(record['identity']) == canonical(immutable['identity']) and record['nativeEvidence'] == immutable['nativeEvidence'] and
          record['rawChain']['sourceContext'] == immutable['sourceContext'], 'PRIOR_BINDING')
     expected = validate_record(record, record['identity'])
@@ -1367,12 +1412,10 @@ def _read_ready(guard, source, identity, ready_pin):
 
 def restore_checkpoint(root, identity, source_context_sha256, ready_pin, clock, fence):
     guard, identity, basic = guard_for(root, identity, clock, fence)
-    source, source_pin = _source(guard, identity)
+    source, source_pin = _source(guard, identity, restore_pin=ready_pin)
     need(source_pin['sha256'] == source_context_sha256, 'RESTORE_SOURCE_PIN')
     need(not any((guard.root / path).exists() for path in ('full-sdk-engine-probe', 'jobs/probe-clang',
              'full-sdk-engine-cef-engine-context.json', 'full-metadata-result.json', 'full-source-gn-result.json')), 'RESTORE_ORDER')
-    need(source.get('image') == identity['image'] and source.get('sourceId') == identity['sourceId'] and
-         producer_digest(source['sources']) == identity['producerSha256'], 'RESTORE_SOURCE')
     download, ready = _read_ready(guard, source, identity, ready_pin)
     # Rehold every downloaded asset into a fixed root-owned import directory;
     # no archive extraction is allowed to use caller-supplied paths.
@@ -1438,10 +1481,8 @@ def apply_restored_inputs(root, identity, source_context_sha256, ready_pin, cloc
     because the next seal creates its own at the same fixed root path.
     """
     guard, identity, basic = guard_for(root, identity, clock, fence)
-    source, source_pin = _source(guard, identity)
+    source, source_pin = _source(guard, identity, restore_pin=ready_pin)
     need(source_pin['sha256'] == source_context_sha256, 'RESTORE_SOURCE_PIN')
-    need(source.get('image') == identity['image'] and source.get('sourceId') == identity['sourceId'] and
-         producer_digest(source['sources']) == identity['producerSha256'], 'RESTORE_SOURCE')
     _, ready = _read_ready(guard, source, identity, ready_pin)
     _, record_raw = held(guard, 'full-sdk-checkpoint-import/checkpoint.json', MAX_RECORD, ready['record'])
     record = strict_json(record_raw)

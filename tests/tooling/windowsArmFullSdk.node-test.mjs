@@ -11757,6 +11757,12 @@ print('actual-ready-writer-complete')`;
   );
   assert.equal(Object.keys(codecReady).length, 10);
   assert.equal(codecReady.sealArtifact.id, 901);
+  const env = {
+    CEF_FULLSDK_RESTORE_RUN: "20",
+    RUNNER_TEMP: path.join(base, "a/_temp"),
+    GITHUB_RUN_ID: "30",
+    GITHUB_RUN_ATTEMPT: "1",
+  };
   const api = await inactiveControl({
     moduleURL: new URL(
       "file:///" +
@@ -11766,12 +11772,7 @@ print('actual-ready-writer-complete')`;
     ).href,
     process: {
       ...process,
-      env: {
-        CEF_FULLSDK_RESTORE_RUN: "20",
-        RUNNER_TEMP: path.join(base, "a/_temp"),
-        GITHUB_RUN_ID: "30",
-        GITHUB_RUN_ATTEMPT: "1",
-      },
+      env,
     },
   });
   const bootstrap = api.beginFullSdkBootstrap();
@@ -11801,6 +11802,24 @@ print('actual-ready-writer-complete')`;
     ),
     /RESTORE_ARTIFACT_PIN/,
   );
+  const reviewed = {
+    ...codecReady,
+    priorRunId: "46180452586",
+    head: "b86d17b0fd931b201af90a2480c225c441ce55f7",
+    record: { bytes: 29094, sha256: "4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0" },
+    sealArtifact: { id: 15288702638, bytes: 1256, sha256: "53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df" },
+    identity: { ...codecReady.identity, producerSha256: "357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939" },
+  };
+  env.CEF_FULLSDK_RESTORE_RUN = reviewed.priorRunId;
+  const handoff = path.join(directory, "ready.json");
+  await fs.writeFile(handoff, JSON.stringify(reviewed));
+  assert.equal((await api.readRestoreHandoff(bootstrap, rows, "20261123.321.1",
+    reviewed.identity.sourceId)).runId, reviewed.priorRunId);
+  await fs.writeFile(handoff, JSON.stringify({
+    ...reviewed, sealArtifact: { ...reviewed.sealArtifact, id: 15288702639 },
+  }));
+  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, "20261123.321.1",
+    reviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);
 });
 
 test("bounded bootstrap reader denies actual growth replacement and falsy read faults before oversized allocation", async (t) => {

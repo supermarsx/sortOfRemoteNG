@@ -461,6 +461,22 @@ class CodecTests(unittest.TestCase):
         self.assertFalse((self.root / subject.inputs.SIDECAR).exists())
         self.assertFalse((self.root / subject.inputs.RESTORE_PROGRESS_FILE).exists())
 
+    def test_reviewed_restore_requires_exact_seal_and_unchanged_compiler_inputs(self):
+        reviewed = subject.REVIEWED_RESTORE
+        ready = dict(priorRunId=reviewed['run'], priorAttempt=reviewed['attempt'],
+                     head=reviewed['head'], record=reviewed['record'], sealArtifact=reviewed['artifact'])
+        self.assertTrue(subject._reviewed_restore_handoff(ready))
+        with_another_artifact = dict(ready, sealArtifact=dict(ready['sealArtifact'], id=42))
+        self.assertFalse(subject._reviewed_restore_handoff(with_another_artifact))
+        policy = json.loads((Path(__file__).parent / 'sdk-origin-review.json').read_bytes())
+        current = policy['producerInputs']
+        prior = subject._reviewed_prior_inputs(current)
+        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])
+        other_file = next(row for row in current if row['path'].endswith('/compiler_input_probe.cc'))
+        modified = [dict(row, sha256='0' * 64) if row is other_file else row for row in current]
+        with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):
+            subject._reviewed_prior_inputs(modified)
+
     def test_fixed_https_redirect_strips_token_and_foreign_host_or_header_failure_closes(self):
         from email.message import Message
         class Response(io.BytesIO):
