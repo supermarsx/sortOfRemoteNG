@@ -27,7 +27,7 @@ export function nativeBrowserOcclusion(mode: "clip" | "blocking" = "clip"): {
 // caught here instead of painting underneath the native child. Transparent
 // click-away catchers carry no bg-black and are deliberately not matched.
 const modalScrim = '[class~="fixed"][class~="inset-0"][class*="bg-black"]';
-const overlays = `[role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [role="tooltip"], .sor-popover-surface, .sor-modal-backdrop, [data-native-browser-occlusion], ${modalScrim}`;
+const overlays = `[role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"], [role="listbox"], [role="tooltip"], .sor-popover-surface, .sor-select-dropdown, .sor-modal-backdrop, [data-native-browser-occlusion], ${modalScrim}`;
 // Inline failure screens clip retained native content without becoming a dialog.
 // Blocking here would hide their viewport ancestor and oscillate their clipping.
 const blockingOverlays = `[role="alertdialog"], [aria-modal="true"], .sor-modal-backdrop:not(.sor-modal-toast-backdrop), [data-native-browser-occlusion="blocking"], ${modalScrim}`;

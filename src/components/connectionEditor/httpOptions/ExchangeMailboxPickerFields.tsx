@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Checkbox } from "../../ui/forms";
+import { Checkbox, Select } from "../../ui/forms";
 import {
   MAX_EXCHANGE_MAILBOXES,
   MAX_EXCHANGE_MAILBOX_NAME,
@@ -71,21 +71,21 @@ export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
       </label>
       <label className="block max-w-56 text-sm">
         Order by
-        <select
-          className="sor-form-input"
+        <Select
+          label="Order by"
+          variant="form"
           value={order}
-          onChange={(event) =>
+          onChange={(value) =>
             update({
-              exchangeMailboxOrder: normalizeExchangeMailboxOrder(
-                event.target.value,
-              ),
+              exchangeMailboxOrder: normalizeExchangeMailboxOrder(value),
             })
           }
-        >
-          <option value="saved">Saved order</option>
-          <option value="name">Friendly name</option>
-          <option value="address">Email address</option>
-        </select>
+          options={[
+            { value: "saved", label: "Saved order" },
+            { value: "name", label: "Friendly name" },
+            { value: "address", label: "Email address" },
+          ]}
+        />
       </label>
       {orderExchangeMailboxes(
         entries.map((entry, index) => ({ ...entry, index })),

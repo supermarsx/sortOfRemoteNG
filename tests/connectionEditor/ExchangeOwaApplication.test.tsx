@@ -77,9 +77,10 @@ describe("on-premises Exchange OWA application", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save mailbox" }));
     fireEvent.click(screen.getByRole("button", { name: "Move mailbox 2 up" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Order by" }), {
-      target: { value: "address" },
-    });
+    const order = screen.getByRole("combobox", { name: "Order by" });
+    fireEvent.click(order);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Email address" }));
+    expect(order).toHaveTextContent("Email address");
     expect(normalizeHttpApplicationSettings(mailboxValue().httpApplication)).toMatchObject({
       id: "exchange-owa",
       exchangeOwaMailbox: "default@example.test",

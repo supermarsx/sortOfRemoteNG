@@ -147,15 +147,17 @@ describe("native browser overlay activation", () => {
     });
   });
 
-  it.each(["tooltip", "toast", "menu", "listbox"])(
+  it.each(["tooltip", "toast", "menu", "listbox", "select dropdown"])(
     "clips a %s that appeared while inactive without a blocked frame",
     (kind) => {
       const view = tab(false);
-      if (kind !== "toast") overlay(kind);
-      else
+      if (kind === "select dropdown")
+        wrapper((node) => node.classList.add("sor-select-dropdown"));
+      else if (kind === "toast")
         wrapper((node) =>
           node.setAttribute("data-native-browser-occlusion", ""),
         );
+      else overlay(kind);
       view.rerender({ active: true });
       expect(frames.filter((frame) => frame.blocked)).toEqual([]);
       expect(frames[0].rectangles).toEqual(shield());

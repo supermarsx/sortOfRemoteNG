@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Checkbox } from "../../ui/forms";
+import { Checkbox, Select } from "../../ui/forms";
 import type { ExchangeMailbox } from "../../../types/connection/connection";
 import { MAX_EXCHANGE_MAILBOX_NAME } from "../../../utils/connection/exchangeMailboxPicker";
 import {
@@ -118,21 +118,24 @@ export default function OriginExchangeMailbox({
       }}
     >
       {mailboxes.length > 0 && (
-        <label>
+        <label className="block min-w-48 max-w-full">
           Saved mailbox
-          <select
-            className="sor-form-input block"
+          <Select
+            label="Saved mailbox"
+            variant="form"
             value={selected}
             disabled={busy}
-            onChange={(event) => setSelected(event.target.value)}
-          >
-            <option value="">Enter another address</option>
-            {mailboxes.map((entry) => (
-              <option key={entry.address} value={entry.address}>
-                {entry.name} ({entry.address})
-              </option>
-            ))}
-          </select>
+            onChange={setSelected}
+            options={[
+              { value: "", label: "Enter another address" },
+              ...mailboxes.map(({ name, address }) => ({
+                value: address,
+                label: `${name} (${address})`,
+              })),
+            ]}
+            searchable
+            searchPlaceholder="Search saved mailboxes"
+          />
         </label>
       )}
       {!selected && (

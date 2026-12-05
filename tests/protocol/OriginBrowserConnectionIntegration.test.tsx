@@ -3942,8 +3942,17 @@ describe("real-origin connection-tab integration", () => {
       }),
     }));
     const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
-    const savedOptions = within(picker).getAllByRole("option").slice(1);
+    const savedMailbox = within(picker).getByRole("combobox", { name: "Saved mailbox" });
+    fireEvent.click(savedMailbox);
+    const savedOptions = screen.getAllByRole("option").slice(1);
     expect(savedOptions[0]).toHaveTextContent(id === "exchange-owa" ? "Accounts" : "Finance");
+    fireEvent.change(screen.getByRole("textbox", { name: "Search saved mailboxes" }), {
+      target: { value: "finance-team@example.test" },
+    });
+    fireEvent.mouseDown(screen.getByRole("option", { name: /Accounts/ }));
+    expect(savedMailbox).toHaveTextContent("Accounts");
+    fireEvent.click(savedMailbox);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Enter another address" }));
     fireEvent.change(within(picker).getByLabelText("Mailbox address"), {
       target: { value: "shared+ops@example.test" },
     });
