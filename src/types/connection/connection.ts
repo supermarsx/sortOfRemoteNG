@@ -106,6 +106,8 @@ export interface HttpApplicationSettings {
   exchangeOwaMailboxes?: ExchangeMailbox[];
   exchangeEcpAskMailbox?: boolean;
   exchangeEcpMailboxes?: ExchangeMailbox[];
+  exchangeRememberMailbox?: boolean;
+  exchangeMailboxOrder?: ExchangeMailboxOrder;
   /** Amazon Shopping: auto (default) or a reviewed uppercase marketplace code. */
   amazonMarketplace?: string;
   /** Custom application only: frame, password-only, pre-step and submit
@@ -119,6 +121,8 @@ export interface ExchangeMailbox {
   name: string;
   address: string;
 }
+
+export type ExchangeMailboxOrder = "saved" | "name" | "address";
 
 /** Explicit first-party OTP opt-in; references an existing authenticator only. */
 export interface HttpAutoMfaSettings {

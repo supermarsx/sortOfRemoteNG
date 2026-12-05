@@ -697,6 +697,8 @@ describe("independent HTTP application security audit", () => {
           "exchangeEcpMailboxes",
           "exchangeOwaAskMailbox",
           "exchangeOwaMailboxes",
+          "exchangeRememberMailbox",
+          "exchangeMailboxOrder",
         ]).toContain(path[1]);
       }
       expect(path[0]).not.toBe("httpAutoLoginSelectors");

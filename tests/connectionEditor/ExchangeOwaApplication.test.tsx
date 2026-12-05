@@ -56,11 +56,18 @@ const mailboxValue = () =>
 
 describe("on-premises Exchange OWA application", () => {
   it("configures the per-session picker alongside the fixed secondary mailbox", () => {
-    render(<MailboxFixture />);
+    render(<MailboxFixture initial={{
+      ...saved,
+      httpApplication: {
+        ...saved.httpApplication!,
+        exchangeOwaMailboxes: [{ name: "Team", address: "team@example.test" }],
+      },
+    }} />);
     fireEvent.change(screen.getByLabelText("Secondary mailbox (optional)"), {
       target: { value: "default@example.test" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "Ask which mailbox to open" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Remember new mailboxes by default" }));
     fireEvent.click(screen.getByRole("button", { name: "Add mailbox" }));
     fireEvent.change(screen.getByLabelText("Friendly name"), {
       target: { value: "Operations" },
@@ -69,11 +76,20 @@ describe("on-premises Exchange OWA application", () => {
       target: { value: "ops@example.test" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save mailbox" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move mailbox 2 up" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Order by" }), {
+      target: { value: "address" },
+    });
     expect(normalizeHttpApplicationSettings(mailboxValue().httpApplication)).toMatchObject({
       id: "exchange-owa",
       exchangeOwaMailbox: "default@example.test",
       exchangeOwaAskMailbox: true,
-      exchangeOwaMailboxes: [{ name: "Operations", address: "ops@example.test" }],
+      exchangeRememberMailbox: true,
+      exchangeMailboxOrder: "address",
+      exchangeOwaMailboxes: [
+        { name: "Operations", address: "ops@example.test" },
+        { name: "Team", address: "team@example.test" },
+      ],
     });
   });
   it.each(["manual", "form"] as const)(

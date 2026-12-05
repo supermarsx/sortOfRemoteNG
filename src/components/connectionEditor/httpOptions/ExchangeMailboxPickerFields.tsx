@@ -4,7 +4,9 @@ import {
   MAX_EXCHANGE_MAILBOXES,
   MAX_EXCHANGE_MAILBOX_NAME,
   exchangeMailboxFields,
+  normalizeExchangeMailboxOrder,
   normalizeExchangeMailboxes,
+  orderExchangeMailboxes,
 } from "../../../utils/connection/exchangeMailboxPicker";
 import type {
   ExchangeMailbox,
@@ -21,6 +23,8 @@ export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
   if (!application || !fields) return null;
   const stored = application[fields.list];
   const entries = Array.isArray(stored) ? stored : [];
+  const order =
+    normalizeExchangeMailboxOrder(application.exchangeMailboxOrder) ?? "saved";
   const update = (patch: Partial<HttpApplicationSettings>) =>
     mgr.setFormData((previous) =>
       previous.httpApplication?.id === application.id
@@ -30,6 +34,11 @@ export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
           }
         : previous,
     );
+  const moveMailbox = (from: number, to: number) => {
+    const reordered = [...entries];
+    [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+    update({ [fields.list]: reordered });
+  };
   const next = draft
     ? normalizeExchangeMailboxes(
         draft.index < 0
@@ -51,11 +60,63 @@ export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
         Choose a mailbox after signing in through the native browser. The
         signed-in account needs permission to open the selected mailbox.
       </p>
-      {entries.map((entry, index) => (
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={application.exchangeRememberMailbox === true}
+          onChange={(checked) =>
+            update({ exchangeRememberMailbox: checked || undefined })
+          }
+        />
+        Remember new mailboxes by default
+      </label>
+      <label className="block max-w-56 text-sm">
+        Order by
+        <select
+          className="sor-form-input"
+          value={order}
+          onChange={(event) =>
+            update({
+              exchangeMailboxOrder: normalizeExchangeMailboxOrder(
+                event.target.value,
+              ),
+            })
+          }
+        >
+          <option value="saved">Saved order</option>
+          <option value="name">Friendly name</option>
+          <option value="address">Email address</option>
+        </select>
+      </label>
+      {orderExchangeMailboxes(
+        entries.map((entry, index) => ({ ...entry, index })),
+        order,
+      ).map(({ name, address, index }) => (
         <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="min-w-0 flex-1 break-words">
-            {entry?.name} ({entry?.address})
+            {name} ({address})
           </span>
+          {order === "saved" && entries.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="sor-btn sor-btn-secondary"
+                disabled={draft !== null || index === 0}
+                aria-label={`Move mailbox ${index + 1} up`}
+                onClick={() => moveMailbox(index, index - 1)}
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                className="sor-btn sor-btn-secondary"
+                disabled={draft !== null || index === entries.length - 1}
+                aria-label={`Move mailbox ${index + 1} down`}
+                onClick={() => moveMailbox(index, index + 1)}
+              >
+                Move down
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="sor-btn sor-btn-secondary"
@@ -63,8 +124,8 @@ export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
             aria-label={`Edit mailbox ${index + 1}`}
             onClick={() =>
               setDraft({
-                name: entry?.name ?? "",
-                address: entry?.address ?? "",
+                name: name ?? "",
+                address: address ?? "",
                 index,
               })
             }

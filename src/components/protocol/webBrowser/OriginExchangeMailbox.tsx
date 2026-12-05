@@ -9,6 +9,7 @@ import {
 
 interface Props {
   ask: boolean;
+  rememberByDefault: boolean;
   stayLabel: string;
   ready: boolean;
   page: string;
@@ -19,6 +20,7 @@ interface Props {
 
 export default function OriginExchangeMailbox({
   ask,
+  rememberByDefault,
   stayLabel,
   ready,
   page,
@@ -31,7 +33,8 @@ export default function OriginExchangeMailbox({
   const [selected, setSelected] = useState("");
   const [address, setAddress] = useState("");
   const [name, setName] = useState("");
-  const [remember, setRemember] = useState(false);
+  const [rememberOverride, setRememberOverride] = useState<boolean>();
+  const remember = !!onRemember && (rememberOverride ?? rememberByDefault);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const [error, setError] = useState("");
@@ -49,6 +52,15 @@ export default function OriginExchangeMailbox({
       setOpen(true);
     }
   }, [ask, ready]);
+
+  const dismiss = () => {
+    setOpen(false);
+    setAddress("");
+    setName("");
+    setRememberOverride(undefined);
+    setSelected("");
+    setError("");
+  };
 
   if (!ready) return null;
   if (!open) {
@@ -84,11 +96,7 @@ export default function OriginExchangeMailbox({
       }
       if (activePage.current !== page) return;
       onOpen(mailbox);
-      setOpen(false);
-      setAddress("");
-      setName("");
-      setRemember(false);
-      setSelected("");
+      dismiss();
     } catch {
       if (activePage.current === page) {
         setError(
@@ -146,7 +154,7 @@ export default function OriginExchangeMailbox({
               <Checkbox
                 checked={remember}
                 disabled={busy}
-                onChange={setRemember}
+                onChange={setRememberOverride}
               />
               Remember this mailbox
             </label>
@@ -172,7 +180,7 @@ export default function OriginExchangeMailbox({
         type="button"
         className="sor-btn sor-btn-secondary"
         disabled={busy}
-        onClick={() => setOpen(false)}
+        onClick={dismiss}
       >
         {stayLabel}
       </button>

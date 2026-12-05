@@ -2555,6 +2555,10 @@ export const CONNECTION_EDITOR_SEARCH_DESCRIPTORS = [
           "Secondary mailbox",
           "Delegated mailbox SMTP address",
           "Ask which mailbox to open",
+          "Remember new mailboxes by default",
+          "Order by",
+          "Saved order",
+          "Friendly name",
         ],
         valuePaths: [
           "httpApplication.id",
@@ -2564,6 +2568,8 @@ export const CONNECTION_EDITOR_SEARCH_DESCRIPTORS = [
           "httpApplication.exchangeOwaMailboxes",
           "httpApplication.exchangeEcpAskMailbox",
           "httpApplication.exchangeEcpMailboxes",
+          "httpApplication.exchangeRememberMailbox",
+          "httpApplication.exchangeMailboxOrder",
         ],
       },
       {
