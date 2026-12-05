@@ -1791,10 +1791,15 @@ def restore(bundle, destination, manifest, seconds=600, generated_links=None):
         require(set(row) == {'path','kind','stamp'} and row['kind'] in ('file','directory'), 'inventory-row')
         values = row['stamp']
         require(isinstance(values,list) and len(values)==6, 'inventory-stamp')
-        for i in (1,2,3):
-            require(isinstance(values[i],str) and re.fullmatch(r'0|[1-9][0-9]{0,19}',values[i]) is not None, 'lossless-inventory-stamp')
+        # Windows stat can return a 128-bit file ID. Only the inode field
+        # needs that width; timestamps and volume IDs retain their old bounds.
+        for i, digits in ((1, 20), (2, 20), (3, 39)):
+            require(isinstance(values[i], str) and
+                    re.fullmatch(r'0|[1-9][0-9]{0,%d}' % (digits - 1), values[i]) is not None,
+                    'lossless-inventory-stamp')
             values[i] = int(values[i])
-        require(all(type(v) is int and 0 <= v < 2**64 for v in values), 'inventory-stamp')
+        require(all(type(v) is int and 0 <= v < (2**128 if i == 3 else 2**64)
+                    for i, v in enumerate(values)), 'inventory-stamp')
         require(values[1] < 2**63 and values[4] <= 0xffff and values[5] >= 1, 'inventory-stamp')
         require(stat.S_ISREG(values[4]) if row['kind']=='file' else stat.S_ISDIR(values[4]), 'inventory-mode')
     require(len(rows) <= MAX_ENTRIES and sum(r['stamp'][0] for r in rows if r['kind']=='file') <= MAX_RAW, 'input-bound')
