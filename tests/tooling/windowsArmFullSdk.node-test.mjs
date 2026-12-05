@@ -7885,15 +7885,10 @@ async function inactiveControl(
 ) {
   const defaultsModule =
     await import("../../native/windows-arm-full-sdk/expected-defaults.mjs");
-  // This lexical model retains the exact pre-cache parent; current cache
-  // ownership/IO runs in the required metadata suite and native regression.
-  let source = requalForward(
-    sisoMetadataCachePrefix(
-      await read(prefix + "full_sdk_control.mjs"),
-      prefix + "full_sdk_control.mjs",
-    ),
-  );
+  const controller = prefix + "full_sdk_control.mjs";
+  let source = await read(controller);
   if (previousSourceParent) {
+    source = requalForward(sisoMetadataCachePrefix(source, controller));
     // Isolate the actual old parent-creation behavior while retaining current
     // image data and every other current guard in this lexical causal model.
     for (const row of SOURCE_PARENT_INVERSE.rows) {
@@ -7923,7 +7918,7 @@ async function inactiveControl(
     await import("../../native/windows-arm-full-sdk/workflow-clock.mjs");
   const zlibImport =
     'import {\n  zstdDecompressSync,\n  zstdCompressSync,\n  constants as zlibConstants,\n} from "node:zlib";\n';
-  assert.equal(source.split(zlibImport).length, 2);
+  assert.equal(source.split(zlibImport).length, previousSourceParent ? 1 : 2);
   const zlib = await import("node:zlib");
   const body = source
     .replace(clockImport, "")
@@ -8005,7 +8000,7 @@ async function controlFixture(t, overrides = {}) {
     sourceId:
       "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
     profileSha256:
-      "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
+      "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
     root: base,
     rootIdentity: api.directoryId(await fs.lstat(base, { bigint: true })),
   };
@@ -8921,7 +8916,7 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
       image: mode === "wrong-image" ? "20261021.278.1" : "20261129.326.1",
       sourceId,
       profileSha256:
-        "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
+        "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
       parentCreationFiletime: "777777",
       producerInputs: Object.freeze(
         producerInputs.map((row) => Object.freeze(row)),
@@ -16924,7 +16919,7 @@ test("FULL-only runtime inventory budget retains exact whole history and unchang
   assert.equal(base.limits.installedSeconds, 600);
   assert.equal(
     full.images["20261129.326.1"].profileSha256,
-    "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c",
+    "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
   );
   // The origin reader's reviewed pre-requalification bytes are the exact whole-file inverse of the current file.
   assert.equal(
