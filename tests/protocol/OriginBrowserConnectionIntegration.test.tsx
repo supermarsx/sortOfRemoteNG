@@ -3892,6 +3892,55 @@ describe("real-origin connection-tab integration", () => {
     expect(calls("origin_browser_create")).toHaveLength(0);
     expect(f.legacy).not.toHaveBeenCalled();
   });
+  it("asks on the saved Exchange ECP page and remembers a mailbox before opening it", async () => {
+    const ecp = {
+      ...connection,
+      httpApplication: {
+        version: 1,
+        id: "exchange-ecp",
+        loginMode: "manual",
+        exchangeEcpAskMailbox: true,
+        exchangeEcpMailboxes: [{ name: "Finance", address: "finance@example.test" }],
+      },
+    };
+    f.context.state.connections = [ecp];
+    await attached();
+    act(() => f.snapshotListener?.({
+      payload: snapshot("attempt-1", {
+        sequence: 10,
+        currentUrl: "https://fixture.invalid/owa/auth/logon.aspx",
+      }),
+    }));
+    expect(screen.queryByRole("form", { name: "Choose Exchange mailbox" })).toBeNull();
+    act(() => f.snapshotListener?.({
+      payload: snapshot("attempt-1", {
+        sequence: 11,
+        currentUrl: "https://fixture.invalid/ecp/default.aspx",
+      }),
+    }));
+    const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
+    expect(within(picker).getByRole("option", { name: "Finance (finance@example.test)" })).toBeVisible();
+    fireEvent.change(within(picker).getByLabelText("Mailbox address"), {
+      target: { value: "shared+ops@example.test" },
+    });
+    fireEvent.click(within(picker).getByRole("checkbox", { name: "Remember this mailbox" }));
+    fireEvent.change(within(picker).getByLabelText("Friendly name"), { target: { value: "Operations" } });
+    fireEvent.click(within(picker).getByRole("button", { name: "Open mailbox" }));
+    await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
+    expect(calls("origin_browser_navigate")[0][1].request.url).toBe("https://fixture.invalid/owa/shared+ops@example.test/");
+    expect(f.context.dispatchAndFlush).toHaveBeenCalledWith({
+      type: "UPDATE_CONNECTION",
+      payload: expect.objectContaining({
+        httpApplication: {
+          ...ecp.httpApplication,
+          exchangeEcpMailboxes: [
+            ...ecp.httpApplication.exchangeEcpMailboxes,
+            { name: "Operations", address: "shared+ops@example.test" },
+          ],
+        },
+      }),
+    });
+  });
   it("opens the saved CEF homepage only after approving the MCP request", async () => {
     f.settings.mcpServer = { enabled: true };
     vi.spyOn(document, "hasFocus").mockReturnValue(true);

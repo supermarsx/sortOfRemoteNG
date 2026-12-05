@@ -690,7 +690,10 @@ describe("independent HTTP application security audit", () => {
     // Where a credential is typed is authority, never presentation: the list
     // of fields that leave an open tab alone must not reach these.
     for (const path of NATIVE_BROWSER_AUTHORITY_EXCLUSIONS) {
-      expect(path[0]).not.toBe("httpApplication");
+      if (path[0] === "httpApplication") {
+        expect(path).toHaveLength(2);
+        expect(["exchangeEcpAskMailbox", "exchangeEcpMailboxes"]).toContain(path[1]);
+      }
       expect(path[0]).not.toBe("httpAutoLoginSelectors");
       expect(path).not.toContain("customLogin");
     }

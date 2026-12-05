@@ -9,6 +9,16 @@
       "reason": "Bookmark bar content. Opening a bookmark is an ordinary navigation that the attempt's own policy admits or refuses."
     },
     {
+      "path": ["httpApplication", "exchangeEcpMailboxes"],
+      "kind": "library",
+      "reason": "Named mailbox shortcuts. Opening a mailbox is an ordinary navigation under the tab's existing origin policy."
+    },
+    {
+      "path": ["httpApplication", "exchangeEcpAskMailbox"],
+      "kind": "presentation",
+      "reason": "Controls a desktop mailbox prompt after the ECP page has loaded. It gives no authority to open any additional origin or sign in."
+    },
+    {
       "path": ["httpAutomation", "items"],
       "kind": "library",
       "reason": "Saved script and macro library entries. The consent flags beside them stay in the digest."

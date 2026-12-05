@@ -3157,6 +3157,8 @@ pub mod native_browser_owner {
         /// code reads it for an attempt.
         const REVIEWED: &[&[&str]] = &[
             &["httpBookmarks"],
+            &["httpApplication", "exchangeEcpMailboxes"],
+            &["httpApplication", "exchangeEcpAskMailbox"],
             &["httpAutomation", "items"],
             &["updatedAt"],
             &["httpAutomation", "folders"],
@@ -3198,6 +3200,7 @@ pub mod native_browser_owner {
                 "hostname":"https://example.test", "port":443, "name":"Example",
                 "tags":["one"], "httpAutomation":{"version":1,"items":[],
                 "scriptInjectionEnabled":false},
+                "httpApplication":{"version":1,"id":"exchange-ecp","loginMode":"manual"},
                 "browserSession":{"version":1,"restoreCookies":false}})
         }
 
@@ -3378,12 +3381,18 @@ pub mod native_browser_owner {
             );
             let mut overridden = saved.clone();
             overridden["browserSession"] = json!({"version":1,"restoreCookies":false});
-            for path in REVIEWED.iter().skip(3) {
+            overridden["httpApplication"] =
+                json!({"version":1,"id":"exchange-ecp","loginMode":"manual"});
+            for path in REVIEWED {
                 let mut changed = overridden.clone();
                 set(&mut changed, path, json!("edited"));
-                assert_ne!(
-                    connection_digest(&overridden).unwrap(),
-                    connection_digest(&changed).unwrap(),
+                let originally_excluded = matches!(
+                    *path,
+                    ["httpBookmarks"] | ["updatedAt"] | ["httpAutomation", "items"]
+                );
+                assert_eq!(
+                    connection_digest(&overridden).unwrap() == connection_digest(&changed).unwrap(),
+                    originally_excluded,
                     "{path:?}"
                 );
                 assert_eq!(

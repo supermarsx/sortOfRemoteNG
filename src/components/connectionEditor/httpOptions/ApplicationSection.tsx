@@ -27,6 +27,7 @@ import type { Mgr } from "./types";
 import ApplicationIconSuggestion from "./ApplicationIconSuggestion";
 import AutomaticMfaSection from "./AutomaticMfaSection";
 import ExchangeOwaMailboxFields from "./ExchangeOwaMailboxFields";
+import ExchangeEcpMailboxFields from "./ExchangeEcpMailboxFields";
 import DroneScmBridgeFields from "./DroneScmBridgeFields";
 import { isSynologyFileConnection } from "../../../types/protocols/synology";
 import CredentialSourceSection from "../CredentialSourceSection";
@@ -341,6 +342,9 @@ export default function ApplicationSection({
               />
               {profile.id === "exchange-owa" && (
                 <ExchangeOwaMailboxFields mgr={mgr} />
+              )}
+              {profile.id === "exchange-ecp" && (
+                <ExchangeEcpMailboxFields mgr={mgr} />
               )}
               {profile.id === "tacticalrmm" && (
                 <div className="max-w-xl space-y-2">
