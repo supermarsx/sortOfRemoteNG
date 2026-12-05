@@ -11,6 +11,7 @@ import stepsBudibase from "../../data/loginSteps/self-hosted/budibase.json";
 import stepsContabo from "../../data/loginSteps/registrars-hosting/contabo.json";
 import stepsDigiPortugal from "../../data/loginSteps/portuguese-portals/digi-portugal.json";
 import stepsDraytek from "../../data/loginSteps/appliances/draytek.json";
+import stepsExchangeOnlineAdmin from "../../data/loginSteps/enterprise-identity/exchange-online-admin.json";
 import stepsGhost from "../../data/loginSteps/self-hosted/ghost.json";
 import stepsGitlabCom from "../../data/loginSteps/self-hosted/gitlab-com.json";
 import stepsGrafana from "../../data/loginSteps/self-hosted/grafana.json";
@@ -56,6 +57,7 @@ export const HTTP_LOGIN_STEPS_FILES: readonly (readonly [
   ["contabo", stepsContabo],
   ["digi-portugal", stepsDigiPortugal],
   ["draytek", stepsDraytek],
+  ["exchange-online-admin", stepsExchangeOnlineAdmin],
   ["ghost", stepsGhost],
   ["gitlab-com", stepsGitlabCom],
   ["grafana", stepsGrafana],

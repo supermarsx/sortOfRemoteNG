@@ -304,6 +304,9 @@
     "outlook-online": {
       "hostedLoginUrl": "https://outlook.office.com/mail/"
     },
+    "exchange-online-admin": {
+      "hostedLoginUrl": "https://admin.exchange.microsoft.com/"
+    },
     "exchange-owa": {
       "loginPath": "/owa/"
     },

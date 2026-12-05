@@ -30,10 +30,10 @@ mode, and you turn automatic login on per connection.
 | Configured by you                                                            | 2            |
 | No web login                                                                 | 8            |
 | Login steps written, class A: every selector seen in an authoritative source | 21           |
-| Login steps written, class B: unverified layout                              | 18           |
+| Login steps written, class B: unverified layout                              | 19           |
 | Evidence, but no steps file                                                  | 3            |
 | Nothing to build from (class C)                                              | 36           |
-| Total                                                                        | 160          |
+| Total                                                                        | 161          |
 
 Of the 65 that sign in automatically, 38 use reviewed form selectors and 27 keep a hand-written
 adapter (`adobe` 1, `bitwarden` 2, `chatgpt` 1, `claude` 1, `cloudflare` 1, `google` 19,
@@ -259,7 +259,7 @@ Native integration entries with no web login page.
 | PHP runtime                 | `php`           | `none`             | -     | -         | -          | No web login page |
 | VMware Workstation / Fusion | `vmwareDesktop` | `none`             | -     | -         | -          | No web login page |
 
-### Login steps written (39)
+### Login steps written (40)
 
 A steps file exists under `src/data/loginSteps/`. Class A: every selector was seen in an
 authoritative source. Class B: the layout is unverified until someone signs in with it.
@@ -275,6 +275,7 @@ authoritative source. Class B: the layout is unverified until someone signs in w
 | Dell iDRAC                                  | `idrac`                      | `generic-form`     | B     | `form`    | `appliances/idrac.json`                           | Unverified layout    |
 | DIGI — Portugal (My DIGI)                   | `digi-portugal`              | `manual`           | B     | `form`    | `portuguese-portals/digi-portugal.json`           | Unverified layout    |
 | DrayTek                                     | `draytek`                    | `generic-form`     | B     | `form`    | `appliances/draytek.json`                         | Unverified layout    |
+| Exchange Online Admin Center                | `exchange-online-admin`      | `manual`           | B     | `form`    | `enterprise-identity/exchange-online-admin.json`  | Unverified layout    |
 | Ghost Admin                                 | `ghost`                      | `manual`           | A     | `form`    | `self-hosted/ghost.json`                          | Authoritative source |
 | GitLab.com                                  | `gitlab-com`                 | `manual`           | B     | `form`    | `self-hosted/gitlab-com.json`                     | Unverified layout    |
 | Grafana                                     | `grafana`                    | `generic-form`     | A     | `form`    | `self-hosted/grafana.json`                        | Authoritative source |

@@ -6,6 +6,7 @@ import {
   page,
   loginSteps,
   SECRET,
+  USER,
 } from "../helpers/nativeDeclarativeLoginHarness.mjs";
 const origin = "https://billing.time4vps.com";
 const contract = JSON.parse(
@@ -38,6 +39,50 @@ test("a form targeting _top may submit from the top-level document only", async 
   assert.deepEqual(framedPage.signals, []);
   assert.equal(framedPage.$("#login-widget-password").value, "");
   assert.equal(framedPage.submits.length, 0);
+});
+
+test("Exchange Online Admin Center signs in only on the reviewed Entra form", async (t) => {
+  const id = "exchange-online-admin";
+  const exchange = JSON.parse(
+    readFileSync(`src/data/loginSteps/enterprise-identity/${id}.json`, "utf8"),
+  );
+  const fixtures = `tests/fixtures/logins/${id}`;
+  const accountHtml = readFileSync(`${fixtures}/fixture.html`, "utf8");
+  const passwordHtml = readFileSync(
+    `${fixtures}/fixture.password.html`,
+    "utf8",
+  );
+  const [entra] = exchange.credentialOrigins;
+  const signin = `${entra}/common/oauth2/v2.0/authorize`;
+  const config = loginSteps(exchange.loginSteps, {
+    connection: new URL(exchange.evidence.source).origin,
+    origins: exchange.credentialOrigins,
+  });
+  const h = host();
+  const account = page(t, h, signin, accountHtml, config);
+  await h.advance(3000);
+  assert.equal(account.$("#i0116").value, USER);
+  assert.equal(account.$("#i0118").value, "");
+  assert.equal(account.submits.length, 1);
+  account.leave();
+
+  const password = page(t, h, signin, passwordHtml, config);
+  await h.advance(3000);
+  assert.equal(password.$("#i0118").value, SECRET);
+  assert.equal(password.submits.length, 1);
+  password.leave();
+
+  for (const address of [
+    exchange.evidence.source,
+    `${entra}/common/login`,
+    "https://federated.example.test/common/oauth2/v2.0/authorize",
+  ]) {
+    const unreviewed = page(t, h, address, passwordHtml, config);
+    await h.advance(3000);
+    assert.deepEqual(unreviewed.signals, []);
+    assert.equal(unreviewed.$("#i0118").value, "");
+    unreviewed.leave();
+  }
 });
 
 const mutations = {
