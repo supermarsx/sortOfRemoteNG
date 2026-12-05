@@ -8385,6 +8385,7 @@ async function compileSupervisorModel(options = {}) {
     start: "Sat Oct 24 00:00:00 2026",
   };
   const censusFactory = options.censusSession ? {} : undefined;
+  const cleanupMs = options.cleanupMs ?? 80;
   const dependencies = {
     assert,
     process: {
@@ -8399,7 +8400,7 @@ async function compileSupervisorModel(options = {}) {
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
-    COMPILE_CLEANUP_MS: 80,
+    COMPILE_CLEANUP_MS: cleanupMs,
     MAC_COMPILE_INTERRUPT_GRACE_MS: 5,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
@@ -8420,7 +8421,7 @@ async function compileSupervisorModel(options = {}) {
     },
     compileWithin: within,
     macCensusFactories: new Map([
-      [censusFactory, { proofOnly: true, deadline: clock.now() + 200 }],
+      [censusFactory, { proofOnly: true, deadline: clock.now() + cleanupMs + 120 }],
     ]),
     openCensusSession: async () => options.censusSession,
     checkpointLog: (sink, line) => (state.diagnostic = line),
@@ -8612,6 +8613,7 @@ test("Mac compile deadline gives an owned group one interrupt before required ha
   for (const [interrupt, expectedKills] of [["exit", 0], ["ignore", 1]]) {
     const state = await compileSupervisorModel({
       censusSession,
+      cleanupMs: 400,
       interrupt,
       realClock: true,
     });
