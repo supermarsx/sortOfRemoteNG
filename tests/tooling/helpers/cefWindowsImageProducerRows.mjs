@@ -1,3 +1,4 @@
+import { beforeWindowsArmVerifierFileForHistory } from "./cefWindowsArmVerifierReviewedHistory.mjs";
 import { beforeAvfCompatRowsForHistory } from "./cefAvfCompatibilityReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -12,7 +13,12 @@ const blob = (raw) =>
     .update(`blob ${Buffer.byteLength(raw)}\0`)
     .update(raw)
     .digest("hex");
+const ORIGIN = "scripts/lib/cef-windows-arm-sdk-origin.mjs";
 export function withoutWindowsImageOrigin(raw) {
+  raw = beforeWindowsArmVerifierFileForHistory(
+    Buffer.from(raw),
+    ORIGIN,
+  ).toString();
   assert.equal(Buffer.byteLength(raw), 93023);
   assert.equal(
     sha(raw),
@@ -51,13 +57,16 @@ export function withoutWindowsImageRows(rows, root) {
     digest(rows),
     "9b5292077dabfe11c70fc083735c3555d1306fc3e85ff6444ee1e0976de6e681",
   );
-  const file = "scripts/lib/cef-windows-arm-sdk-origin.mjs";
-  const raw = execFileSync("git", ["cat-file", "blob", `HEAD:${file}`], {
-    cwd: root,
-    timeout: 10000,
-    windowsHide: true,
-    maxBuffer: 1 << 20,
-  }).toString();
+  const file = ORIGIN;
+  const raw = beforeWindowsArmVerifierFileForHistory(
+    execFileSync("git", ["cat-file", "blob", `HEAD:${file}`], {
+      cwd: root,
+      timeout: 10000,
+      windowsHide: true,
+      maxBuffer: 1 << 20,
+    }),
+    file,
+  ).toString();
   const matching = rows.filter((row) => row.path === file);
   assert.equal(matching.length, 1);
   assert.equal(matching[0].mode, "100644");
