@@ -3892,18 +3892,34 @@ describe("real-origin connection-tab integration", () => {
     expect(calls("origin_browser_create")).toHaveLength(0);
     expect(f.legacy).not.toHaveBeenCalled();
   });
-  it("asks on the saved Exchange ECP page and remembers a mailbox before opening it", async () => {
-    const ecp = {
+  it.each([
+    {
+      id: "exchange-ecp",
+      ask: "exchangeEcpAskMailbox",
+      list: "exchangeEcpMailboxes",
+      page: "https://fixture.invalid/ecp/default.aspx",
+    },
+    {
+      id: "exchange-owa",
+      ask: "exchangeOwaAskMailbox",
+      list: "exchangeOwaMailboxes",
+      page: "https://fixture.invalid/owa/current@example.test/",
+    },
+  ])("asks on the saved $id page and remembers a mailbox before opening it", async ({ id, ask, list, page }) => {
+    const exchange = {
       ...connection,
       httpApplication: {
         version: 1,
-        id: "exchange-ecp",
+        id,
         loginMode: "manual",
-        exchangeEcpAskMailbox: true,
-        exchangeEcpMailboxes: [{ name: "Finance", address: "finance@example.test" }],
+        ...(id === "exchange-owa"
+          ? { exchangeOwaMailbox: "current@example.test" }
+          : {}),
+        [ask]: true,
+        [list]: [{ name: "Finance", address: "finance@example.test" }],
       },
     };
-    f.context.state.connections = [ecp];
+    f.context.state.connections = [exchange];
     await attached();
     act(() => f.snapshotListener?.({
       payload: snapshot("attempt-1", {
@@ -3915,7 +3931,7 @@ describe("real-origin connection-tab integration", () => {
     act(() => f.snapshotListener?.({
       payload: snapshot("attempt-1", {
         sequence: 11,
-        currentUrl: "https://fixture.invalid/ecp/default.aspx",
+        currentUrl: page,
       }),
     }));
     const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
@@ -3932,9 +3948,9 @@ describe("real-origin connection-tab integration", () => {
       type: "UPDATE_CONNECTION",
       payload: expect.objectContaining({
         httpApplication: {
-          ...ecp.httpApplication,
-          exchangeEcpMailboxes: [
-            ...ecp.httpApplication.exchangeEcpMailboxes,
+          ...exchange.httpApplication,
+          [list]: [
+            { name: "Finance", address: "finance@example.test" },
             { name: "Operations", address: "shared+ops@example.test" },
           ],
         },

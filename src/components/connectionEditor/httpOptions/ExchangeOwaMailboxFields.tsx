@@ -50,6 +50,7 @@ export default function ExchangeOwaMailboxFields({ mgr }: { mgr: Mgr }) {
         automatic form mode. Login still uses your primary account's saved or
         vault credentials. That account needs delegated access to the mailbox;
         an admin role alone does not grant it.
+        When the mailbox prompt is enabled, this is the starting mailbox.
       </p>
       {invalid && (
         <p id={`${id}-error`} role="alert" className="text-sm text-error">

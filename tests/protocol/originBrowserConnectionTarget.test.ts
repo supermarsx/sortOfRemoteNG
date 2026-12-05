@@ -181,6 +181,8 @@ describe("saved authority signature of a native website tab", () => {
     ["httpBookmarks"],
     ["httpApplication", "exchangeEcpMailboxes"],
     ["httpApplication", "exchangeEcpAskMailbox"],
+    ["httpApplication", "exchangeOwaMailboxes"],
+    ["httpApplication", "exchangeOwaAskMailbox"],
     ["httpAutomation", "items"],
     ["updatedAt"],
     ["httpAutomation", "folders"],

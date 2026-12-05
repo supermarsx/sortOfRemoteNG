@@ -16,10 +16,11 @@ import {
 import { ANALYTICS_CMS_PROFILES } from "./analyticsCmsProfiles";
 import { FREEPBX_ADMIN_PROFILE } from "./freepbxProfile";
 import { PORKBUN_PROFILE } from "./porkbunProfile";
+import { EXCHANGE_ECP_PROFILE } from "./exchangeEcpProfile";
 import {
-  EXCHANGE_ECP_PROFILE,
-  normalizeExchangeEcpMailboxes,
-} from "./exchangeEcpProfile";
+  exchangeMailboxFields,
+  normalizeExchangeMailboxes,
+} from "./exchangeMailboxPicker";
 import { normalizeExchangeOwaMailbox } from "./exchangeOwaProfile";
 import { ADOBE_ADMIN_CONSOLE_PROFILE } from "./adobeAdminConsoleProfile";
 import { CANVA_PROFILE } from "./canvaProfile";
@@ -953,14 +954,19 @@ export function normalizeHttpApplicationSettings(
       : undefined;
   const exchangeOwaMailboxValid =
     raw.exchangeOwaMailbox === undefined || exchangeOwaMailbox !== undefined;
-  const exchangeEcpMailboxes =
-    id === "exchange-ecp"
-      ? normalizeExchangeEcpMailboxes(raw.exchangeEcpMailboxes)
-      : undefined;
-  const exchangeEcpValid =
-    (raw.exchangeEcpMailboxes === undefined || exchangeEcpMailboxes !== undefined) &&
+  const mailboxFields = exchangeMailboxFields(id);
+  const mailboxList = mailboxFields
+    ? normalizeExchangeMailboxes(raw[mailboxFields.list])
+    : undefined;
+  const mailboxPickerValid =
+    (raw.exchangeEcpMailboxes === undefined ||
+      (id === "exchange-ecp" && mailboxList !== undefined)) &&
+    (raw.exchangeOwaMailboxes === undefined ||
+      (id === "exchange-owa" && mailboxList !== undefined)) &&
     (raw.exchangeEcpAskMailbox === undefined ||
-      (id === "exchange-ecp" && typeof raw.exchangeEcpAskMailbox === "boolean"));
+      (id === "exchange-ecp" && typeof raw.exchangeEcpAskMailbox === "boolean")) &&
+    (raw.exchangeOwaAskMailbox === undefined ||
+      (id === "exchange-owa" && typeof raw.exchangeOwaAskMailbox === "boolean"));
   // Drone CI's Git provider: one fail-closed group, only on drone-ci, and
   // required before form login may run (there is nothing else to type into).
   const droneScmGiven =
@@ -1000,7 +1006,7 @@ export function normalizeHttpApplicationSettings(
     apiOriginValid &&
     meshOriginValid &&
     exchangeOwaMailboxValid &&
-    exchangeEcpValid &&
+    mailboxPickerValid &&
     droneScmValid &&
     customLogin !== null &&
     amazonMarketplaceValid &&
@@ -1012,10 +1018,12 @@ export function normalizeHttpApplicationSettings(
     ...(apiOrigin ? { apiOrigin } : {}),
     ...(meshOrigin ? { meshOrigin } : {}),
     ...(exchangeOwaMailbox ? { exchangeOwaMailbox } : {}),
-    ...(id === "exchange-ecp" && raw.exchangeEcpAskMailbox === true
-      ? { exchangeEcpAskMailbox: true }
+    ...(mailboxFields && raw[mailboxFields.ask] === true
+      ? { [mailboxFields.ask]: true }
       : {}),
-    ...(exchangeEcpMailboxes?.length ? { exchangeEcpMailboxes } : {}),
+    ...(mailboxFields && mailboxList?.length
+      ? { [mailboxFields.list]: mailboxList }
+      : {}),
     ...(droneScm?.ok
       ? {
           droneScmProvider: droneScm.value.provider,

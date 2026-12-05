@@ -1,27 +1,29 @@
 import { useState } from "react";
 import { Checkbox } from "../../ui/forms";
 import {
-  MAX_ECP_MAILBOXES,
-  MAX_ECP_MAILBOX_NAME,
-  normalizeExchangeEcpMailboxes,
-} from "../../../utils/connection/exchangeEcpProfile";
+  MAX_EXCHANGE_MAILBOXES,
+  MAX_EXCHANGE_MAILBOX_NAME,
+  exchangeMailboxFields,
+  normalizeExchangeMailboxes,
+} from "../../../utils/connection/exchangeMailboxPicker";
 import type {
-  ExchangeEcpMailbox,
+  ExchangeMailbox,
   HttpApplicationSettings,
 } from "../../../types/connection/connection";
 import type { Mgr } from "./types";
 
-export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
+export default function ExchangeMailboxPickerFields({ mgr }: { mgr: Mgr }) {
   const application = mgr.formData.httpApplication;
-  const entries = Array.isArray(application?.exchangeEcpMailboxes)
-    ? application.exchangeEcpMailboxes
-    : [];
+  const fields = exchangeMailboxFields(application?.id);
   const [draft, setDraft] = useState<
-    (ExchangeEcpMailbox & { index: number }) | null
+    (ExchangeMailbox & { index: number }) | null
   >(null);
+  if (!application || !fields) return null;
+  const stored = application[fields.list];
+  const entries = Array.isArray(stored) ? stored : [];
   const update = (patch: Partial<HttpApplicationSettings>) =>
     mgr.setFormData((previous) =>
-      previous.httpApplication?.id === "exchange-ecp"
+      previous.httpApplication?.id === application.id
         ? {
             ...previous,
             httpApplication: { ...previous.httpApplication, ...patch },
@@ -29,7 +31,7 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
         : previous,
     );
   const next = draft
-    ? normalizeExchangeEcpMailboxes(
+    ? normalizeExchangeMailboxes(
         draft.index < 0
           ? [...entries, draft]
           : entries.map((row, index) => (index === draft.index ? draft : row)),
@@ -40,16 +42,14 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
       <legend className="text-sm font-medium">Exchange mailboxes</legend>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
-          checked={application?.exchangeEcpAskMailbox === true}
-          onChange={(checked) =>
-            update({ exchangeEcpAskMailbox: checked || undefined })
-          }
+          checked={application[fields.ask] === true}
+          onChange={(checked) => update({ [fields.ask]: checked || undefined })}
         />
         Ask which mailbox to open
       </label>
       <p className="text-xs text-[var(--color-textMuted)]">
-        In the native browser, choose a mailbox after ECP opens. Mailboxes open
-        in Outlook on the web with the signed-in account’s permissions.
+        Choose a mailbox after signing in through the native browser. The
+        signed-in account needs permission to open the selected mailbox.
       </p>
       {entries.map((entry, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
@@ -78,7 +78,7 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
             aria-label={`Remove mailbox ${index + 1}`}
             onClick={() =>
               update({
-                exchangeEcpMailboxes: entries.filter((_, i) => i !== index),
+                [fields.list]: entries.filter((_, i) => i !== index),
               })
             }
           >
@@ -92,7 +92,7 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
             Friendly name
             <input
               className="sor-form-input"
-              maxLength={MAX_ECP_MAILBOX_NAME}
+              maxLength={MAX_EXCHANGE_MAILBOX_NAME}
               value={draft.name}
               onChange={(event) =>
                 setDraft({ ...draft, name: event.target.value })
@@ -118,7 +118,7 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
             disabled={!next}
             onClick={() => {
               if (!next) return;
-              update({ exchangeEcpMailboxes: next });
+              update({ [fields.list]: next });
               setDraft(null);
             }}
           >
@@ -141,7 +141,7 @@ export default function ExchangeEcpMailboxFields({ mgr }: { mgr: Mgr }) {
         <button
           type="button"
           className="sor-btn sor-btn-secondary"
-          disabled={entries.length >= MAX_ECP_MAILBOXES}
+          disabled={entries.length >= MAX_EXCHANGE_MAILBOXES}
           onClick={() => setDraft({ name: "", address: "", index: -1 })}
         >
           Add mailbox
