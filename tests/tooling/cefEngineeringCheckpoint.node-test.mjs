@@ -8504,14 +8504,16 @@ async function compileSupervisorModel(options = {}) {
         )),
     clearTimeout: modelClock?.clearTimeout ?? clearTimeout,
   };
-  dependencies.ownsMacCompileGroup = new Function(
-    "process",
-    "return (" + body("ownsMacCompileGroup") + ")",
-  )(dependencies.process);
-  dependencies.interruptMacCompile = new Function(
-    ...Object.keys(dependencies),
-    "return (" + body("interruptMacCompile") + ")",
-  )(...Object.values(dependencies));
+  if (ast.statements.some((node) => node.name?.text === "interruptMacCompile")) {
+    dependencies.ownsMacCompileGroup = new Function(
+      "process",
+      "return (" + body("ownsMacCompileGroup") + ")",
+    )(dependencies.process);
+    dependencies.interruptMacCompile = new Function(
+      ...Object.keys(dependencies),
+      "return (" + body("interruptMacCompile") + ")",
+    )(...Object.values(dependencies));
+  }
   const execute = new Function(
     ...Object.keys(dependencies),
     "return (" +
