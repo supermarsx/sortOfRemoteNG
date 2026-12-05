@@ -80,7 +80,7 @@ export const EXCHANGE_OWA_LOGIN_SELECTORS = {
 
 export const EXCHANGE_OWA_PROFILE: HttpApplicationProfile = {
   id: "exchange-owa",
-  label: "Exchange Outlook on the web (on-premises)",
+  label: "Exchange Outlook on the web (OWA, on-premises)",
   category: "mailStorage",
   capability: "known-form",
   requiresHttps: true,
