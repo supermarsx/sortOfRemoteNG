@@ -368,12 +368,10 @@ assert(sourceStatement.startsWith("const source = await readFile("));
 assert.equal(model.split(sourceStatement).length, 2);
 model = model.replace(sourceStatement, "const source = proofCoreSource;");
 const replacements = [
-  ["COMPILE_CLEANUP_MS: 80,", "COMPILE_CLEANUP_MS: 30000,"],
   [
     "LIMITS: { compileMs: 20, maxCompileMs: 1000 },",
     "LIMITS: { compileMs: 20, maxCompileMs: 120000 },",
   ],
-  ["deadline: clock.now() + 200", "deadline: clock.now() + 150001"],
   ["    milliseconds: 20,", "    milliseconds: 120000,"],
   [
     "      state.snapshots++;",
@@ -410,6 +408,8 @@ const run = new Function(...Object.keys(scope), "return (" + model + ")")(
 );
 const state = await run({
   modelClock: clock,
+  cleanupMs: 30000,
+  censusDeadlineMs: 150001,
   holdPipes: true,
   stopError: true,
   error: new Error("secondary reap failure must not replace census deadline"),

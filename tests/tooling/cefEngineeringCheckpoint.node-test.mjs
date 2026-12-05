@@ -8386,6 +8386,7 @@ async function compileSupervisorModel(options = {}) {
   };
   const censusFactory = options.censusSession ? {} : undefined;
   const cleanupMs = options.cleanupMs ?? 80;
+  const censusDeadlineMs = options.censusDeadlineMs ?? cleanupMs + 120;
   const dependencies = {
     assert,
     process: {
@@ -8421,7 +8422,7 @@ async function compileSupervisorModel(options = {}) {
     },
     compileWithin: within,
     macCensusFactories: new Map([
-      [censusFactory, { proofOnly: true, deadline: clock.now() + cleanupMs + 120 }],
+      [censusFactory, { proofOnly: true, deadline: clock.now() + censusDeadlineMs }],
     ]),
     openCensusSession: async () => options.censusSession,
     checkpointLog: (sink, line) => (state.diagnostic = line),
