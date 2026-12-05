@@ -130,10 +130,13 @@ export function beforeMacSnapshotRowsForHistory(rows, root) {
       raw.subarray(offset, end).toString(),
     );
     assert(matched);
-    assert.equal(matched[1], spec.after.blob);
     const bytes = Number(matched[2]);
     offset = end + 1;
-    inverseMacSnapshotFile(raw.subarray(offset, offset + bytes), spec.path);
+    const actual = raw.subarray(offset, offset + bytes);
+    assert.equal(blob(actual), matched[1]);
+    const reviewed = beforeMacGcsBindingFileForHistory(actual, spec.path);
+    assert.equal(blob(reviewed), spec.after.blob);
+    inverseMacSnapshotFile(reviewed, spec.path);
     offset += bytes;
     assert.equal(raw[offset++], 10);
   }
