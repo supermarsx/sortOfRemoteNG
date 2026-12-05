@@ -35,7 +35,8 @@ import {
   clampGridDim,
   hasFreeSlot,
 } from "./utils/session/tabLayoutBuilder";
-import { realConnectionCount } from "./utils/session/sessionClassification";
+import { isRealConnectionSession } from "./utils/session/sessionClassification";
+import { formatSessionCloseLabel } from "./utils/session/sessionClose";
 import {
   CloudSyncProvider,
   GlobalSettings,
@@ -1634,11 +1635,13 @@ const AppContent: React.FC = () => {
         // count here — closing the app while only tool tabs are
         // open (Settings, Wake-on-LAN, etc.) is not lossy and
         // shouldn't trigger a prompt.
-        const hasActiveSessions = realConnectionCount(sessionsRef.current) > 0;
+        const activeConnections = sessionsRef.current.filter(
+          isRealConnectionSession,
+        );
 
         if (
           (settings.warnOnClose || settings.warnOnExit) &&
-          hasActiveSessions
+          activeConnections.length > 0
         ) {
           // Prevent close and show confirmation dialog
           event.preventDefault();
@@ -1646,10 +1649,13 @@ const AppContent: React.FC = () => {
           pendingCloseRef.current = performClose;
           setDialogState({
             isOpen: true,
-            message: t(
-              "dialogs.confirmExit",
-              "You have active sessions. Are you sure you want to close?",
-            ),
+            message: [
+              t(
+                "dialogs.confirmExit",
+                "You have active sessions. Are you sure you want to close?",
+              ),
+              ...activeConnections.map(formatSessionCloseLabel),
+            ].join("\n"),
             onConfirm: () => {
               awaitingCloseConfirmRef.current = false;
               pendingCloseRef.current?.();

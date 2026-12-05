@@ -707,8 +707,8 @@ describe("useSessionManager settings effects", () => {
       result.current.confirmDialog?.props.onConfirm();
       firstResult = await firstClose;
     });
-    expect(result.current.confirmDialog?.props.message).toBe(
-      "dialogs.confirmClose",
+    expect(result.current.confirmDialog?.props.message).toContain(
+      "Second session",
     );
     let secondResult = false;
     await act(async () => {

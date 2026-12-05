@@ -1145,7 +1145,7 @@ describe("DetachedClient accessibility", () => {
     act(() => {
       manualClose = closeRequestedHandler!({ preventDefault: vi.fn() });
     });
-    expect(await screen.findByTestId("confirm-dialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("confirm-dialog")).toHaveTextContent(syncedSession.name);
     expect(mockWindow.close).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByTestId("confirm-no"));
     await act(async () => {

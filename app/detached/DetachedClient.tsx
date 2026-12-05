@@ -1,4 +1,5 @@
 "use client";
+import { formatSessionCloseLabel } from "../../src/utils/session/sessionClose";
 import { useSessionRevealFeedback } from "../../src/hooks/session/useSessionRevealFeedback";
 import { SESSION_REVEAL_EVENT } from "../../src/utils/session/revealSession";
 import MenuSubmenu from "../../src/components/ui/overlays/MenuSubmenu";
@@ -194,6 +195,8 @@ export const DetachedSessionContent: React.FC<{
 }> = ({ onRegisterDisconnect }) => {
   useTooltipSystem();
   const { t } = useTranslation();
+  const closeWindowPrompt =
+    t("dialogs.confirmCloseDetached") || "Close detached window?";
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId");
   const { state, dispatch, loadData } = useConnections();
@@ -211,7 +214,9 @@ export const DetachedSessionContent: React.FC<{
   const [error, setError] = useState("");
   const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(false);
   const [isTransparent, setIsTransparent] = useState(false);
-  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [closeConfirmMessage, setCloseConfirmMessage] = useState<string | null>(
+    null,
+  );
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const revealFeedback = useSessionRevealFeedback(activeTabId);
@@ -248,7 +253,7 @@ export const DetachedSessionContent: React.FC<{
   >([]);
   const [tabCloseConfirm, setTabCloseConfirm] = useState<{
     sessionId: string;
-    name: string;
+    label: string;
   } | null>(null);
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -352,17 +357,17 @@ export const DetachedSessionContent: React.FC<{
     [], // stable — isTauri read from ref
   );
 
-  const requestCloseConfirmation = useCallback(() => {
+  const requestCloseConfirmation = useCallback((message: string) => {
     return new Promise<boolean>((resolve) => {
       closeResolverRef.current = resolve;
-      setShowCloseConfirm(true);
+      setCloseConfirmMessage(message);
     });
   }, []);
 
   const resolveCloseConfirmation = useCallback((confirmed: boolean) => {
     closeResolverRef.current?.(confirmed);
     closeResolverRef.current = null;
-    setShowCloseConfirm(false);
+    setCloseConfirmMessage(null);
   }, []);
 
   // ── Bootstrap: request sessions from main window via WindowManager ──
@@ -890,7 +895,10 @@ export const DetachedSessionContent: React.FC<{
         sessionId === activeSessionRef.current?.id &&
         sess.status === "connected"
       ) {
-        setTabCloseConfirm({ sessionId, name: sess.name });
+        setTabCloseConfirm({
+          sessionId,
+          label: formatSessionCloseLabel(sess),
+        });
         return;
       }
       emitCloseSession(sessionId).catch(() => {});
@@ -1079,37 +1087,37 @@ export const DetachedSessionContent: React.FC<{
     } as WindowCommand).catch(() => {});
   }, []);
 
-  const disconnectOwnedSessions = useCallback(async (): Promise<boolean> => {
-    const s = activeSessionRef.current;
-    if (!s) return true;
-    if (closingRef.current) return false;
-    closingRef.current = true;
-    const ownedSessions =
-      sessionsRef.current.length > 0 ? [...sessionsRef.current] : [s];
-    for (const owned of ownedSessions) {
-      if (isLocalUiTool(owned) && !authoritativeIdsRef.current.has(owned.id))
-        continue;
-      try {
-        const closed = isTauri
-          ? await requestAuthoritativeClose(owned)
-          : await emitCloseSession(owned.id).then(
-              () => true,
-              () => false,
-            );
-        if (!closed) {
+  const disconnectOwnedSessions = useCallback(
+    async (ownedSessions: readonly ConnectionSession[]): Promise<boolean> => {
+      if (ownedSessions.length === 0) return true;
+      if (closingRef.current) return false;
+      closingRef.current = true;
+      for (const owned of ownedSessions) {
+        if (isLocalUiTool(owned) && !authoritativeIdsRef.current.has(owned.id))
+          continue;
+        try {
+          const closed = isTauri
+            ? await requestAuthoritativeClose(owned)
+            : await emitCloseSession(owned.id).then(
+                () => true,
+                () => false,
+              );
+          if (!closed) {
+            closingRef.current = false;
+            return false;
+          }
+          localStorage.removeItem(`detached-session-${owned.id}`);
+        } catch (err) {
+          console.error("Failed to close detached session:", err);
           closingRef.current = false;
           return false;
         }
-        localStorage.removeItem(`detached-session-${owned.id}`);
-      } catch (err) {
-        console.error("Failed to close detached session:", err);
-        closingRef.current = false;
-        return false;
       }
-    }
-    if (sessionId) localStorage.removeItem(`detached-session-${sessionId}`);
-    return true;
-  }, [emitCloseSession, isTauri, requestAuthoritativeClose, sessionId]);
+      if (sessionId) localStorage.removeItem(`detached-session-${sessionId}`);
+      return true;
+    },
+    [emitCloseSession, isTauri, requestAuthoritativeClose, sessionId],
+  );
 
   const handleReattach = useCallback(async () => {
     const s = activeSessionRef.current;
@@ -1201,9 +1209,30 @@ export const DetachedSessionContent: React.FC<{
       await confirmBehaviorWindowClose();
       return !emptySyncIntentWasCancelled();
     }
+    const sessionsToClose = () =>
+      sessionsRef.current.filter(
+        (owned) =>
+          !isLocalUiTool(owned) || authoritativeIdsRef.current.has(owned.id),
+      );
+    const closingSessions = sessionsToClose();
     if (warnRef.current && !skipNextConfirmRef.current) {
-      const confirmed = await requestCloseConfirmation();
-      if (!confirmed) {
+      const message = [
+        closeWindowPrompt,
+        ...closingSessions.map(formatSessionCloseLabel),
+      ].join("\n");
+      const confirmed = await requestCloseConfirmation(message);
+      if (
+        !confirmed ||
+        sessionsToClose().some(
+          (session) =>
+            !closingSessions.some(
+              (original) =>
+                original.id === session.id &&
+                original.connectionId === session.connectionId &&
+                original.backendSessionId === session.backendSessionId,
+            ),
+        )
+      ) {
         await cancelBehaviorWindowClose();
         return false;
       }
@@ -1213,7 +1242,7 @@ export const DetachedSessionContent: React.FC<{
       return false;
     }
     skipNextConfirmRef.current = false;
-    if (!(await disconnectOwnedSessions())) {
+    if (!(await disconnectOwnedSessions(sessionsToClose()))) {
       await cancelBehaviorWindowClose();
       return false;
     }
@@ -1229,6 +1258,7 @@ export const DetachedSessionContent: React.FC<{
     disconnectOwnedSessions,
     requestBehaviorWindowClose,
     requestCloseConfirmation,
+    closeWindowPrompt,
   ]);
 
   const handleCloseAttemptFailed = useCallback(
@@ -2311,14 +2341,14 @@ export const DetachedSessionContent: React.FC<{
         </div>
       </div>
       <ConfirmDialog
-        isOpen={showCloseConfirm}
-        message={t("dialogs.confirmCloseDetached") || "Close detached window?"}
+        isOpen={closeConfirmMessage !== null}
+        message={closeConfirmMessage ?? ""}
         onConfirm={() => resolveCloseConfirmation(true)}
         onCancel={() => resolveCloseConfirmation(false)}
       />
       <ConfirmDialog
         isOpen={tabCloseConfirm !== null}
-        message={`Close the active session "${tabCloseConfirm?.name}"?`}
+        message={tabCloseConfirm ? `Close ${tabCloseConfirm.label}?` : ""}
         onConfirm={() => {
           if (tabCloseConfirm)
             emitCloseSession(tabCloseConfirm.sessionId).catch(() => {});

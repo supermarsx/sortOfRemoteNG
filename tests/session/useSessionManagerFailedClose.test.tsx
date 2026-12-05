@@ -815,7 +815,7 @@ describe("handleSessionClose — sessions with no live transport", () => {
       closing = result.current.handleSessionClose(session.id);
     });
     expect(result.current.confirmDialog?.props.message).toContain(
-      "NAS session",
+      session.name,
     );
     await act(async () => {
       result.current.confirmDialog?.props.onCancel();
@@ -1943,9 +1943,11 @@ describe("handleSessionClose — one policy confirmation per close action", () =
       if (scenario.prompt) {
         expect(result.current.confirmDialog?.props.message).toContain(
           scenario.policy === "disconnect"
-            ? "remote session will be ended"
+            ? "Disconnect"
             : "keep running in the background",
         );
+        expect(result.current.confirmDialog?.props.message).toContain(session.name);
+        expect(result.current.confirmDialog?.props.message).toContain(session.hostname);
         expect(mocks.invoke).not.toHaveBeenCalled();
         act(() => result.current.confirmDialog?.props.onConfirm());
       } else expect(result.current.confirmDialog).toBeNull();
@@ -1985,7 +1987,7 @@ describe("handleSessionClose — one policy confirmation per close action", () =
       closing = result.current.handleSessionClose(session.id);
     });
     expect(result.current.confirmDialog?.props.message).toContain(
-      "remote session will be ended",
+      `Disconnect “${session.name}”`,
     );
     await act(async () => {
       result.current.confirmDialog?.props.onCancel();
@@ -2108,9 +2110,8 @@ describe("handleSessionClose — negative controls (live sessions keep fail-clos
     );
 
     expect(outcome).toBe("pending");
-    expect(result.current.confirmDialog?.props.message).toBe(
-      "dialogs.confirmClose",
-    );
+    expect(result.current.confirmDialog?.props.message).toContain(session.name);
+    expect(result.current.confirmDialog?.props.message).toContain(session.hostname);
     expect(sessions()).toHaveLength(1);
   });
 

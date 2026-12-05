@@ -162,7 +162,9 @@ const ConfirmDialogRequest: React.FC<ConfirmDialogProps> = ({
         showCloseButton={Boolean(onCancel)}
       />
       <ModalBody className="p-6">
-        <p className="text-[var(--color-text)] mb-6">{message}</p>
+        <p className="text-[var(--color-text)] mb-6 max-h-60 overflow-y-auto whitespace-pre-line break-words">
+          {message}
+        </p>
         <div className="flex justify-end space-x-3">
           {onCancel && (
             <button

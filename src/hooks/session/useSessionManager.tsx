@@ -75,6 +75,7 @@ import {
 import {
   DEFAULT_RDP_SESSION_CLOSE_POLICY,
   DEFAULT_SESSION_CLOSE_TIMEOUT_MS,
+  formatSessionCloseLabel,
   RDP_SESSION_FORCE_CLOSE_TIMEOUT_MS,
   type SessionCloseState,
   type SessionCloseStateById,
@@ -1163,7 +1164,7 @@ export const useSessionManager = () => {
 
     if (settings.singleConnectionMode && realSessions.length > 0) {
       const proceed = await showConfirm(
-        "Close existing connection and open new one?",
+        `Close existing connection${realSessions.length === 1 ? "" : "s"} ${realSessions.map(formatSessionCloseLabel).join(", ")} and open ${formatSessionCloseLabel(connection)}?`,
       );
       if (!proceed) {
         return;
@@ -1679,6 +1680,7 @@ export const useSessionManager = () => {
       session.connectionId,
     );
     const settings = settingsManager.getSettings();
+    const closeLabel = formatSessionCloseLabel(session);
     let disconnectRdpBackend = false;
     let preserveRdpBackend = false;
     const retryingVpnCleanup =
@@ -1722,7 +1724,7 @@ export const useSessionManager = () => {
       if (
         (confirmActive || warn) &&
         !(await showConfirm(
-          "Close this NAS session? Running file operations will be cancelled.",
+          `Close ${closeLabel}? Running file operations will be cancelled.`,
         ))
       )
         return false;
@@ -1822,35 +1824,26 @@ export const useSessionManager = () => {
             ? perConn
             : settings.rdpSessionClosePolicy ?? DEFAULT_RDP_SESSION_CLOSE_POLICY;
 
-        if (closePolicy === "ask") {
-          // Single confirmation — OK closes tab (session stays running), Cancel aborts.
-          const confirmed = await showConfirm(
-            "Close this RDP tab? The session will keep running in the background — you can reattach later from the RDP Sessions panel.",
-          );
-          if (!confirmed) return false;
-          preserveRdpBackend = true;
-        } else if (closePolicy === "disconnect") {
-          // Fully disconnect — ask for confirmation if warnOnClose is on
-          const shouldWarn = resolveConnectionWarnOnClose(
-            connection?.warnOnClose,
-            settings.warnOnClose,
-          );
-          if (shouldWarn || confirmActive) {
-            const confirmed = await showConfirm(
-              "Disconnect this RDP session? The remote session will be ended.",
-            );
-            if (!confirmed) return false;
-          }
-          disconnectRdpBackend = true;
-        } else {
+        if (closePolicy === "ask" || closePolicy === "detach") {
           if (
-            confirmActive &&
+            (closePolicy === "ask" || confirmActive) &&
             !(await showConfirm(
-              "Close this RDP tab? The session will keep running in the background — you can reattach later from the RDP Sessions panel.",
+              `Close the tab for ${closeLabel}? The session will keep running in the background. You can reattach it from the RDP Sessions panel.`,
             ))
           )
             return false;
           preserveRdpBackend = true;
+        } else {
+          const shouldWarn = resolveConnectionWarnOnClose(
+            connection?.warnOnClose,
+            settings.warnOnClose,
+          );
+          if (
+            (shouldWarn || confirmActive) &&
+            !(await showConfirm(`Disconnect ${closeLabel}?`))
+          )
+            return false;
+          disconnectRdpBackend = true;
         }
       }
     } else {
@@ -1865,9 +1858,7 @@ export const useSessionManager = () => {
         !abandoned
       ) {
         const confirmed = await showConfirm(
-          confirmActive
-            ? `Close the active session "${session.name}"?`
-            : t("dialogs.confirmClose"),
+          `${t("dialogs.confirmClose")} ${closeLabel}`,
         );
         if (!confirmed) return false;
       }
