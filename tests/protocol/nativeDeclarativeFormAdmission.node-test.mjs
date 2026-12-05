@@ -17,6 +17,29 @@ const fixture = readFileSync(
 );
 const setup = (steps = contract.loginSteps, connection = origin) =>
   loginSteps(steps, { connection, origins: contract.credentialOrigins });
+
+test("a form targeting _top may submit from the top-level document only", async (t) => {
+  const address = origin + "/clientarea/";
+  const top = host();
+  const topPage = page(t, top, address, fixture, setup());
+  topPage.$("form").target = "_top";
+  await top.advance(3000);
+  assert.equal(topPage.$("#login-widget-password").value, SECRET);
+  assert.equal(topPage.submits.length, 1);
+
+  const child = host();
+  const steps = structuredClone(contract.loginSteps);
+  steps[0].frame = "login";
+  const framedPage = page(t, child, address, fixture, setup(steps), {
+    frame: { name: "login", url: address },
+  });
+  framedPage.$("form").target = "_top";
+  await child.advance(3000);
+  assert.deepEqual(framedPage.signals, []);
+  assert.equal(framedPage.$("#login-widget-password").value, "");
+  assert.equal(framedPage.submits.length, 0);
+});
+
 const mutations = {
   malformedAction: (p) => p.$("form").setAttribute("action", "https://["),
   foreignBase: (p) => {

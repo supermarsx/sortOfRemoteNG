@@ -568,17 +568,18 @@ function declarativeClient() {
       form.getAttribute("method") ??
       "get"
     ).toLowerCase();
-    const context =
+    const context = (
       submitter?.getAttribute("formtarget") ??
       form.getAttribute("target") ??
       doc.querySelector("base[target]")?.getAttribute("target") ??
-      "";
+      ""
+    ).toLowerCase();
     return (
       action.origin === origin &&
       !action.username &&
       !action.password &&
       (spa || method === "post" || method === "dialog") &&
-      (!context || context.toLowerCase() === "_self")
+      (!context || context === "_self" || (topDocument && context === "_top"))
     );
   }
   function seek() {
