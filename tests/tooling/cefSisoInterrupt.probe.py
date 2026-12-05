@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import signal
 import subprocess
 import sys
@@ -90,9 +91,34 @@ def interrupt(command, root, env, out):
                 os.killpg(owned.pid, signal.SIGKILL)
 
 
+def supervisor_interrupt(command, root, env, out):
+    node = shutil.which("node")
+    assert node, "The patched supervisor requires the pinned Node runtime"
+    script = Path(__file__).with_name("cefSisoInterruptSupervisor.probe.mjs")
+    host = {key: os.environ[key] for key in (
+        "RUNNER_TEMP", "ImageOS", "ImageVersion", "RUNNER_ENVIRONMENT",
+    )}
+    result = subprocess.run(
+        [node, script, root, *command], cwd=root, env={**env, **host},
+        capture_output=True, timeout=46,
+    )
+    assert result.returncode == 0, (result.stdout[-3000:], result.stderr[-3000:])
+    assert b"Mac compile interrupt requested" in result.stdout, "The supervisor skipped SIGINT"
+    observations = [line for line in result.stdout.splitlines() if line.startswith(b'{"outcome"')]
+    assert len(observations) == 1
+    observation = json.loads(observations[0])
+    assert observation["outcome"] == "slice-ended" and observation["workerJoined"]
+    assert (out / "slow.started").exists() and not (out / "slow.ok").exists()
+    return observation["exitCode"], None
+
+
 def main():
     assert platform.machine() == "x86_64" and sys.platform in PACKAGES
-    with tempfile.TemporaryDirectory(prefix="cef-siso-interrupt-") as directory:
+    assert sys.argv[1:] in ([], ["--supervisor"])
+    supervised = bool(sys.argv[1:])
+    assert not supervised or sys.platform == "darwin"
+    parent = os.environ.get("RUNNER_TEMP") if supervised else None
+    with tempfile.TemporaryDirectory(prefix="cef-siso-interrupt-", dir=parent) as directory:
         root = Path(directory).resolve()
         executable = root / "siso"
         siso_sha = install_siso(executable)
@@ -104,7 +130,9 @@ def main():
         if sys.platform == "darwin":
             command.append("/usr/bin/caffeinate")
         command.extend((executable, "ninja", "--offline", "--local_jobs=1", "-C", out))
-        interrupt_exit, elapsed_ms = interrupt(command, root, env, out)
+        stop = supervisor_interrupt if supervised else interrupt
+        interrupt_exit, elapsed_ms = stop(command, root, env, out)
+        assert interrupt_exit != 0
         before = (out / "fast.ok").stat().st_mtime_ns
         (out / "resume").touch()
         resumed = subprocess.run(
@@ -115,6 +143,7 @@ def main():
         assert (out / "fast.ok").stat().st_mtime_ns == before
         print(json.dumps({
             "platform": sys.platform,
+            "supervised": supervised,
             "runnerImage": os.environ.get("ImageVersion"),
             "sisoSha256": siso_sha,
             "interruptExit": interrupt_exit,
