@@ -8846,10 +8846,14 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
   files.__rawFiles = rawFiles;
   const payload = Buffer.from(JSON.stringify(files));
   await fs.writeFile(path.join(base, "fixture-payload.json"), payload);
-  const program = `const fs=require('node:fs'),path=require('node:path');const root=process.argv[1],mode=process.argv[2];
+  const cacheFixture = new URL(
+    "./helpers/cefWindowsSisoCacheFixture.mjs",
+    import.meta.url,
+  ).href;
+  const program = `const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');const root=process.argv[1],mode=process.argv[2];
   if(mode==='nonzero')process.exit(7);
   if(mode==='nonzero-hostile'){process.stderr.write('SECRET_TOKEN private/source/path\\n');process.exit(7);}
-  function run(){const files=JSON.parse(fs.readFileSync(path.join(root,'fixture-payload.json'),'utf8'));
+  async function run(){const files=JSON.parse(fs.readFileSync(path.join(root,'fixture-payload.json'),'utf8'));
     function bind(value){if(value==='CHILD_PID')return process.pid;if(Array.isArray(value))return value.map(bind);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,bind(v)]));return value;}
     if(mode==='bad-job')files['jobs/full-sdk-source-gn/receipt.json'].logReadersStopped=false;
     if(mode==='missing-close')delete files['full-source-closed-verify-setup.json'];
@@ -8859,6 +8863,23 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
     if(mode==='wrong-header')rawFiles['source-checkout/src/out/Release_GN_arm64/gen/base/allocator/partition_allocator/src/partition_alloc/buildflags.h']=Buffer.from('invalid header').toString('base64');
     for(const [name,value]of Object.entries(files)){const file=path.join(root,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(bind(value)));}
     for(const [name,value]of Object.entries(rawFiles)){const file=path.join(root,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,Buffer.from(value,'base64'));}
+    const {modelSisoCache}=await import(${JSON.stringify(cacheFixture)});
+    const out=path.join(root,'source-checkout','src','out','Release_GN_arm64');
+    const entries=[
+      'args.gn',
+      'gen/base/allocator/partition_allocator/src/partition_alloc/buildflags.h',
+      'gen/cef/include/cef_config.h',
+    ].map(relative=>{
+      const file=path.join(out,relative),raw=fs.readFileSync(file);
+      fs.utimesSync(file,1700000000,1700000000);
+      return {
+        name:file.replaceAll(String.fromCharCode(92),'/'),
+        bytes:raw.length,
+        hash:createHash('sha256').update(raw).digest('hex'),
+        time:fs.statSync(file,{bigint:true}).mtimeNs,
+      };
+    });
+    fs.writeFileSync(path.join(out,'.siso_fs_state'),modelSisoCache(entries));
     process.stdout.write('created-fixed-fixture\\n');
     if(mode==='held-pipe'){require('node:child_process').spawn(process.execPath,['-e','setTimeout(()=>{},200)'],{stdio:['ignore',process.stdout,process.stderr],windowsHide:true});}
   }
@@ -11185,6 +11206,7 @@ async function parentEngineFixture(t, mode = "normal", overrides = {}) {
       const role=process.argv[1],root=process.argv[2],sha=process.argv[3],mode=process.argv[4];
       const packet=JSON.parse(fs.readFileSync(path.join(root,'full-sdk-engine-'+role+'-context.json')));
       const receipt=JSON.parse(fs.readFileSync(path.join(root,'jobs/full-sdk-source-gn/receipt.json')));receipt.elapsedMs=1000;
+      receipt.policyReadback.cpuRate=7500;
       receipt.rootPid=9000+['probe-clang','probe-link','cef-engine','package'].indexOf(role);receipt.rootCreationFiletime=String(receipt.rootPid*100);
       if(mode==='bad-job')receipt.activeAtEnd=1;
       const birth='888889',launch={kind:'windows-arm-full-sdk-engine-launch',role,ownPid:process.pid,ownCreationFiletime:birth,parentPid:packet.parentPid,parentCreationFiletime:packet.parentCreationFiletime,contextSha256:sha};
@@ -12500,6 +12522,7 @@ async function sourceParentBootstrapFixture(t, mode) {
   assert.equal(owner.closed, true);
   assert.equal(api.bootstrapOwners.has(bootstrap), false);
   assert.equal(api.leases.get(owner.lease).closed, true);
+  assert(operation, primary?.stack);
   assert.equal(operation.closed, true);
   assert.equal(api.sourceOperations.has(operationToken), false);
   assert.equal(operation.issued, false);
