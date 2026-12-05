@@ -977,6 +977,46 @@
         ]
       }
     },
+    "exchange-online-admin": {
+      "capability": "manual",
+      "declarativeLogin": {
+        "mode": "exclusive",
+        "credentialOrigins": ["https://login.microsoftonline.com"],
+        "passwordOnly": false,
+        "loginSteps": [
+          {
+            "kind": "identifier",
+            "origin": "https://login.microsoftonline.com",
+            "paths": ["/common/oauth2/v2.0/authorize"],
+            "selectors": {
+              "username": "form#i0281[name=\"f1\"] input#i0116[name=\"loginfmt\"][type=\"email\"]"
+            }
+          },
+          {
+            "kind": "submit",
+            "submission": "click",
+            "selectors": {
+              "control": "form#i0281[name=\"f1\"] input#idSIButton9[type=\"submit\"]"
+            }
+          },
+          {
+            "kind": "password",
+            "origin": "https://login.microsoftonline.com",
+            "paths": ["/common/oauth2/v2.0/authorize"],
+            "selectors": {
+              "password": "form#i0281[name=\"f1\"] input#i0118[name=\"passwd\"][type=\"password\"]:not(.moveOffScreen):not([aria-hidden=\"true\"])"
+            }
+          },
+          {
+            "kind": "submit",
+            "submission": "click",
+            "selectors": {
+              "control": "form#i0281[name=\"f1\"] input#idSIButton9[type=\"submit\"]"
+            }
+          }
+        ]
+      }
+    },
     "exchange-owa": {
       "capability": "known-form",
       "selectors": {

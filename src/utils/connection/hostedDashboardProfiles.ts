@@ -332,6 +332,13 @@ export const HOSTED_DASHBOARD_PROFILES: readonly HttpApplicationProfile[] = [
     "mailStorage",
     "Microsoft 365 work/school web mail with Microsoft Entra sign-in, tenant policy and interactive MFA. This is not on-premises Exchange OWA.",
   ),
+  hosted(
+    "exchange-online-admin",
+    "Exchange Online Admin Center",
+    "https://admin.exchange.microsoft.com/",
+    "management",
+    "Microsoft 365 Exchange administration. Sign in with a work or school account that has Exchange admin permissions. Account selection and tenant authentication challenges are handled by Microsoft Entra.",
+  ),
   EXCHANGE_OWA_PROFILE,
   ...(
     [

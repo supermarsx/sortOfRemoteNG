@@ -35,6 +35,7 @@ export const HOSTED_DASHBOARD_ICON_SUGGESTIONS = {
   "eaton-ups": "eaton",
   gmail: "gmail",
   "outlook-online": "outlook",
+  "exchange-online-admin": "exchange",
   "exchange-owa": "outlook",
   ddwrt: "ddwrt",
   freshtomato: "freshtomato",

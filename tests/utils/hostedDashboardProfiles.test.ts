@@ -50,6 +50,7 @@ const ids = [
   "eaton-ups",
   "gmail",
   "outlook-online",
+  "exchange-online-admin",
   "exchange-owa",
   "ddwrt",
   "freshtomato",
@@ -270,6 +271,22 @@ describe("source-reviewed dashboard presets", () => {
       "https://outlook.office.com/mail/",
     );
     expect(getHttpApplicationProfile("gitlab-com")?.capability).toBe("manual");
+  });
+
+  it("offers opt-in native Microsoft Entra sign-in for Exchange Online administration", () => {
+    const profile = getHttpApplicationProfile("exchange-online-admin")!;
+    expect(profile).toMatchObject({
+      label: "Exchange Online Admin Center",
+      hostedLoginUrl: "https://admin.exchange.microsoft.com/",
+      declarativeLoginMode: "exclusive",
+      declarativeLogin: {
+        credentialOrigins: ["https://login.microsoftonline.com"],
+      },
+    });
+    expect(getHttpApplicationLoginModes(profile)).toEqual(["manual", "form"]);
+    expect(
+      profile.declarativeLogin?.loginSteps.map(({ kind }) => kind),
+    ).toEqual(["identifier", "submit", "password", "submit"]);
   });
 
   it.each(["ddwrt", "freshtomato"])(
