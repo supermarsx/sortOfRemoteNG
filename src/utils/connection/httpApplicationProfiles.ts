@@ -19,6 +19,7 @@ import { PORKBUN_PROFILE } from "./porkbunProfile";
 import { EXCHANGE_ECP_PROFILE } from "./exchangeEcpProfile";
 import {
   exchangeMailboxFields,
+  normalizeExchangeMailboxOrder,
   normalizeExchangeMailboxes,
 } from "./exchangeMailboxPicker";
 import { normalizeExchangeOwaMailbox } from "./exchangeOwaProfile";
@@ -958,6 +959,9 @@ export function normalizeHttpApplicationSettings(
   const mailboxList = mailboxFields
     ? normalizeExchangeMailboxes(raw[mailboxFields.list])
     : undefined;
+  const mailboxOrder = mailboxFields
+    ? normalizeExchangeMailboxOrder(raw.exchangeMailboxOrder)
+    : undefined;
   const mailboxPickerValid =
     (raw.exchangeEcpMailboxes === undefined ||
       (id === "exchange-ecp" && mailboxList !== undefined)) &&
@@ -966,7 +970,10 @@ export function normalizeHttpApplicationSettings(
     (raw.exchangeEcpAskMailbox === undefined ||
       (id === "exchange-ecp" && typeof raw.exchangeEcpAskMailbox === "boolean")) &&
     (raw.exchangeOwaAskMailbox === undefined ||
-      (id === "exchange-owa" && typeof raw.exchangeOwaAskMailbox === "boolean"));
+      (id === "exchange-owa" && typeof raw.exchangeOwaAskMailbox === "boolean")) &&
+    (raw.exchangeRememberMailbox === undefined ||
+      (!!mailboxFields && typeof raw.exchangeRememberMailbox === "boolean")) &&
+    (raw.exchangeMailboxOrder === undefined || mailboxOrder !== undefined);
   // Drone CI's Git provider: one fail-closed group, only on drone-ci, and
   // required before form login may run (there is nothing else to type into).
   const droneScmGiven =
@@ -1024,6 +1031,10 @@ export function normalizeHttpApplicationSettings(
     ...(mailboxFields && mailboxList?.length
       ? { [mailboxFields.list]: mailboxList }
       : {}),
+    ...(mailboxFields && raw.exchangeRememberMailbox === true
+      ? { exchangeRememberMailbox: true }
+      : {}),
+    ...(mailboxOrder ? { exchangeMailboxOrder: mailboxOrder } : {}),
     ...(droneScm?.ok
       ? {
           droneScmProvider: droneScm.value.provider,

@@ -3161,6 +3161,8 @@ pub mod native_browser_owner {
             &["httpApplication", "exchangeEcpAskMailbox"],
             &["httpApplication", "exchangeOwaMailboxes"],
             &["httpApplication", "exchangeOwaAskMailbox"],
+            &["httpApplication", "exchangeRememberMailbox"],
+            &["httpApplication", "exchangeMailboxOrder"],
             &["httpAutomation", "items"],
             &["updatedAt"],
             &["httpAutomation", "folders"],

@@ -29,6 +29,16 @@
       "reason": "Controls the mailbox prompt in the open OWA tab. It gives no authority to open any additional origin or sign in."
     },
     {
+      "path": ["httpApplication", "exchangeRememberMailbox"],
+      "kind": "presentation",
+      "reason": "Default checkbox for remembering a submitted mailbox in the existing shortcut library."
+    },
+    {
+      "path": ["httpApplication", "exchangeMailboxOrder"],
+      "kind": "presentation",
+      "reason": "Display order of saved shortcuts in the mailbox picker."
+    },
+    {
       "path": ["httpAutomation", "items"],
       "kind": "library",
       "reason": "Saved script and macro library entries. The consent flags beside them stay in the digest."

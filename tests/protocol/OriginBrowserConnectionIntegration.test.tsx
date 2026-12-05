@@ -3913,10 +3913,17 @@ describe("real-origin connection-tab integration", () => {
         id,
         loginMode: "manual",
         ...(id === "exchange-owa"
-          ? { exchangeOwaMailbox: "current@example.test" }
+          ? {
+              exchangeOwaMailbox: "current@example.test",
+              exchangeRememberMailbox: true,
+              exchangeMailboxOrder: "name",
+            }
           : {}),
         [ask]: true,
-        [list]: [{ name: "Finance", address: "finance@example.test" }],
+        [list]: [
+          { name: "Finance", address: "finance@example.test" },
+          { name: "Accounts", address: "finance-team@example.test" },
+        ],
       },
     };
     f.context.state.connections = [exchange];
@@ -3935,11 +3942,21 @@ describe("real-origin connection-tab integration", () => {
       }),
     }));
     const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
-    expect(within(picker).getByRole("option", { name: "Finance (finance@example.test)" })).toBeVisible();
+    const savedOptions = within(picker).getAllByRole("option").slice(1);
+    expect(savedOptions[0]).toHaveTextContent(id === "exchange-owa" ? "Accounts" : "Finance");
     fireEvent.change(within(picker).getByLabelText("Mailbox address"), {
       target: { value: "shared+ops@example.test" },
     });
-    fireEvent.click(within(picker).getByRole("checkbox", { name: "Remember this mailbox" }));
+    const remember = within(picker).getByRole("checkbox", { name: "Remember this mailbox" });
+    if (id === "exchange-owa") {
+      expect(remember).toBeChecked();
+      fireEvent.click(remember);
+      expect(within(picker).queryByLabelText("Friendly name")).not.toBeInTheDocument();
+    } else {
+      expect(remember).not.toBeChecked();
+    }
+    fireEvent.click(remember);
+    expect(f.context.dispatchAndFlush).not.toHaveBeenCalled();
     fireEvent.change(within(picker).getByLabelText("Friendly name"), { target: { value: "Operations" } });
     fireEvent.click(within(picker).getByRole("button", { name: "Open mailbox" }));
     await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
@@ -3951,6 +3968,7 @@ describe("real-origin connection-tab integration", () => {
           ...exchange.httpApplication,
           [list]: [
             { name: "Finance", address: "finance@example.test" },
+            { name: "Accounts", address: "finance-team@example.test" },
             { name: "Operations", address: "shared+ops@example.test" },
           ],
         },

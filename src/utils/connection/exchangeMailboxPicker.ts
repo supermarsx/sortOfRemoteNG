@@ -1,8 +1,31 @@
-import type { ExchangeMailbox } from "../../types/connection/connection";
+import type {
+  ExchangeMailbox,
+  ExchangeMailboxOrder,
+} from "../../types/connection/connection";
 import { normalizeExchangeOwaMailbox } from "./exchangeOwaProfile";
 
 export const MAX_EXCHANGE_MAILBOXES = 50;
 export const MAX_EXCHANGE_MAILBOX_NAME = 100;
+
+export function normalizeExchangeMailboxOrder(
+  order: unknown,
+): ExchangeMailboxOrder | undefined {
+  if (order === "saved" || order === "name" || order === "address")
+    return order;
+}
+
+export function orderExchangeMailboxes<T extends ExchangeMailbox>(
+  entries: T[],
+  order: ExchangeMailboxOrder = "saved",
+): T[] {
+  if (order === "saved") return entries;
+  return [...entries].sort((a, b) =>
+    String(a[order] ?? "").localeCompare(String(b[order] ?? ""), undefined, {
+      sensitivity: "base",
+      numeric: true,
+    }),
+  );
+}
 
 export function exchangeMailboxFields(id?: string) {
   if (id === "exchange-ecp")

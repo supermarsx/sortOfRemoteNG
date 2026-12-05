@@ -84,7 +84,9 @@ import OriginExchangeMailbox from "./OriginExchangeMailbox";
 import {
   exchangeMailboxFields,
   isExchangeMailboxPage,
+  normalizeExchangeMailboxOrder,
   normalizeExchangeMailboxes,
+  orderExchangeMailboxes,
 } from "../../../utils/connection/exchangeMailboxPicker";
 import { resolveExchangeOwaInitialUrl } from "../../../utils/connection/exchangeOwaProfile";
 import { useOriginBrowserNotices } from "../../../hooks/protocol/useOriginBrowserNotices";
@@ -1993,6 +1995,7 @@ export default function OriginConnectionBrowser({
         <OriginExchangeMailbox
           key={identity}
           ask={mailboxApplication[mailboxFields.ask] === true}
+          rememberByDefault={mailboxApplication.exchangeRememberMailbox === true}
           stayLabel={
             mailboxApplication.id === "exchange-ecp"
               ? "Stay in ECP"
@@ -2000,10 +2003,11 @@ export default function OriginConnectionBrowser({
           }
           ready={canChooseExchangeMailbox}
           page={mailboxPage}
-          mailboxes={
+          mailboxes={orderExchangeMailboxes(
             normalizeExchangeMailboxes(mailboxApplication[mailboxFields.list]) ??
-            []
-          }
+              [],
+            normalizeExchangeMailboxOrder(mailboxApplication.exchangeMailboxOrder),
+          )}
           onRemember={canEdit ? rememberExchangeMailbox : undefined}
           onOpen={(address) => {
             assertShellOwner();
