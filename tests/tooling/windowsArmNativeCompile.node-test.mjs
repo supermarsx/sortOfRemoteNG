@@ -178,14 +178,13 @@ test("real Git autocrlf checkout binds canonical and actual bytes separately", a
     });
   try {
     git(["init", "--quiet"]);
-    git(["config", "core.autocrlf", "true"]);
     const name = ".github/workflows/windows-arm-native-tools.yml",
       canonical = Buffer.from("name: owned\non: workflow_dispatch\n");
     const object = git(["hash-object", "-w", "--stdin"], canonical)
       .toString()
       .trim();
     git(["update-index", "--add", "--cacheinfo", `100644,${object},${name}`]);
-    git(["checkout-index", "--force", "--all"]);
+    git(["-c", "core.autocrlf=true", "checkout-index", "--force", "--all"]);
     const actual = await readFile(path.join(directory, name)),
       blob = git(["cat-file", "blob", object]);
     assert.equal(
