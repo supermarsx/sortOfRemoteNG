@@ -692,7 +692,12 @@ describe("independent HTTP application security audit", () => {
     for (const path of NATIVE_BROWSER_AUTHORITY_EXCLUSIONS) {
       if (path[0] === "httpApplication") {
         expect(path).toHaveLength(2);
-        expect(["exchangeEcpAskMailbox", "exchangeEcpMailboxes"]).toContain(path[1]);
+        expect([
+          "exchangeEcpAskMailbox",
+          "exchangeEcpMailboxes",
+          "exchangeOwaAskMailbox",
+          "exchangeOwaMailboxes",
+        ]).toContain(path[1]);
       }
       expect(path[0]).not.toBe("httpAutoLoginSelectors");
       expect(path).not.toContain("customLogin");

@@ -2560,6 +2560,8 @@ export const CONNECTION_EDITOR_SEARCH_DESCRIPTORS = [
           "httpApplication.id",
           "httpApplication.meshOrigin",
           "httpApplication.exchangeOwaMailbox",
+          "httpApplication.exchangeOwaAskMailbox",
+          "httpApplication.exchangeOwaMailboxes",
           "httpApplication.exchangeEcpAskMailbox",
           "httpApplication.exchangeEcpMailboxes",
         ],

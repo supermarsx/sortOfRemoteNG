@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Checkbox } from "../../ui/forms";
-import type { ExchangeEcpMailbox } from "../../../types/connection/connection";
-import { MAX_ECP_MAILBOX_NAME } from "../../../utils/connection/exchangeEcpProfile";
+import type { ExchangeMailbox } from "../../../types/connection/connection";
+import { MAX_EXCHANGE_MAILBOX_NAME } from "../../../utils/connection/exchangeMailboxPicker";
 import {
   EXCHANGE_OWA_MAILBOX_ERROR,
   normalizeExchangeOwaMailbox,
@@ -9,15 +9,17 @@ import {
 
 interface Props {
   ask: boolean;
+  stayLabel: string;
   ready: boolean;
   page: string;
-  mailboxes: ExchangeEcpMailbox[];
-  onRemember?: (mailbox: ExchangeEcpMailbox) => Promise<void>;
+  mailboxes: ExchangeMailbox[];
+  onRemember?: (mailbox: ExchangeMailbox) => Promise<void>;
   onOpen: (address: string) => void;
 }
 
-export default function OriginExchangeEcpMailbox({
+export default function OriginExchangeMailbox({
   ask,
+  stayLabel,
   ready,
   page,
   mailboxes,
@@ -154,7 +156,7 @@ export default function OriginExchangeEcpMailbox({
               Friendly name
               <input
                 className="sor-form-input block"
-                maxLength={MAX_ECP_MAILBOX_NAME}
+                maxLength={MAX_EXCHANGE_MAILBOX_NAME}
                 value={name}
                 disabled={busy}
                 onChange={(event) => setName(event.target.value)}
@@ -172,7 +174,7 @@ export default function OriginExchangeEcpMailbox({
         disabled={busy}
         onClick={() => setOpen(false)}
       >
-        Stay in ECP
+        {stayLabel}
       </button>
       {error && (
         <span role="alert" className="text-error">

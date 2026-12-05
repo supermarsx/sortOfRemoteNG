@@ -3159,6 +3159,8 @@ pub mod native_browser_owner {
             &["httpBookmarks"],
             &["httpApplication", "exchangeEcpMailboxes"],
             &["httpApplication", "exchangeEcpAskMailbox"],
+            &["httpApplication", "exchangeOwaMailboxes"],
+            &["httpApplication", "exchangeOwaAskMailbox"],
             &["httpAutomation", "items"],
             &["updatedAt"],
             &["httpAutomation", "folders"],

@@ -19,6 +19,16 @@
       "reason": "Controls a desktop mailbox prompt after the ECP page has loaded. It gives no authority to open any additional origin or sign in."
     },
     {
+      "path": ["httpApplication", "exchangeOwaMailboxes"],
+      "kind": "library",
+      "reason": "Named OWA mailbox shortcuts selected within the open tab under its existing origin policy."
+    },
+    {
+      "path": ["httpApplication", "exchangeOwaAskMailbox"],
+      "kind": "presentation",
+      "reason": "Controls the mailbox prompt in the open OWA tab. It gives no authority to open any additional origin or sign in."
+    },
+    {
       "path": ["httpAutomation", "items"],
       "kind": "library",
       "reason": "Saved script and macro library entries. The consent flags beside them stay in the digest."

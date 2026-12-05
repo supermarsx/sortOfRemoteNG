@@ -55,6 +55,27 @@ const mailboxValue = () =>
   ) as Partial<Connection>;
 
 describe("on-premises Exchange OWA application", () => {
+  it("configures the per-session picker alongside the fixed secondary mailbox", () => {
+    render(<MailboxFixture />);
+    fireEvent.change(screen.getByLabelText("Secondary mailbox (optional)"), {
+      target: { value: "default@example.test" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ask which mailbox to open" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add mailbox" }));
+    fireEvent.change(screen.getByLabelText("Friendly name"), {
+      target: { value: "Operations" },
+    });
+    fireEvent.change(screen.getByLabelText("Mailbox address"), {
+      target: { value: "ops@example.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save mailbox" }));
+    expect(normalizeHttpApplicationSettings(mailboxValue().httpApplication)).toMatchObject({
+      id: "exchange-owa",
+      exchangeOwaMailbox: "default@example.test",
+      exchangeOwaAskMailbox: true,
+      exchangeOwaMailboxes: [{ name: "Operations", address: "ops@example.test" }],
+    });
+  });
   it.each(["manual", "form"] as const)(
     "edits the optional target without changing %s login consent or primary credentials",
     (loginMode) => {
