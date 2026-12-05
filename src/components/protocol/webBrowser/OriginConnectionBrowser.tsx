@@ -327,6 +327,7 @@ export default function OriginConnectionBrowser({
   const [healthOpen, setHealthOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [recordingOpen, setRecordingOpen] = useState(false);
+  const [mailboxOpen, setMailboxOpen] = useState(false);
   const addressRef = useRef<HTMLInputElement>(null);
   // Native builds a saved tab's source from the saved row alone, so the
   // target follows a saved host or scheme edit that the session row predates.
@@ -378,6 +379,7 @@ export default function OriginConnectionBrowser({
     healthOpen ||
     securityOpen ||
     recordingOpen ||
+    mailboxOpen ||
     overlayOpen;
   const popupBridge = useNativeOriginPopupBridge();
   const sshStarting = useRef(true);
@@ -1126,7 +1128,8 @@ export default function OriginConnectionBrowser({
       bookmarksOpen ||
       credentialsOpen ||
       healthOpen ||
-      recordingOpen,
+      recordingOpen ||
+      mailboxOpen,
     identity: snapshot?.identity ?? null,
     documentReady: snapshot?.documentLoaded === true && !snapshot?.loadFailure,
     navigationKey: JSON.stringify([
@@ -1358,13 +1361,41 @@ export default function OriginConnectionBrowser({
     mailboxFields &&
       mailboxApplication &&
       !mailboxApplication.invalid &&
-      attached &&
+      selectedViewAvailable &&
       !selectedPopupId &&
       !snapshot?.loading &&
       snapshot?.documentLoaded &&
       !snapshot.loadFailure &&
       isExchangeMailboxPage(mailboxApplication.id, initialUrl, mailboxPage),
   );
+  const readyMailboxPage = useRef<{
+    page: string;
+    startPage: string;
+    authoritySignature: typeof source.authoritySignature;
+    assertOwner: () => void;
+  } | null>(null);
+  useLayoutEffect(() => {
+    readyMailboxPage.current = canChooseExchangeMailbox
+      ? {
+          page: mailboxPage,
+          startPage: initialUrl,
+          authoritySignature: source.authoritySignature,
+          assertOwner: assertShellOwner,
+        }
+      : null;
+  });
+  const assertMailboxPage = () => {
+    const current = readyMailboxPage.current;
+    if (
+      !current ||
+      current.page !== mailboxPage ||
+      current.startPage !== initialUrl ||
+      current.authoritySignature !== source.authoritySignature
+    ) {
+      throw new Error("The mailbox page changed.");
+    }
+    current.assertOwner();
+  };
   const rememberExchangeMailbox = async (mailbox: ExchangeMailbox) => {
     assertShellOwner();
     const scope = context.databaseAvailability;
@@ -1403,34 +1434,34 @@ export default function OriginConnectionBrowser({
         httpApplication: { ...application, [mailboxFields.list]: mailboxes },
       },
     });
-    assertShellOwner();
+    assertMailboxPage();
   };
   const latestAttempt = useRef(identity);
-  const [bookmarkNavigation, setBookmarkNavigation] = useState<{
+  const [toolbarNavigation, setToolbarNavigation] = useState<{
     attempt: string;
     url: string;
     assertCurrent: () => void;
   } | null>(null);
   useEffect(() => {
-    if (!bookmarkNavigation) return;
+    if (!toolbarNavigation) return;
     if (
       !ownerAvailable ||
       !isActive ||
-      bookmarkNavigation.attempt !== identity
+      toolbarNavigation.attempt !== identity
     ) {
-      setBookmarkNavigation(null);
+      setToolbarNavigation(null);
       return;
     }
     if (!attached) return;
-    setBookmarkNavigation(null);
+    setToolbarNavigation(null);
     try {
-      bookmarkNavigation.assertCurrent();
-      navigateTo(bookmarkNavigation.url);
+      toolbarNavigation.assertCurrent();
+      navigateTo(toolbarNavigation.url);
     } catch {
       setNavigationError(true);
     }
   }, [
-    bookmarkNavigation,
+    toolbarNavigation,
     ownerAvailable,
     isActive,
     identity,
@@ -1923,6 +1954,42 @@ export default function OriginConnectionBrowser({
           enabled={attached && !browserConfigInvalid}
           defaultZoom={browserConfig.defaultZoomPercent}
         />
+        {mailboxFields && mailboxApplication && (
+          <OriginExchangeMailbox
+            key={identity}
+            ask={mailboxApplication[mailboxFields.ask] === true}
+            rememberByDefault={
+              mailboxApplication.exchangeRememberMailbox === true
+            }
+            stayLabel={
+              mailboxApplication.id === "exchange-ecp"
+                ? "Stay in ECP"
+                : "Stay in current mailbox"
+            }
+            ready={canChooseExchangeMailbox}
+            canOpen={attached}
+            page={mailboxPage}
+            mailboxes={orderExchangeMailboxes(
+              normalizeExchangeMailboxes(
+                mailboxApplication[mailboxFields.list],
+              ) ?? [],
+              normalizeExchangeMailboxOrder(
+                mailboxApplication.exchangeMailboxOrder,
+              ),
+            )}
+            onRemember={canEdit ? rememberExchangeMailbox : undefined}
+            assertOwner={assertShellOwner}
+            onOverlayChange={setMailboxOpen}
+            onOpen={(address) => {
+              assertMailboxPage();
+              setToolbarNavigation({
+                attempt: identity,
+                url: resolveExchangeOwaInitialUrl(initialUrl, address),
+                assertCurrent: assertMailboxPage,
+              });
+            }}
+          />
+        )}
         <OriginMoreMenu
           key={`more:${identity}:${ownerAvailable}`}
           currentUrl={snapshot?.currentUrl}
@@ -1973,7 +2040,7 @@ export default function OriginConnectionBrowser({
             hideNative={hide}
             onOverlayChange={setBookmarksOpen}
             onNavigate={(url, assertCurrent) =>
-              setBookmarkNavigation({ attempt: identity, url, assertCurrent })
+              setToolbarNavigation({ attempt: identity, url, assertCurrent })
             }
             onOpenInNewTab={(url, assertCurrent) => {
               // Same queued, presentation-fenced path as "Open in new tab" in
@@ -1991,30 +2058,6 @@ export default function OriginConnectionBrowser({
             automation={automation}
           />
         )}
-      {mailboxFields && mailboxApplication && (
-        <OriginExchangeMailbox
-          key={identity}
-          ask={mailboxApplication[mailboxFields.ask] === true}
-          rememberByDefault={mailboxApplication.exchangeRememberMailbox === true}
-          stayLabel={
-            mailboxApplication.id === "exchange-ecp"
-              ? "Stay in ECP"
-              : "Stay in current mailbox"
-          }
-          ready={canChooseExchangeMailbox}
-          page={mailboxPage}
-          mailboxes={orderExchangeMailboxes(
-            normalizeExchangeMailboxes(mailboxApplication[mailboxFields.list]) ??
-              [],
-            normalizeExchangeMailboxOrder(mailboxApplication.exchangeMailboxOrder),
-          )}
-          onRemember={canEdit ? rememberExchangeMailbox : undefined}
-          onOpen={(address) => {
-            assertShellOwner();
-            navigateTo(resolveExchangeOwaInitialUrl(initialUrl, address));
-          }}
-        />
-      )}
       {settings.mcpServer?.enabled &&
         selectedViewAvailable &&
         attached &&

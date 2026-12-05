@@ -37,6 +37,7 @@ interface ToolbarPopoverProps {
   onOpenChange?: (open: boolean) => void;
   onPointerDown?: React.PointerEventHandler<HTMLButtonElement>;
   beforeOpen?: () => Promise<void>;
+  autoOpen?: boolean;
   suspended?: boolean;
   dismissRevision?: number;
   children: (surface: {
@@ -59,6 +60,7 @@ export function OriginToolbarPopover({
   onOpenChange,
   onPointerDown,
   beforeOpen,
+  autoOpen = false,
   suspended = false,
   dismissRevision = 0,
   children,
@@ -70,6 +72,7 @@ export function OriginToolbarPopover({
   const latest = useRef({ eligible, canOpen, scope });
   latest.current = { eligible, canOpen, scope };
   const alive = useRef(false);
+  const prompted = useRef(false);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -84,6 +87,43 @@ export function OriginToolbarPopover({
       anchorRef.current?.focus({ preventScroll: true });
     setOpened(null);
   }, []);
+  const openOwned = useCallback(() => {
+    if (!eligible || !canOpen || document.hidden) return;
+    try {
+      assertOwner();
+      const show = () => {
+        if (
+          !alive.current ||
+          !latest.current.eligible ||
+          !latest.current.canOpen ||
+          latest.current.scope !== scope ||
+          document.hidden
+        )
+          return;
+        assertOwner();
+        setOpened({ scope });
+      };
+      if (beforeOpen)
+        void beforeOpen()
+          .then(show)
+          .catch(() => {});
+      else show();
+    } catch {
+      /* The owning session changed before the popup opened. */
+    }
+  }, [eligible, canOpen, scope, assertOwner, beforeOpen]);
+  useEffect(() => {
+    if (
+      !autoOpen ||
+      prompted.current ||
+      !eligible ||
+      !canOpen ||
+      document.hidden
+    )
+      return;
+    prompted.current = true;
+    if (!open) openOwned();
+  }, [autoOpen, eligible, canOpen, open, openOwned]);
   const previousDismiss = useRef(dismissRevision);
   useEffect(() => {
     if (previousDismiss.current !== dismissRevision) {
@@ -110,9 +150,12 @@ export function OriginToolbarPopover({
       // PopoverSurface reveals its portal in the first frame. Wait for that
       // commit before focusing: browsers reject focus inside a hidden panel.
       frame = requestAnimationFrame(() => {
-        panelRef.current
-          ?.querySelector<HTMLElement>("button:not(:disabled)")
-          ?.focus({ preventScroll: true });
+        const panel = panelRef.current;
+        const target =
+          panel?.querySelector<HTMLElement>(
+            "[data-popover-initial-focus]:not(:disabled)",
+          ) ?? panel?.querySelector<HTMLElement>("button:not(:disabled)");
+        target?.focus({ preventScroll: true });
       });
     });
     const leave = (event: FocusEvent) => {
@@ -138,7 +181,16 @@ export function OriginToolbarPopover({
     <div
       className="contents"
       onKeyDownCapture={(event) => {
-        if (open && event.key === "Escape") {
+        if (
+          open &&
+          event.key === "Escape" &&
+          !(
+            event.target instanceof Element &&
+            event.target.closest(
+              '.sor-select-dropdown, [role="combobox"][aria-expanded="true"]',
+            )
+          )
+        ) {
           event.preventDefault();
           event.stopPropagation();
           close();
@@ -154,32 +206,7 @@ export function OriginToolbarPopover({
         className={`sor-btn sor-icon-btn-sm relative shrink-0 ${open ? "bg-primary/15 text-primary" : "text-[var(--color-textSecondary)]"}`}
         disabled={!eligible || (!open && !canOpen)}
         onPointerDown={onPointerDown}
-        onClick={() => {
-          if (open) return close();
-          if (!eligible || !canOpen || document.hidden) return;
-          try {
-            assertOwner();
-            const show = () => {
-              if (
-                !alive.current ||
-                !latest.current.eligible ||
-                !latest.current.canOpen ||
-                latest.current.scope !== scope ||
-                document.hidden
-              )
-                return;
-              assertOwner();
-              setOpened({ scope });
-            };
-            if (beforeOpen)
-              void beforeOpen()
-                .then(show)
-                .catch(() => {});
-            else show();
-          } catch {
-            /* The owning session changed before the click. */
-          }
-        }}
+        onClick={open ? close : openOwned}
       >
         {icon}
       </button>
