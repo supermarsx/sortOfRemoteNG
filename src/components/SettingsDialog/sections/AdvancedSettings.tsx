@@ -220,7 +220,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
         title={
           <span className="flex items-center gap-2">
             Memory Watchdog
-            <InfoTooltip text="Monitors JS heap and system RAM usage and surfaces a non-destructive alert when thresholds are exceeded." />
+            <InfoTooltip text="Monitors JS heap and system RAM. In-app alerts appear when usage rises quickly near capacity." />
           </span>
         }
       />
@@ -230,7 +230,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
           settingKey="memoryWatchdog.enabled"
           icon={<Cpu size={16} />}
           label="Enable memory watchdog"
-          description="Monitor JS heap and system RAM and alert when pressure thresholds are exceeded."
+          description="Alert when JS heap or system RAM rises quickly near capacity."
           checked={mw.enabled}
           onChange={(v) => update({ enabled: v })}
           infoTooltip="When disabled, no memory monitoring or proactive pressure alert runs."
@@ -277,7 +277,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
             max={8192}
             unit="MB"
             onChange={(v) => update({ heapCriticalMb: v })}
-            infoTooltip="Main-window JS heap usage that surfaces an in-app overlay."
+            infoTooltip="Main-window JS heap usage that registers critical pressure in diagnostics."
           />
           <SettingsNumberRow
             settingKey="memoryWatchdog.heapKillMb"
@@ -288,7 +288,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
             max={16384}
             unit="MB"
             onChange={(v) => update({ heapKillMb: v })}
-            infoTooltip="Main-window JS heap usage that raises the highest-severity alert. Active connections remain running."
+            infoTooltip="Main-window JS heap usage that registers the highest pressure level in diagnostics."
           />
 
           <SubGroupHeader
@@ -327,7 +327,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
             max={16384}
             unit="MB"
             onChange={(v) => updateDetached({ heapKillMb: v })}
-            infoTooltip="Detached-window JS heap usage that raises the highest-severity alert without closing the window."
+            infoTooltip="Detached-window JS heap usage that registers the highest pressure level in diagnostics."
           />
 
           <SubGroupHeader icon={<HardDrive size={11} />} label="System RAM" />
@@ -352,7 +352,7 @@ const MemoryWatchdogSection: React.FC<AdvancedSettingsProps> = ({
             max={99}
             unit="%"
             onChange={(v) => update({ systemKillPct: v })}
-            infoTooltip="OS-level physical RAM usage that raises the highest-severity alert. Requires the Tauri backend command; the watchdog never closes sessions automatically."
+            infoTooltip="OS-level physical RAM usage that registers the highest pressure level in diagnostics."
           />
         </div>
       </Card>

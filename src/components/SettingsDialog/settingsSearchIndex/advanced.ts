@@ -49,7 +49,7 @@ export const ADVANCED_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "memoryWatchdog.enabled",
     label: "Enable memory watchdog",
     description:
-      "Monitor JS heap and system RAM and alert when pressure thresholds are exceeded. When disabled, no memory monitoring or proactive pressure alert runs.",
+      "Monitor JS heap and system RAM and alert when usage rises quickly near capacity.",
     tags: [
       "memory",
       "watchdog",
@@ -107,7 +107,7 @@ export const ADVANCED_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "memoryWatchdog.heapCriticalMb",
     label: "Main heap — Critical",
     description:
-      "Main-window JS heap usage that surfaces an in-app overlay, in megabytes.",
+      "Main-window JS heap usage that registers critical pressure in diagnostics, in megabytes.",
     tags: [
       "memory",
       "heap",
@@ -128,7 +128,7 @@ export const ADVANCED_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "memoryWatchdog.heapKillMb",
     label: "Main heap — Pressure",
     description:
-      "Main-window JS heap usage that raises the highest-severity alert, in megabytes. Active connections remain running.",
+      "Main-window JS heap usage that registers the highest pressure level in diagnostics, in megabytes.",
     tags: [
       "memory",
       "heap",
@@ -188,7 +188,7 @@ export const ADVANCED_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "memoryWatchdog.detached.heapKillMb",
     label: "Detached heap — Pressure",
     description:
-      "Detached-window JS heap usage that raises the highest-severity alert without closing the window.",
+      "Detached-window JS heap usage that registers the highest pressure level in diagnostics, in megabytes.",
     tags: [
       "memory",
       "heap",
@@ -227,7 +227,7 @@ export const ADVANCED_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "memoryWatchdog.systemKillPct",
     label: "System RAM — Pressure",
     description:
-      "OS-level physical RAM usage percentage that raises the highest-severity alert. The watchdog never closes sessions automatically.",
+      "OS-level physical RAM usage that registers the highest pressure level in diagnostics, as a percentage.",
     tags: [
       "memory",
       "ram",

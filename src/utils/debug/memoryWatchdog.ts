@@ -37,6 +37,8 @@ export interface MemoryWatchdogConfig {
   onKill?: (stats: MemoryStats) => void;
   /** Receives pressure and recovery transitions. */
   onStatusChange?: (status: MemoryWatchdogStatus) => void;
+  /** Receives one alert per period of rapid growth near a memory limit. */
+  onGrowthAlert?: (alert: MemoryGrowthAlert | null) => void;
 }
 
 export interface MemoryStats {
@@ -60,6 +62,11 @@ export interface MemoryWatchdogStatus {
   source: MemoryPressureSource;
   stats: MemoryStats;
   windowLabel: string;
+}
+
+export interface MemoryGrowthAlert {
+  source: "heap" | "system";
+  stats: MemoryStats;
 }
 
 /** Severity as last evaluated; "normal" means no threshold is exceeded. */
@@ -132,6 +139,9 @@ const MAX_HEAP_CRITICAL_MB = 8192;
 const MAX_HEAP_PRESSURE_MB = 16_384;
 const REQUIRED_CONSECUTIVE_SAMPLES = 2;
 const EXIT_HYSTERESIS_RATIO = 0.9;
+const ALERT_GROWTH_WINDOW_MS = 30_000;
+const ALERT_GROWTH_POINTS = 5;
+const ALERT_NEAR_LIMIT_PCT = { heap: 75, system: 90 };
 
 const noop = () => {};
 
@@ -148,6 +158,7 @@ const defaultConfig: Required<MemoryWatchdogConfig> = {
   onCritical: noop,
   onKill: noop,
   onStatusChange: noop,
+  onGrowthAlert: noop,
 };
 
 function finiteOrDefault(value: number | undefined, fallback: number): number {
@@ -245,6 +256,10 @@ export function normalizeMemoryWatchdogConfig(
       typeof config.onStatusChange === "function"
         ? config.onStatusChange
         : defaultConfig.onStatusChange,
+    onGrowthAlert:
+      typeof config.onGrowthAlert === "function"
+        ? config.onGrowthAlert
+        : defaultConfig.onGrowthAlert,
   };
 }
 
@@ -339,6 +354,11 @@ export class MemoryWatchdog {
   private timeoutId: ReturnType<typeof setTimeout> | null = null;
   private config: Required<MemoryWatchdogConfig>;
   private history: { usedMb: number; time: number }[] = [];
+  private growthSamples: Record<
+    MemorySampleSource,
+    { usedPct: number; time: number }[]
+  > = { heap: [], system: [] };
+  private growthAlertSource: MemorySampleSource | null = null;
   private running = false;
   private generation = 0;
   private currentSeverity: ActiveSeverity = "normal";
@@ -391,6 +411,8 @@ export class MemoryWatchdog {
     this.cancelSystemDelivery();
     this.removeVisibilityListener();
     this.history = [];
+    this.growthSamples = { heap: [], system: [] };
+    this.growthAlertSource = null;
     this.latestSystemMemory = null;
     this.nextSystemProbeAt = 0;
     this.currentSeverity = "normal";
@@ -607,6 +629,7 @@ export class MemoryWatchdog {
   }
 
   private evaluate(stats: MemoryStats, sampleSource: MemorySampleSource): void {
+    this.updateGrowthAlert(stats, sampleSource);
     if (sampleSource === "heap") {
       this.updateHeapSeverity(stats);
     } else {
@@ -651,6 +674,54 @@ export class MemoryWatchdog {
       stats,
       windowLabel: this.config.windowLabel,
     });
+  }
+
+  private updateGrowthAlert(
+    stats: MemoryStats,
+    source: MemorySampleSource,
+  ): void {
+    const usedPct =
+      source === "heap"
+        ? stats.limitMb > 0
+          ? (stats.usedMb / stats.limitMb) * 100
+          : undefined
+        : stats.system?.usedPct;
+    if (usedPct === undefined) {
+      this.growthSamples[source] = [];
+      return;
+    }
+
+    const time = stats.timestamp;
+    const recent = this.growthSamples[source]
+      .filter(
+        (sample) =>
+          sample.time >= time - ALERT_GROWTH_WINDOW_MS && sample.time < time,
+      )
+      .slice(-30);
+    this.growthSamples[source] = [...recent, { usedPct, time }];
+
+    const nearLimit = ALERT_NEAR_LIMIT_PCT[source];
+    if (this.growthAlertSource) {
+      if (
+        this.growthAlertSource === source &&
+        usedPct < nearLimit - ALERT_GROWTH_POINTS
+      ) {
+        this.growthAlertSource = null;
+        this.growthSamples[source] = [{ usedPct, time }];
+        this.callSafely(this.config.onGrowthAlert, null);
+      }
+      return;
+    }
+
+    const baseline = recent[0];
+    if (
+      baseline &&
+      usedPct >= nearLimit &&
+      usedPct - baseline.usedPct >= ALERT_GROWTH_POINTS
+    ) {
+      this.growthAlertSource = source;
+      this.callSafely(this.config.onGrowthAlert, { source, stats });
+    }
   }
 
   private updateHeapSeverity(stats: MemoryStats): void {
@@ -830,6 +901,7 @@ export class MemoryWatchdog {
       this.clearScheduledHeapProbe();
       this.cancelSystemDelivery();
       this.resetTransitionSamples();
+      this.growthSamples = { heap: [], system: [] };
       this.latestSystemMemory = null;
       this.nextSystemProbeAt = 0;
       return;
