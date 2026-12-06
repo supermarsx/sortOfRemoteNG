@@ -41,7 +41,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const REPOSITORY = "supermarsx/sortOfRemoteNG";
 const NATIVE_WORKFLOW = ".github/workflows/cef-runtime-acceptance.yml";
 export const ENGINEERING_PRODUCER =
-  "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98";
+  "f10bed7ae33312e2bb677f83b971daa20bb7ad7e88d9258f59416dafa9a53e4f";
 export const ENGINEERING_PRODUCERS = Object.freeze({
   // Code tree digest of the actual successful engineering SDK producer run
   // 44265831643 (head cc60f0d3b4fa4fe99922c547253a715da8ded433); it equals
@@ -52,8 +52,7 @@ export const ENGINEERING_PRODUCERS = Object.freeze({
   // Source bindings only. A future actual successful run and both independent
   // completion/native seals are still mandatory; no failed run is selected.
   "x86_64-apple-darwin": ENGINEERING_PRODUCER,
-  "aarch64-apple-darwin":
-    "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98",
+  "aarch64-apple-darwin": ENGINEERING_PRODUCER,
 });
 export const ENGINEERING_REVIEW_KIND =
   "sorng-cef-engineering-sdk-publication-review";

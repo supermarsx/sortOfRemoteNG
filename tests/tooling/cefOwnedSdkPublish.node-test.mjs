@@ -1174,6 +1174,44 @@ function engineeringFixture(target = "x86_64-apple-darwin") {
             assert.equal(row.mode, "100644");
             row.sha = sha;
           }
+          assert.equal(
+            codeTreeDigest(rows),
+            "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98",
+          );
+          // Exact producer tree delta through 09affdf99. The SDK and native
+          // acceptance transport in this fixture remain modeled.
+          const reviewedMacBlobs = {
+            ".github/workflows/cef-engineering-checkpoint.yml":
+              "d90261a6ed260e871554b9be93b1781205ae8451",
+            "scripts/cef-engineering-checkpoint.mjs":
+              "915139c7d545668bffe1003261a2379e09e067e3",
+            "scripts/cef-runtime-ci.mjs":
+              "b723ed5e56a2f5d8c4122bf7193294cc09653525",
+            "scripts/lib/browser-custom-runtime.mjs":
+              "63070604a0146bdd1669a2fc04fae1d8db693e74",
+            "scripts/lib/cef-checkpoint-archive.py":
+              "156ce2d6c66aa7c84b633098af7ad7fa2239333f",
+            "scripts/lib/cef-engineering-checkpoint.mjs":
+              "f96f868d572ba3ccf9fd6c6b774f2a4dad849127",
+            "scripts/lib/cef-mac-process-census.py":
+              "3e699ba82ffd8b082f62126e701fe1cdf158c69b",
+            "scripts/lib/cef-mac-source-metadata.mjs":
+              "76e250ddc05d113180d8a1634e9d96be1daa9073",
+            "scripts/lib/cef-windows-arm-sdk-origin.mjs":
+              "25527fc6303adf9638de3cee72ee989da42e1066",
+          };
+          for (const [name, sha] of Object.entries(reviewedMacBlobs)) {
+            const row = rows.find((item) => item.path === name);
+            assert(row);
+            assert.equal(row.mode, "100644");
+            row.sha = sha;
+          }
+          rows.push({
+            path: "scripts/lib/cef-mac-gcs-normalize.py",
+            type: "blob",
+            mode: "100644",
+            sha: "006ebd00c2d6d2be92ddeea71df4c05366328d63",
+          });
           return rows;
         })();
   assert.equal(codeTreeDigest(rows), ENGINEERING_PRODUCERS[target]);
@@ -1486,6 +1524,19 @@ const linuxActualProducerBinding = [
 // Restores the adapter before the Linux ARM64 binding was moved from the
 // placeholder to the actual producer run's code tree digest.
 function withoutLinuxActualProducerBinding(raw) {
+  for (const [current, prior] of [
+    [
+      'export const ENGINEERING_PRODUCER =\n  "f10bed7ae33312e2bb677f83b971daa20bb7ad7e88d9258f59416dafa9a53e4f";',
+      'export const ENGINEERING_PRODUCER =\n  "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98";',
+    ],
+    [
+      '  "aarch64-apple-darwin": ENGINEERING_PRODUCER,',
+      '  "aarch64-apple-darwin":\n    "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98",',
+    ],
+  ]) {
+    assert.equal(raw.split(current).length, 2);
+    raw = raw.replace(current, prior);
+  }
   const [current, prior] = linuxActualProducerBinding;
   assert.equal(raw.split(current).length, 2);
   return raw.replace(current, prior);
@@ -1664,7 +1715,7 @@ test("failed Intel producer retarget restores the entire prior adapter and keeps
 test("engineering publication exact target producers select repaired source without source-only admission", () => {
   assert.equal(
     ENGINEERING_PRODUCER,
-    "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98",
+    "f10bed7ae33312e2bb677f83b971daa20bb7ad7e88d9258f59416dafa9a53e4f",
   );
   assert.equal(
     ENGINEERING_PRODUCERS["x86_64-apple-darwin"],
@@ -1672,7 +1723,7 @@ test("engineering publication exact target producers select repaired source with
   );
   assert.equal(
     ENGINEERING_PRODUCERS["aarch64-apple-darwin"],
-    "1d887cc2c671e195fe25ffc96f835502e4bec208329f9b3fa3996b8ef3ba5b98",
+    ENGINEERING_PRODUCER,
   );
   assert.equal(
     ENGINEERING_PRODUCERS["aarch64-unknown-linux-gnu"],
