@@ -55,8 +55,14 @@ const restoreInputSpecs = JSON.parse(
     "utf8",
   ),
 );
-function withoutRestoreInputs(text, file) {
-  const spec = restoreInputSpecs[file];
+const sourceCpuSpecs = JSON.parse(
+  readFileSync(
+    new URL("../../fixtures/cef/windows_source_cpu_history.json", import.meta.url),
+    "utf8",
+  ),
+);
+function withoutHistoricalInputs(text, file, history) {
+  const spec = history[file];
   if (!spec) return text;
   const normal = file.startsWith("tests/") ? text.replaceAll("\r\n", "\n") : text;
   if (sha(normal) !== spec.sha256) return text;
@@ -74,7 +80,8 @@ function withoutRestoreInputs(text, file) {
 export function withoutHooksBudget(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
-  text = withoutRestoreInputs(text, file);
+  text = withoutHistoricalInputs(text, file, sourceCpuSpecs);
+  text = withoutHistoricalInputs(text, file, restoreInputSpecs);
   const spec = hooksSpecs[file];
   if (!spec) return text;
   // Only ordinary Git text witnesses (tests/) and the LF-indexed workflow may expand to CRLF on Windows.

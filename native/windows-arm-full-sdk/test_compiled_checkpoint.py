@@ -7,6 +7,7 @@ import ast
 import base64
 import copy
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -110,6 +111,10 @@ PRODUCER_METRIC_CODEC_INVERSE = json.loads(r'''{
 }''')
 def checkpoint_restore_codec_inverse(text):
     fixture = Path(__file__).resolve().parents[2] / 'tests/fixtures/cef/windows_checkpoint_codec_history.json'
+    history = importlib.util.spec_from_file_location('checkpoint_image_history', fixture.with_name('windows_image_refresh_inverse.py'))
+    inverse = importlib.util.module_from_spec(history)
+    history.loader.exec_module(inverse)
+    text = inverse.source_cpu_prefix(text.encode(), 'native/windows-arm-full-sdk/compiled_checkpoint.py').decode()
     spec = json.loads(fixture.read_text(encoding='utf-8'))
     def pin(value):
         raw = value.encode('utf-8')
@@ -211,7 +216,7 @@ class CodecTests(unittest.TestCase):
                            sdkBuilt=False, nativeAcceptance=False, success=True, completion='native-slice-ended',
                            receiptPin=jp, jobSeconds=1)
         self.put('full-sdk-engine-closed-cef-engine.json', self.closed)
-        source_job = dict(job(cpu=2500), outputCapBytes=131072, rootPid=82, rootCreationFiletime='802')
+        source_job = dict(job(), outputCapBytes=131072, rootPid=82, rootCreationFiletime='802')
         self.put('jobs/full-source-operation/receipt.json', source_job)
         self.put('full-source-launcher-result.json', dict(success=True, sdkBuilt=False, originalOperationJob=source_job,
                                                          ownPid=90, ownCreationFiletime='900'))
@@ -287,7 +292,7 @@ class CodecTests(unittest.TestCase):
         observed = []
         reports = {}
         def native_model(*args, **kwargs):
-            result = dict(job(cpu=2500), rootPid=82, rootCreationFiletime='802')
+            result = dict(job(), rootPid=82, rootCreationFiletime='802')
             exec(field_writer, {'result': result, 'cap': kwargs['cap']})
             observed.append(result)
             return result
@@ -312,7 +317,14 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(subject.validate_chain(self.guard(), self.identity)[1]['outcome'], 'quiet-deadline')
 
     def test_source_and_engine_output_caps_remain_distinct_and_strict(self):
-        source_job = dict(job(cpu=2500), rootPid=82, rootCreationFiletime='802', outputCapBytes=131072)
+        source_job = dict(job(), rootPid=82, rootCreationFiletime='802', outputCapBytes=131072)
+        old_source_job = dict(source_job, policyReadback=dict(source_job['policyReadback'], cpuRate=2500))
+        subject._job(source_job, output_cap=131072)
+        subject._job(old_source_job, output_cap=131072, cpu_rate=2500)
+        with self.assertRaisesRegex(ValueError, 'JOB_POLICY'):
+            subject._job(old_source_job, output_cap=131072)
+        with self.assertRaisesRegex(ValueError, 'JOB_POLICY'):
+            subject._job(source_job, output_cap=131072, cpu_rate=2500)
         for fields in (dict(outputCapBytes=64 * 1024**2), dict(outputCapBytes=131071),
                        dict(outputCapBytes=131073), dict(capturedBytes=131073)):
             with self.subTest(role='source', fields=fields), self.assertRaisesRegex(ValueError, 'JOB_CLOSURE'):

@@ -436,9 +436,12 @@ def _role_in_mode(role, context):
 
 def _worker_policy(role, context):
     _role_in_mode(role, context)
+    # The outer source operation and its nested checkout/GN Job share the
+    # higher cap. Data workers still run under their own lower cap.
     large = role in (_OPERATION, _NODE)
     return {'processes': 64 if large else 8,
-            'memoryBytes': 8 * 1024**3 if large else 512 * 1024**2, 'cpuRate': 2500}
+            'memoryBytes': 8 * 1024**3 if large else 512 * 1024**2,
+            'cpuRate': 7500 if large else 2500}
 
 
 def _worker_argv(role, root, profile):

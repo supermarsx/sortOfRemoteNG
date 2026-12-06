@@ -326,7 +326,7 @@ def _source(guard, identity, restore_pin=None):
     return source, source_pin
 
 
-def _job(value, deadline=False, *, output_cap=64 * 1024**2):
+def _job(value, deadline=False, *, output_cap=64 * 1024**2, cpu_rate=7500):
     need(type(output_cap) is int and output_cap in (131072, 64 * 1024**2), 'JOB_POLICY')
     need(type(value) is dict and value.get('kind') == 'owned-job-proof' and
          all(value.get(key) is True for key in ('started', 'jobCreated', 'assignedBeforeResume', 'resumed',
@@ -337,7 +337,7 @@ def _job(value, deadline=False, *, output_cap=64 * 1024**2):
          value.get('outputCapBytes') == output_cap and type(value.get('capturedBytes')) is int and
          0 <= value['capturedBytes'] <= output_cap, 'JOB_CLOSURE')
     expected = dict(flags=0x2000 | 0x200 | 0x8, activeProcessLimit=64, jobMemoryBytes=str(8 * 1024**3),
-                    cpuFlags=5, cpuRate=2500 if output_cap == 131072 else 7500, inheritedHandles=3, affinityChanged=False)
+                    cpuFlags=5, cpuRate=cpu_rate, inheritedHandles=3, affinityChanged=False)
     need(value.get('policyReadback') == expected, 'JOB_POLICY')
     need(type(value.get('rootPid')) is int and value['rootPid'] > 0 and
          re.fullmatch('[1-9][0-9]{0,19}', value.get('rootCreationFiletime', '')), 'JOB_IDENTITY')
@@ -1132,7 +1132,9 @@ def validate_evidence(record, evidence):
     validate_packet(packet, 'cef-engine', source)
     deadline = record['rawChain']['outcome'] == 'quiet-deadline'
     _job(job, deadline)
-    _job(parsed['sourceJob'], output_cap=131072)
+    # The exact prior restore producer closed its source Job at 25% CPU.
+    source_cpu = 2500 if record['identity']['producerSha256'] == REVIEWED_RESTORE['producerSha256'] else 7500
+    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=source_cpu)
     need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and
          source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and
          source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and
@@ -1261,6 +1263,8 @@ REVIEWED_RESTORE_FILES = {
     'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),
     'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),
     'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),
+    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),
+    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),
     'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),
 }
 
