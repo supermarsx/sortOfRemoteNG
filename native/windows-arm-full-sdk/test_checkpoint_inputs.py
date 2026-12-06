@@ -483,6 +483,33 @@ class CheckpointInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'BYTES'):
             subject._verify(guard, header, pin)
 
+    def test_restore_keeps_fresh_cache_and_only_authenticates_cef_comment_date_changes(self):
+        cache = self.root / subject.POWERSHELL_CACHE
+        cef_api = self.root / subject.CEF_API_UNTRACKED
+        cache.parent.mkdir(parents=True)
+        cef_api.parent.mkdir(parents=True)
+        prior = (b'{"hashes":{"999998":{"comment": "Next version last updated November 14, 2023.",'
+                 b'"windows":"original"}}}\n')
+        cache.write_bytes(b'old module paths')
+        cef_api.write_bytes(prior)
+        os.utime(cef_api, ns=(self.ns, self.ns))
+        pin = self.record()
+        self.fresh_times()
+        cache.write_bytes(b'new discovery cache')
+        fresh = prior.replace(b'November 14, 2023', b'December 06, 2026')
+        cef_api.write_bytes(fresh)
+        stamps = [path.stat().st_mtime_ns for path in (cache, cef_api)]
+        self.assertEqual(self.apply(pin)['files'], len(self.files))
+        self.assertEqual(cef_api.read_bytes(), fresh)
+        self.assertEqual([path.stat().st_mtime_ns for path in (cache, cef_api)], stamps)
+
+        # A source change mixed with the date change cannot match the old digest.
+        self.fresh_times()
+        cef_api.write_bytes(fresh.replace(b'original', b'modified'))
+        with self.assertRaisesRegex(ValueError, 'BYTES'):
+            self.apply(pin)
+        self.assertTrue(all(path.stat().st_mtime_ns == self.ns + 10**9 for path in self.files))
+
     def cipd_slots(self, layout, root=subject.CIPD_PKGS):
         # layout: {slot: instance id}; each slot holds its instance directory with an empty .cipdpkg and _current.txt.
         pkgs = self.root / root

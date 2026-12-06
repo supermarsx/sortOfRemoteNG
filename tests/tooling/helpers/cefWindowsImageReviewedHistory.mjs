@@ -21,6 +21,23 @@ const specs = JSON.parse(
   ),
 );
 const sha = (value) => createHash("sha256").update(value).digest("hex");
+
+const restoreInputHistory = JSON.parse(readFileSync(
+  new URL("../../fixtures/cef/windows_restore_input_history.json", import.meta.url),
+  "utf8",
+));
+function restoreInputPrefix(text, file) {
+  const spec = restoreInputHistory;
+  if (file !== "native/windows-arm-full-sdk/full_sdk_control.mjs" ||
+      sha(text) !== spec.sha256) return text;
+  assert.equal(Buffer.byteLength(text), spec.bytes);
+  assert.equal(text.split(spec.current).length, 2);
+  const previous = text.replace(spec.current, () => spec.previous);
+  assert.equal(Buffer.byteLength(previous), spec.previousBytes);
+  assert.equal(sha(previous), spec.previousSha256);
+  return previous;
+}
+
 const names = {
   driver: "native/windows-arm-full-sdk/full-sdk-source-driver.mjs",
   controller: "native/windows-arm-full-sdk/full_sdk_control.mjs",
@@ -42,7 +59,7 @@ const runtimeBudgetText = (text, file) =>
     : text;
 // Exact FULL-only budget prefix; runtime admission never imports this helper.
 export function withoutRuntimeBudget(text, file) {
-  text = engineHostArchitecturePrefix(text, file);
+  text = engineHostArchitecturePrefix(restoreInputPrefix(text, file), file);
   text = runtimeBudgetText(text, file);
   const spec = runtimeBudgetSpecs[file];
   assert(spec, "RUNTIME_BUDGET_SCOPE");
@@ -63,7 +80,7 @@ export function withoutRuntimeBudget(text, file) {
 export function runtimeBudgetPrefix(text, name) {
   const file = names[name] ?? name,
     spec = runtimeBudgetSpecs[file];
-  text = engineHostArchitecturePrefix(text, file);
+  text = engineHostArchitecturePrefix(restoreInputPrefix(text, file), file);
   const canonical = runtimeBudgetText(text, file);
   return spec && sha(canonical) === spec.sha256
     ? withoutRuntimeBudget(canonical, file)

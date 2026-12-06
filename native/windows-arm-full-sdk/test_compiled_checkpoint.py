@@ -461,7 +461,7 @@ class CodecTests(unittest.TestCase):
         self.assertFalse((self.root / subject.inputs.SIDECAR).exists())
         self.assertFalse((self.root / subject.inputs.RESTORE_PROGRESS_FILE).exists())
 
-    def test_reviewed_restore_rejects_the_new_images_producer_inputs(self):
+    def test_reviewed_restore_recovers_only_the_pinned_producer_inputs(self):
         reviewed = subject.REVIEWED_RESTORE
         ready = dict(priorRunId=reviewed['run'], priorAttempt=reviewed['attempt'],
                      head=reviewed['head'], record=reviewed['record'], sealArtifact=reviewed['artifact'],
@@ -472,6 +472,10 @@ class CodecTests(unittest.TestCase):
         policy = json.loads((Path(__file__).parent / 'sdk-origin-review.json').read_bytes())
         current = policy['producerInputs']
         self.assertIn('20261129.326.1', policy['sources'])
+        prior = subject._reviewed_prior_inputs(current)
+        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])
+        unrelated = next(row for row in current if row['path'] not in subject.REVIEWED_RESTORE_FILES)
+        unrelated['sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):
             subject._reviewed_prior_inputs(current)
 

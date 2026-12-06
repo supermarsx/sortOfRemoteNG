@@ -6,8 +6,10 @@ is handled by the unchanged archive helper; external installed tools are absent.
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import functools
 import hashlib
+from itertools import product
 import json
 import math
 import os
@@ -822,6 +824,38 @@ def _name_set_report(read, walker, fresh, row, count):
 # run 44552110281 vs 44633550604 differ in size). Diagnostic logs, never a compile input: a restore compares only
 # their names and does not retime them. Seals still record them and every same-run seal pass still verifies them.
 VOLATILE_PREFIX = 'source-checkout/acquisition-logs/'
+POWERSHELL_CACHE = 'source-checkout/Microsoft/Windows/PowerShell/ModuleAnalysisCache'
+CEF_API_UNTRACKED = 'source-checkout/src/cef/cef_api_untracked.json'
+CEF_DATE_COMMENT = re.compile(
+    rb'("comment": "(?:Next|Experimental) version last updated )([A-Z][a-z]+ [0-9]{2}, [0-9]{4})(\.")')
+MONTHS_ENGLISH = ('', 'January', 'February', 'March', 'April', 'May', 'June',
+                  'July', 'August', 'September', 'October', 'November', 'December')
+
+
+def _matches_cef_comment_date(path, guard, signature, row):
+    # CEF uses the runner's local date for these two comments. Reconstruct the
+    # prior bytes and compare to their sealed hash, keeping all API hashes exact.
+    limit = 16 * 1024
+    if not (0 < row['bytes'] <= limit and 0 < signature[3] <= limit):
+        return False
+    with _hash(path, guard, signature, content=False) as (stream, before, _):
+        data = stream.read(limit + 1)
+        need(len(data) == before[3] and _shared(_signature(os.fstat(stream.fileno()))) == _shared(before) and
+             _signature(path.lstat()) == before, 'CHANGED')
+    matches = list(CEF_DATE_COMMENT.finditer(data))
+    if not (0 < len(matches) <= 2):
+        return False
+    prior = datetime.fromtimestamp(row['mtimeNs'] // 10**9, timezone.utc).date()
+    dates = []
+    for offset in (-1, 0, 1):
+        date = prior + timedelta(days=offset)
+        dates.append(f'{MONTHS_ENGLISH[date.month]} {date.day:02}, {date.year:04}'.encode('ascii'))
+    for replacements in product(*(set([match[2], *dates]) for match in matches)):
+        values = iter(replacements)
+        candidate = CEF_DATE_COMMENT.sub(lambda match: match[1] + next(values) + match[3], data)
+        if len(candidate) == row['bytes'] and hashlib.sha256(candidate).hexdigest() == row['sha256']:
+            return True
+    return False
 
 
 def _changed_report(changed):
@@ -835,10 +869,10 @@ def _changed_report(changed):
         pass
 
 
-def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify', total_entries=None, content=True, restore=False, workers=None):
+def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify', total_entries=None, content=True, restore=False, workers=None, retained=None):
     # collect=False (seal-only passes) drops the per-file signature list that only apply_inputs consumes.
     # content=False (the final seal pass) re-walks and compares names, sizes and mtimes without re-reading file bytes.
-    # restore=True (apply_inputs only) exempts VOLATILE_PREFIX bytes and reports every changed file before denying.
+    # Restore preserves fresh run diagnostics and reports every unverified input change before denying.
     _pin(pin)
     PROGRESS.stage(label, total_entries=total_entries)
     sidecar = guard.root / SIDECAR
@@ -868,23 +902,30 @@ def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify
             def finish(before_file, sha):
                 nonlocal count, files, raw_bytes
                 count += 1
+                collect_signature = False
                 if hashed:
                     same = row['bytes'] == before_file[3] and row['sha256'] == sha
-                    if restore and not same:
+                    if (restore and not same and fresh['path'] == CEF_API_UNTRACKED and
+                            _matches_cef_comment_date(guard.root / CEF_API_UNTRACKED, guard, before_file, row)):
+                        retained[fresh['path']] = before_file
+                    elif restore and not same:
                         changed.append(fresh['path'])
                     else:
                         need(same, 'BYTES')
+                        collect_signature = True
                     if require_mtime:
                         need(before_file[4] == row['mtimeNs'], 'MTIME')
                 elif fresh['kind'] == 'file' and not exempt:
                     need(not collect and row['bytes'] == signature[3] and type(row['sha256']) is str and re.fullmatch('[a-f0-9]{64}', row['sha256']), 'BYTES')
                     if require_mtime:
                         need(signature[4] == row['mtimeNs'], 'MTIME')
+                elif fresh['kind'] == 'file' and retained is not None and fresh['path'] in retained:
+                    need(signature == retained[fresh['path']], 'CHANGED')
                 if fresh['kind'] == 'file':
                     files += 1
                     raw_bytes += row['bytes']
                     need(raw_bytes <= MAX_RAW, 'RAW_BOUND')
-                    if collect and not exempt:
+                    if collect and collect_signature:
                         signatures.append((fresh['path'], signature, row['mtimeNs'], sha))
                 PROGRESS.tick(count, files, raw_bytes)
             return finish
@@ -901,7 +942,9 @@ def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify
                         need(set(row) == {'kind', 'path', 'bytes', 'sha256', 'mtimeNs'} and type(row['bytes']) is int and
                              type(row['mtimeNs']) is int and 0 <= row['mtimeNs'] <= 253402300799999999999 and
                              (os.name != 'nt' or row['mtimeNs'] % 100 == 0), 'ROW')
-                        exempt = restore and fresh['path'].startswith(VOLATILE_PREFIX)
+                        exempt = restore and (fresh['path'].startswith(VOLATILE_PREFIX) or
+                                              fresh['path'] == POWERSHELL_CACHE or
+                                              (retained is not None and fresh['path'] in retained))
                         hashed = content and not exempt
                         if hashed:
                             path = guard.root / fresh['path']
@@ -930,7 +973,9 @@ def apply_inputs(root, identity, sidecar_pin, clock, fence, workers=None):
     # Complete namespace/byte/identity validation precedes the first mutation. This is the only pass that reads
     # file bytes: re-hashing the 29 GB tree for the timestamp pass and again for the final check cost ~53 minutes
     # each (the seal's record walk took 3156 s), so both later passes prove the tree by metadata instead.
-    signatures = _verify(guard, header, sidecar_pin, label='verify-restore', restore=True, workers=workers)
+    retained = {}
+    signatures = _verify(guard, header, sidecar_pin, label='verify-restore', restore=True, workers=workers,
+                         retained=retained)
     PROGRESS.stage('apply-timestamps', total_entries=len(signatures))
     for completed, (name, signature, nanoseconds, sha) in enumerate(signatures, start=1):
         path = guard.root / name
@@ -944,6 +989,6 @@ def apply_inputs(root, identity, sidecar_pin, clock, fence, workers=None):
         PROGRESS.tick(completed, completed, 0)
     # A changed sidecar/tree or uncertain close cannot publish successful DATA.
     _verify(guard, header, sidecar_pin, require_mtime=True, collect=False, content=False,
-            label='verify-after-apply', restore=True)
+            label='verify-after-apply', restore=True, retained=retained)
     return dict(dataOnly=True, timestampsApplied=True, files=len(signatures), sidecar=dict(sidecar_pin),
                 sourceQualified=False, checkpointAdmission=False, executionAdmitted=False)

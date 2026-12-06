@@ -1253,15 +1253,15 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
 # One download-only handoff across the restore-tool update. Compiler sources,
 # archives, graph and tool identity are still validated against the old seal.
 REVIEWED_RESTORE = dict(
-    run='46180452586', attempt='1', image='20261123.321.1', head='b86d17b0fd931b201af90a2480c225c441ce55f7',
-    producerSha256='357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939',
-    record=dict(bytes=29094, sha256='4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0'),
-    artifact=dict(id=15288702638, bytes=1256, sha256='53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df'))
+    run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',
+    producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',
+    record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),
+    artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))
 REVIEWED_RESTORE_FILES = {
-    'native/windows-arm-full-sdk/checkpoint_inputs.py': (43948, '472aee2039eeecb33bca74ca327e05d57eaae60635e3cc95751c92754faeb15b'),
-    'native/windows-arm-full-sdk/compiled_checkpoint.py': (118012, 'ccdc2245971c570790189bbe198e5a2c08829b978a0011fe541004aa2328c15e'),
-    'native/windows-arm-full-sdk/full_sdk_control.mjs': (198672, 'f1dc25c49febbc720952ba16657c89d72a644aa174a0b74b9812b06251f5be41'),
-    'tests/tooling/windowsArmFullSdk.node-test.mjs': (860926, '6f5da142fc24844645ec2442bf15b326025ef493233229e02dd42b88375420bd'),
+    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),
+    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),
+    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),
+    'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),
 }
 
 

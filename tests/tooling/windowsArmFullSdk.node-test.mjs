@@ -11840,6 +11840,25 @@ print('actual-ready-writer-complete')`;
   await fs.writeFile(handoff, JSON.stringify(reviewed));
   await assert.rejects(api.readRestoreHandoff(bootstrap, rows, "20261129.326.1",
     reviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);
+  const currentReviewed = {
+    ...codecReady,
+    priorRunId: "47545037919",
+    head: "c62dbb0cd8df362f3923848b29cf36037e441699",
+    record: { bytes: 29094, sha256: "cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944" },
+    sealArtifact: { id: 15957391451, bytes: 1232, sha256: "4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00" },
+    identity: { ...codecReady.identity, producerSha256: "bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be" },
+  };
+  env.CEF_FULLSDK_RESTORE_RUN = currentReviewed.priorRunId;
+  await fs.writeFile(handoff, JSON.stringify(currentReviewed));
+  const currentHandoff = await api.readRestoreHandoff(
+    bootstrap, rows, "20261129.326.1", currentReviewed.identity.sourceId,
+  );
+  assert.equal(currentHandoff.runId, currentReviewed.priorRunId);
+  await fs.writeFile(handoff, JSON.stringify({
+    ...currentReviewed, sealArtifact: { ...currentReviewed.sealArtifact, id: 1 },
+  }));
+  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, "20261129.326.1",
+    currentReviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);
 });
 
 test("bounded bootstrap reader denies actual growth replacement and falsy read faults before oversized allocation", async (t) => {
