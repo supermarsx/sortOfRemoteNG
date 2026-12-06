@@ -4,12 +4,29 @@ import json
 from pathlib import Path
 METADATA_SPECS = json.loads(Path(__file__).with_name('windows_metadata_diagnostic_inverse.json').read_text())
 CACHE_SPECS = json.loads(Path(__file__).with_name('windows_siso_cache_inverse.json').read_text())
-HOOKS_SPECS = json.loads(Path(__file__).with_name('windows_hooks_budget_inverse.json').read_text())
+BASE_HOOKS_SPECS = json.loads(Path(__file__).with_name('windows_hooks_budget_inverse.json').read_text())
 CAP_SPECS = json.loads(Path(__file__).with_name('windows_compile_cap_inverse.json').read_text())
 ENGINE_HOST_SPECS = json.loads(Path(__file__).with_name('windows_engine_host_arch_inverse.json').read_text())
 RUNTIME_BUDGET_SPECS = json.loads(Path(__file__).with_name('windows_runtime_budget_inverse.json').read_text())
+RESTORE_INPUT_SPECS = json.loads(Path(__file__).with_name('windows_restore_input_history.json').read_text(encoding='utf-8'))
 SPECS = json.loads(Path(__file__).with_suffix('.json').read_text())
 NAMES = {'driver':'native/windows-arm-full-sdk/full-sdk-source-driver.mjs','controller':'native/windows-arm-full-sdk/full_sdk_control.mjs','python':'native/windows-arm-full-sdk/full_sdk_source.py','producer':'native/windows-arm-full-sdk/producer.py','profile':'native/windows-arm-full-sdk/full-sdk-source-profile.json'}
+
+
+def extend_hooks_specs():
+    specs = dict(BASE_HOOKS_SPECS)
+    for file, restore in RESTORE_INPUT_SPECS.items():
+        base = BASE_HOOKS_SPECS[file]
+        assert restore['beforeBytes'] == base['bytes']
+        assert restore['beforeSha256'] == base['sha256']
+        specs[file] = dict(base, bytes=restore['bytes'], sha256=restore['sha256'],
+                           pairs=restore['pairs'] + base['pairs'])
+    return specs
+
+
+HOOKS_SPECS = extend_hooks_specs()
+
+
 def metadata_inverse(raw, file):
     raw=cache_prefix(raw,file)
     spec=METADATA_SPECS[file]
@@ -27,11 +44,16 @@ def metadata_prefix(raw, file):
     return metadata_inverse(raw,file) if spec and hashlib.sha256(raw).hexdigest()==spec['sha256'] else raw
 
 def hooks_prefix(raw, file):
-    # Outermost layer: the full source hooks/GN stage cap 3600 -> 5400 s. Exact whole current files only.
-    file=NAMES.get(file,file);spec=HOOKS_SPECS.get(file)
+    # Exact whole files enter each historical inverse.
+    file = NAMES.get(file, file)
+    spec = HOOKS_SPECS.get(file)
     if not spec: return raw
     normal=raw.replace(b'\r\n',b'\n') if file.startswith(('tests/','scripts/')) else raw
-    if hashlib.sha256(normal).hexdigest()!=spec['sha256']: return raw
+    digest = hashlib.sha256(normal).hexdigest()
+    if digest != spec['sha256']:
+        spec = BASE_HOOKS_SPECS[file]
+        if digest != spec['sha256']:
+            return raw
     raw=normal
     assert len(raw)==spec['bytes'], 'HOOKS_BUDGET_BYTES'
     for row in spec['pairs']:
