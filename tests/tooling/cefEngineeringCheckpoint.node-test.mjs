@@ -8270,6 +8270,7 @@ async function compileSupervisorModel(options = {}) {
   const clock = modelClock ?? {
     now: () => performance.now() + clockOffset,
   };
+  const cleanupMs = 80;
   const within = new Function(
     "assert",
     "performance",
@@ -8343,6 +8344,7 @@ async function compileSupervisorModel(options = {}) {
     child.signalCode = "SIGKILL";
     child.emit("exit", null, "SIGKILL");
     if (!options.holdPipes) close();
+    options.onRootKill?.(cleanupMs);
     return true;
   };
   child.unref = () => state.unrefs++;
@@ -8357,7 +8359,7 @@ async function compileSupervisorModel(options = {}) {
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
-    COMPILE_CLEANUP_MS: 80,
+    COMPILE_CLEANUP_MS: cleanupMs,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
     hostname: () => "model.host",
@@ -8552,10 +8554,14 @@ async function compileSupervisorModel(options = {}) {
 }
 
 test("single supervisor returns finite original cleanup failure despite inherited open pipes", async () => {
+  const modelClock = outputLifecycleClock({ workTimer: true });
   const state = await compileSupervisorModel({
-    realClock: true,
+    modelClock,
     stopError: true,
     holdPipes: true,
+    // Let the reaper fail first, then expire the original cleanup bound
+    // while the root exit is known and the inherited pipes are still open.
+    onRootKill: (cleanupMs) => modelClock.advance(cleanupMs),
   });
   assert.equal(state.error, state.primary);
   assert.equal(state.stops, 1);
