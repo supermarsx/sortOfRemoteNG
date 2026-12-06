@@ -1612,9 +1612,13 @@ function rawDetails(seal, state) {
   const sj = native["jobs/full-source-operation/receipt.json"],
     sl = native["full-source-launcher-result.json"].value,
     sc = native["full-source-closed-launcher.json"].value;
+  // The current producer reserves 150 seconds in its four-hour source phase.
+  // Its Job may spend up to 30 of those seconds joining cleanup.
+  const maxSourceJobMs =
+    source.image === CURRENT_IMAGE ? 14_400_000 - 150_000 + 30_000 : 7_230_000;
   need(
     !identities.has(rawJob(sj, 131072)) &&
-      sj.value.elapsedMs <= 7230000 &&
+      sj.value.elapsedMs <= maxSourceJobMs &&
       sl.success === true &&
       sl.sdkBuilt === false &&
       equalRaw(sl.originalOperationJob, sj.value) &&
@@ -1737,7 +1741,10 @@ function rawDetails(seal, state) {
     "RAW_CHECKED_CHANGE",
   );
   rawTiming(seal.producerTiming, source);
-  need(elapsed <= seal.producerTiming.producerElapsedMs, "RAW_ELAPSED");
+  need(
+    sj.value.elapsedMs + elapsed <= seal.producerTiming.producerElapsedMs,
+    "RAW_ELAPSED",
+  );
   shape(seal.release, ["id", "tag", "head", "carrierHead"]);
   need(
     positive(seal.release.id) &&

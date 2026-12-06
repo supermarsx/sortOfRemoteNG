@@ -20,6 +20,7 @@ function rawModeledPacket(
   image = "20261103.298.1",
   manifestPadding = 0,
   engineCpuRate = 2500,
+  { sourceElapsedMs = 100, producerElapsedMs = Math.max(2000, sourceElapsedMs + 1000) } = {},
 ) {
   const id = f.policy.sources[image].sourceLockIdentity,
     sources = f.policy.producerInputs;
@@ -261,6 +262,7 @@ function rawModeledPacket(
     rootPid: 82,
     rootCreationFiletime: "802",
     outputCapBytes: 131072,
+    elapsedMs: sourceElapsedMs,
   };
   sourceNative["jobs/full-source-operation/receipt.json"] = evidence(sj, true);
   sourceNative["full-source-launcher-result.json"] = evidence({
@@ -452,12 +454,12 @@ function rawModeledPacket(
       tickStartMs: 0,
       wallEndMs: 21600000,
       tickEndMs: 21600000,
-      wallSampleMs: 2000,
-      tickSampleMs: 2000,
+      wallSampleMs: producerElapsedMs,
+      tickSampleMs: producerElapsedMs,
       sourceWallEndMs: 21600000,
       sourceTickEndMs: 21600000,
-      remainingMs: 21598000,
-      producerElapsedMs: 2000,
+      remainingMs: 21600000 - producerElapsedMs,
+      producerElapsedMs,
     },
     sourceChain,
     sourceNative,
@@ -579,6 +581,40 @@ test("reviewed Windows runner policy binds the engine CPU rate without admitting
       wrongRate.bundleMetadata,
     ),
     /WINDOWS_ARM_SDK_JOB_READBACK/,
+  );
+});
+test("raw source Job timing matches the reviewed image and original producer clock", async (t) => {
+  const candidatePolicy = await fs.readFile(
+    new URL("../../" + original.WINDOWS_ARM_SDK_POLICY, import.meta.url),
+  );
+  const { sources } = JSON.parse(candidatePolicy);
+  const current = await fixture(t, (policy) => (policy.sources = sources), true);
+  const legacy = await fixture(t, () => {}, true);
+  const project = (f, image, cpuRate, timing) => {
+    const modeled = rawModeledPacket(f, image, 0, cpuRate, timing);
+    return f.mod.projectWindowsArmSdkQuarantineRecords(
+      f.receipt,
+      raw(modeled.seal),
+      modeled.bundleMetadata,
+    );
+  };
+  const image = "20261129.326.1";
+  await project(current, image, 7500, { sourceElapsedMs: 12_150_780 });
+  await project(current, image, 7500, { sourceElapsedMs: 14_280_000 });
+  await assert.rejects(
+    project(current, image, 7500, { sourceElapsedMs: 14_280_001 }),
+    /WINDOWS_ARM_SDK_RAW_SOURCE_CHAIN/,
+  );
+  await assert.rejects(
+    project(current, image, 7500, {
+      sourceElapsedMs: 12_150_780,
+      producerElapsedMs: 12_150_930,
+    }),
+    /WINDOWS_ARM_SDK_RAW_ELAPSED/,
+  );
+  await assert.rejects(
+    project(legacy, "20261103.298.1", 2500, { sourceElapsedMs: 7_230_001 }),
+    /WINDOWS_ARM_SDK_RAW_SOURCE_CHAIN/,
   );
 });
 test("schema2 raw source/phase/metadata/checked-input/timing and bundle tampering cannot become imported evidence", async (t) => {
