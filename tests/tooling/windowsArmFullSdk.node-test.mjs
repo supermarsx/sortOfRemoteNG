@@ -8677,7 +8677,7 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
         activeProcessLimit: large ? 64 : 8,
         jobMemoryBytes: String(large ? 8589934592 : 536870912),
         cpuFlags: 5,
-        cpuRate: 2500,
+        cpuRate: large ? 7500 : 2500,
         inheritedHandles: 3,
         affinityChanged: false,
       },

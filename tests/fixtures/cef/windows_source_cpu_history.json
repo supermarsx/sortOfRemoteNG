@@ -1,0 +1,114 @@
+{
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "297d1ec92bd365b0ec22989fc91c2e71d1cfe9625eb2ce143a2c15d8b4421d16",
+    "beforeBytes": 27528,
+    "beforeSha256": "402872a4a0b12b350a1529328ce0b019bdeb76f0a8bb1bed24164a63f5b9f498",
+    "pairs": [
+      {
+        "current": "{\"bytes\":121212,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"0f983533254044228b4a5ea0fdfdb90913ea0dccc7feb95efa4e86ade0010a47\"}",
+        "previous": "{\"bytes\":120755,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"dc5deb5be5ea256dcb18c921fa8e831bcfda5b7b4bb212cac4047eefd75ba264\"}"
+      },
+      {
+        "current": "{\"bytes\":199390,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539\"}",
+        "previous": "{\"bytes\":199321,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"edabe3d4645f7a86785207d1c1af839dbb0563eac77bad4439ffdb123f2fb29b\"}"
+      },
+      {
+        "current": "{\"bytes\":36189,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"d078777703e9dac80ec27791bbdb38afe79b5d553d18cff4cd8807d46fb91d47\"}",
+        "previous": "{\"bytes\":36016,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4\"}"
+      },
+      {
+        "current": "{\"bytes\":526956,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"4946a09a174bc3b74157654ff49b8b7de2118755ad0b2281b1c20b6d942771fa\"}",
+        "previous": "{\"bytes\":526768,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a\"}"
+      },
+      {
+        "current": "{\"bytes\":864098,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba\"}",
+        "previous": "{\"bytes\":864083,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"51b114a4fc85dcc838fa638cd618f0c3fbe62987759c3770def5523b0d2975b8\"}"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/compiled_checkpoint.py": {
+    "bytes": 121212,
+    "sha256": "0f983533254044228b4a5ea0fdfdb90913ea0dccc7feb95efa4e86ade0010a47",
+    "beforeBytes": 120755,
+    "beforeSha256": "dc5deb5be5ea256dcb18c921fa8e831bcfda5b7b4bb212cac4047eefd75ba264",
+    "pairs": [
+      {
+        "current": "    return source, source_pin\n\n\ndef _job(value, deadline=False, *, output_cap=64 * 1024**2, cpu_rate=7500):\n    need(type(output_cap) is int and output_cap in (131072, 64 * 1024**2), 'JOB_POLICY')\n    need(type(value) is dict and value.get('kind') == 'owned-job-proof' and\n         all(value.get(key) is True for key in ('started', 'jobCreated', 'assignedBeforeResume', 'resumed',\n",
+        "previous": "    return source, source_pin\n\n\ndef _job(value, deadline=False, *, output_cap=64 * 1024**2):\n    need(type(output_cap) is int and output_cap in (131072, 64 * 1024**2), 'JOB_POLICY')\n    need(type(value) is dict and value.get('kind') == 'owned-job-proof' and\n         all(value.get(key) is True for key in ('started', 'jobCreated', 'assignedBeforeResume', 'resumed',\n"
+      },
+      {
+        "current": "         value.get('outputCapBytes') == output_cap and type(value.get('capturedBytes')) is int and\n         0 <= value['capturedBytes'] <= output_cap, 'JOB_CLOSURE')\n    expected = dict(flags=0x2000 | 0x200 | 0x8, activeProcessLimit=64, jobMemoryBytes=str(8 * 1024**3),\n                    cpuFlags=5, cpuRate=cpu_rate, inheritedHandles=3, affinityChanged=False)\n    need(value.get('policyReadback') == expected, 'JOB_POLICY')\n    need(type(value.get('rootPid')) is int and value['rootPid'] > 0 and\n         re.fullmatch('[1-9][0-9]{0,19}', value.get('rootCreationFiletime', '')), 'JOB_IDENTITY')\n",
+        "previous": "         value.get('outputCapBytes') == output_cap and type(value.get('capturedBytes')) is int and\n         0 <= value['capturedBytes'] <= output_cap, 'JOB_CLOSURE')\n    expected = dict(flags=0x2000 | 0x200 | 0x8, activeProcessLimit=64, jobMemoryBytes=str(8 * 1024**3),\n                    cpuFlags=5, cpuRate=2500 if output_cap == 131072 else 7500, inheritedHandles=3, affinityChanged=False)\n    need(value.get('policyReadback') == expected, 'JOB_POLICY')\n    need(type(value.get('rootPid')) is int and value['rootPid'] > 0 and\n         re.fullmatch('[1-9][0-9]{0,19}', value.get('rootCreationFiletime', '')), 'JOB_IDENTITY')\n"
+      },
+      {
+        "current": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    # The exact prior restore producer closed its source Job at 25% CPU.\n    source_cpu = 2500 if record['identity']['producerSha256'] == REVIEWED_RESTORE['producerSha256'] else 7500\n    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=source_cpu)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n",
+        "previous": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    _job(parsed['sourceJob'], output_cap=131072)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n"
+      },
+      {
+        "current": "    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),\n    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),\n    'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),\n}\n\n",
+        "previous": "    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n    'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),\n}\n\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_control.mjs": {
+    "bytes": 199390,
+    "sha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
+    "beforeBytes": 199321,
+    "beforeSha256": "edabe3d4645f7a86785207d1c1af839dbb0563eac77bad4439ffdb123f2fb29b",
+    "pairs": [
+      {
+        "current": "  const outer = inspectJob(\n    await read(\"jobs/full-source-operation/receipt.json\"),\n    true,\n    7500,\n  );\n  need(\n    canonical(launcher.originalOperationJob) === canonical(outer),\n",
+        "previous": "  const outer = inspectJob(\n    await read(\"jobs/full-source-operation/receipt.json\"),\n    true,\n  );\n  need(\n    canonical(launcher.originalOperationJob) === canonical(outer),\n"
+      },
+      {
+        "current": "  ]);\n  let sourceJob;\n  for (const [index, role] of SOURCE_ROLES.entries()) {\n    const sourceGn = role === \"full-sdk-source-gn\";\n    const job = inspectJob(\n      await read(`jobs/${role}/receipt.json`),\n      sourceGn,\n      sourceGn ? 7500 : 2500,\n    );\n    need(\n      operation.jobs[index].role === role &&\n",
+        "previous": "  ]);\n  let sourceJob;\n  for (const [index, role] of SOURCE_ROLES.entries()) {\n    const job = inspectJob(\n      await read(`jobs/${role}/receipt.json`),\n      role === \"full-sdk-source-gn\",\n    );\n    need(\n      operation.jobs[index].role === role &&\n"
+      },
+      {
+        "current": "    state.nativeSliceFact = fact; // Only this actual creator/readback path writes it.\n    return fact;\n  }\n  // Engine roles use the same CPU ceiling as the full source/GN operation.\n  inspectJob(jobRecord, true, 7500);\n  if (role === \"cef-engine\")\n    need(closed.completion === \"success\", \"ENGINE_CEF_COMPLETION\");\n",
+        "previous": "    state.nativeSliceFact = fact; // Only this actual creator/readback path writes it.\n    return fact;\n  }\n  // Engine roles run at 75 % CPU (cpuRate 7500); source stages stay at 25 %.\n  inspectJob(jobRecord, true, 7500);\n  if (role === \"cef-engine\")\n    need(closed.completion === \"success\", \"ENGINE_CEF_COMPLETION\");\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_source.py": {
+    "bytes": 36189,
+    "sha256": "d078777703e9dac80ec27791bbdb38afe79b5d553d18cff4cd8807d46fb91d47",
+    "beforeBytes": 36016,
+    "beforeSha256": "a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4",
+    "pairs": [
+      {
+        "current": "\ndef _worker_policy(role, context):\n    _role_in_mode(role, context)\n    # The outer source operation and its nested checkout/GN Job share the\n    # higher cap. Data workers still run under their own lower cap.\n    large = role in (_OPERATION, _NODE)\n    return {'processes': 64 if large else 8,\n            'memoryBytes': 8 * 1024**3 if large else 512 * 1024**2,\n            'cpuRate': 7500 if large else 2500}\n\n\ndef _worker_argv(role, root, profile):\n",
+        "previous": "\ndef _worker_policy(role, context):\n    _role_in_mode(role, context)\n    large = role in (_OPERATION, _NODE)\n    return {'processes': 64 if large else 8,\n            'memoryBytes': 8 * 1024**3 if large else 512 * 1024**2, 'cpuRate': 2500}\n\n\ndef _worker_argv(role, root, profile):\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_full_sdk_source.py": {
+    "bytes": 526956,
+    "sha256": "4946a09a174bc3b74157654ff49b8b7de2118755ad0b2281b1c20b6d942771fa",
+    "beforeBytes": 526768,
+    "beforeSha256": "f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a",
+    "pairs": [
+      {
+        "current": "            vector = model._worker_argv(role, state['root'], state['profile'])\n            self.assertEqual(model.approve_source_job_command(vector, state['root']), role)\n            policy = model._worker_policy(role, state['context'])\n            full_source = role in (model._OPERATION, model._NODE)\n            self.assertEqual(policy['processes'], 64 if full_source else 8)\n            self.assertEqual(policy['cpuRate'], 7500 if full_source else 2500)\n        for role in ('qual-clang-probe', 'qual-link-probe', 'compile', 'package'):\n            model, state, _ = isolated_source_model(self.context, self.p)\n            with self.assertRaisesRegex(model.Denied, 'ROLE'):\n",
+        "previous": "            vector = model._worker_argv(role, state['root'], state['profile'])\n            self.assertEqual(model.approve_source_job_command(vector, state['root']), role)\n            policy = model._worker_policy(role, state['context'])\n            self.assertEqual(policy['processes'], 64 if role in (model._OPERATION, model._NODE) else 8)\n        for role in ('qual-clang-probe', 'qual-link-probe', 'compile', 'package'):\n            model, state, _ = isolated_source_model(self.context, self.p)\n            with self.assertRaisesRegex(model.Denied, 'ROLE'):\n"
+      },
+      {
+        "current": "            if file not in {'native/windows-arm-full-sdk/'+n for n in ('full-sdk-source-driver.mjs','full-sdk-source-profile.json','full_sdk_control.mjs','full_sdk_source.py')}:\n                continue\n            current=(ROOT/file).read_bytes().replace(b'\\r\\n',b'\\n')\n            prior_cpu=_IMAGE_HISTORY.source_cpu_prefix(current,file)\n            self.assertEqual(hashlib.sha256(prior_cpu).hexdigest(),spec['sha256'])\n            previous=_IMAGE_HISTORY.hooks_prefix(current,file)\n            self.assertEqual(hashlib.sha256(previous).hexdigest(),spec['beforeSha256'])\n            self.assertNotEqual(previous,current)\n",
+        "previous": "            if file not in {'native/windows-arm-full-sdk/'+n for n in ('full-sdk-source-driver.mjs','full-sdk-source-profile.json','full_sdk_control.mjs','full_sdk_source.py')}:\n                continue\n            current=(ROOT/file).read_bytes().replace(b'\\r\\n',b'\\n')\n            self.assertEqual(hashlib.sha256(current).hexdigest(),spec['sha256'])\n            previous=_IMAGE_HISTORY.hooks_prefix(current,file)\n            self.assertEqual(hashlib.sha256(previous).hexdigest(),spec['beforeSha256'])\n            self.assertNotEqual(previous,current)\n"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmFullSdk.node-test.mjs": {
+    "bytes": 864098,
+    "sha256": "624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba",
+    "beforeBytes": 864083,
+    "beforeSha256": "51b114a4fc85dcc838fa638cd618f0c3fbe62987759c3770def5523b0d2975b8",
+    "pairs": [
+      {
+        "current": "        activeProcessLimit: large ? 64 : 8,\n        jobMemoryBytes: String(large ? 8589934592 : 536870912),\n        cpuFlags: 5,\n        cpuRate: large ? 7500 : 2500,\n        inheritedHandles: 3,\n        affinityChanged: false,\n      },\n",
+        "previous": "        activeProcessLimit: large ? 64 : 8,\n        jobMemoryBytes: String(large ? 8589934592 : 536870912),\n        cpuFlags: 5,\n        cpuRate: 2500,\n        inheritedHandles: 3,\n        affinityChanged: false,\n      },\n"
+      }
+    ]
+  }
+}

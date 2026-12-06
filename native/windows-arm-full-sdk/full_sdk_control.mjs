@@ -2797,6 +2797,7 @@ async function verifyNativeSourceRecords(token) {
   const outer = inspectJob(
     await read("jobs/full-source-operation/receipt.json"),
     true,
+    7500,
   );
   need(
     canonical(launcher.originalOperationJob) === canonical(outer),
@@ -2829,9 +2830,11 @@ async function verifyNativeSourceRecords(token) {
   ]);
   let sourceJob;
   for (const [index, role] of SOURCE_ROLES.entries()) {
+    const sourceGn = role === "full-sdk-source-gn";
     const job = inspectJob(
       await read(`jobs/${role}/receipt.json`),
-      role === "full-sdk-source-gn",
+      sourceGn,
+      sourceGn ? 7500 : 2500,
     );
     need(
       operation.jobs[index].role === role &&
@@ -5260,7 +5263,7 @@ async function verifyEnginePhase(token, phase, packetPin, packet) {
     state.nativeSliceFact = fact; // Only this actual creator/readback path writes it.
     return fact;
   }
-  // Engine roles run at 75 % CPU (cpuRate 7500); source stages stay at 25 %.
+  // Engine roles use the same CPU ceiling as the full source/GN operation.
   inspectJob(jobRecord, true, 7500);
   if (role === "cef-engine")
     need(closed.completion === "success", "ENGINE_CEF_COMPLETION");

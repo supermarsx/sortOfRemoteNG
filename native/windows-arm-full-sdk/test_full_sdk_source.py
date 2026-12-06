@@ -1278,7 +1278,9 @@ class Interfaces(unittest.TestCase):
             vector = model._worker_argv(role, state['root'], state['profile'])
             self.assertEqual(model.approve_source_job_command(vector, state['root']), role)
             policy = model._worker_policy(role, state['context'])
-            self.assertEqual(policy['processes'], 64 if role in (model._OPERATION, model._NODE) else 8)
+            full_source = role in (model._OPERATION, model._NODE)
+            self.assertEqual(policy['processes'], 64 if full_source else 8)
+            self.assertEqual(policy['cpuRate'], 7500 if full_source else 2500)
         for role in ('qual-clang-probe', 'qual-link-probe', 'compile', 'package'):
             model, state, _ = isolated_source_model(self.context, self.p)
             with self.assertRaisesRegex(model.Denied, 'ROLE'):
@@ -1969,7 +1971,8 @@ class FullRuntimeBudget(unittest.TestCase):
             if file not in {'native/windows-arm-full-sdk/'+n for n in ('full-sdk-source-driver.mjs','full-sdk-source-profile.json','full_sdk_control.mjs','full_sdk_source.py')}:
                 continue
             current=(ROOT/file).read_bytes().replace(b'\r\n',b'\n')
-            self.assertEqual(hashlib.sha256(current).hexdigest(),spec['sha256'])
+            prior_cpu=_IMAGE_HISTORY.source_cpu_prefix(current,file)
+            self.assertEqual(hashlib.sha256(prior_cpu).hexdigest(),spec['sha256'])
             previous=_IMAGE_HISTORY.hooks_prefix(current,file)
             self.assertEqual(hashlib.sha256(previous).hexdigest(),spec['beforeSha256'])
             self.assertNotEqual(previous,current)
