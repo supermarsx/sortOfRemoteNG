@@ -1,4 +1,5 @@
 import { engineHostArchitecturePrefix } from "./cefWindowsEngineHostHistory.mjs";
+import { beforeWindowsArmSourceBudgetFileForHistory } from "./cefWindowsArmVerifierReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -71,6 +72,7 @@ export function runtimeBudgetPrefix(text, name) {
 }
 // Strict test-only whole current -> whole previous view. Never used by runtime admission.
 export function withoutReviewedWindowsImage(text, file) {
+  text = beforeWindowsArmSourceBudgetFileForHistory(Buffer.from(text), file).toString();
   text = runtimeBudgetPrefix(text, file);
   const spec = specs[file];
   assert(spec, "IMAGE_HISTORY_SCOPE");
@@ -95,6 +97,7 @@ export function reviewedWindowsImagePrefix(text, name) {
   text = runtimeBudgetPrefix(text, name);
   const file = names[name] ?? name,
     spec = specs[file];
+  text = beforeWindowsArmSourceBudgetFileForHistory(Buffer.from(text), file).toString();
   return spec && sha(text) === spec.sha256
     ? withoutReviewedWindowsImage(text, file)
     : text;

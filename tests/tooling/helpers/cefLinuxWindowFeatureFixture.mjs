@@ -1,4 +1,7 @@
-import { CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER } from "./cefWindowsArmVerifierReviewedHistory.mjs";
+import {
+  CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER,
+  CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
+} from "./cefWindowsArmVerifierReviewedHistory.mjs";
 import {
   CURRENT_AVF_COMPAT_PRODUCER,
   beforeAvfCompatDataForHistory,
@@ -155,6 +158,7 @@ export function actualFeatureSource(root) {
   let producer = codeTreeDigest(rows);
   assert(
     [
+      CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
@@ -196,6 +200,7 @@ export function actualFeatureSource(root) {
   // own "current producer" contract.
   if (
     [
+      CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,

@@ -26,6 +26,58 @@ const data = JSON.parse(rawData);
 export const CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER = data.currentProducer;
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
+const origin = "scripts/lib/cef-windows-arm-sdk-origin.mjs";
+export const CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER =
+  "c9d38e6aa31eb0c7f2c78f0f61ce452c64b98a75288fd7dab39738f2b1cec2e2";
+const sourceBudgetBlob = "1de41b469145cc531a809938a7cfbb2c2cfc4633";
+const beforeSourceBudgetBlob = "e59177c22d6af7dc00a09647dd5323c31bd2bc1e";
+
+export function beforeWindowsArmSourceBudgetFileForHistory(raw, file) {
+  if (
+    file !== origin ||
+    raw.length !== 93977 ||
+    sha(raw) !== "9eb34e87a8ca6da47bf7ee8f5d8bacc384f1377b87edeeb78b160bb3f5bd48c8"
+  )
+    return raw;
+  assert.equal(blob(raw), sourceBudgetBlob);
+  let text = raw.toString("utf8");
+  for (const [current, previous] of [
+    [
+      "  // The current producer reserves 150 seconds in its four-hour source phase.\n" +
+        "  // Its Job may spend up to 30 of those seconds joining cleanup.\n" +
+        "  const maxSourceJobMs =\n" +
+        "    source.image === CURRENT_IMAGE ? 14_400_000 - 150_000 + 30_000 : 7_230_000;\n",
+      "",
+    ],
+    ["sj.value.elapsedMs <= maxSourceJobMs", "sj.value.elapsedMs <= 7230000"],
+    [
+      '  need(\n    sj.value.elapsedMs + elapsed <= seal.producerTiming.producerElapsedMs,\n    "RAW_ELAPSED",\n  );',
+      '  need(elapsed <= seal.producerTiming.producerElapsedMs, "RAW_ELAPSED");',
+    ],
+  ]) {
+    assert.equal(text.split(current).length, 2);
+    text = text.replace(current, () => previous);
+  }
+  const previous = Buffer.from(text);
+  assert.equal(previous.length, 93687);
+  assert.equal(
+    sha(previous),
+    "bf877a16a1f0ae6d2c5e7a440dd451211cc8ac3b092cd27b5a546be1c54957a7",
+  );
+  assert.equal(blob(previous), beforeSourceBudgetBlob);
+  return previous;
+}
+
+function beforeSourceBudgetRows(rows) {
+  const previous = rows.map((row) => {
+    if (row.path !== origin) return row;
+    assert.equal(row.mode, "100644");
+    assert.equal(row.sha, sourceBudgetBlob);
+    return { ...row, sha: beforeSourceBudgetBlob };
+  });
+  assert.equal(digest(previous), CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER);
+  return previous;
+}
 
 function inverse(raw, spec) {
   assert.equal(raw.length, spec.after.bytes);
@@ -44,6 +96,7 @@ function inverse(raw, spec) {
 }
 
 export function beforeWindowsArmVerifierFileForHistory(raw, file) {
+  raw = beforeWindowsArmSourceBudgetFileForHistory(raw, file);
   const spec = data.files.find((entry) => entry.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -65,6 +118,13 @@ function previousRows(rows) {
 }
 
 export function beforeWindowsArmVerifierDataForHistory(rows, files) {
+  if (digest(rows) === CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER) {
+    assert(files instanceof Map && files.size === rows.length);
+    assert.equal(blob(files.get(origin)), sourceBudgetBlob);
+    files = new Map(files);
+    files.set(origin, beforeWindowsArmSourceBudgetFileForHistory(files.get(origin), origin));
+    rows = beforeSourceBudgetRows(rows);
+  }
   if (digest(rows) !== CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER)
     return { rows, files };
   assert(files instanceof Map && files.size === rows.length);
@@ -77,6 +137,11 @@ export function beforeWindowsArmVerifierDataForHistory(rows, files) {
 }
 
 export function beforeWindowsArmVerifierRowsForHistory(rows, root) {
+  let sourceBudget = false;
+  if (digest(rows) === CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER) {
+    rows = beforeSourceBudgetRows(rows);
+    sourceBudget = true;
+  }
   if (digest(rows) !== CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER) return rows;
   for (const spec of data.files) {
     const raw = execFileSync("git", ["cat-file", "blob", `HEAD:${spec.path}`], {
@@ -85,7 +150,7 @@ export function beforeWindowsArmVerifierRowsForHistory(rows, root) {
       windowsHide: true,
       maxBuffer: 1024 * 1024,
     });
-    inverse(raw, spec);
+    inverse(sourceBudget ? beforeWindowsArmSourceBudgetFileForHistory(raw, spec.path) : raw, spec);
   }
   return previousRows(rows);
 }
