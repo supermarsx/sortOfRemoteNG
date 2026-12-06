@@ -20,7 +20,11 @@ function rawModeledPacket(
   image = "20261103.298.1",
   manifestPadding = 0,
   engineCpuRate = 2500,
-  { sourceElapsedMs = 100, producerElapsedMs = Math.max(2000, sourceElapsedMs + 1000) } = {},
+  {
+    sourceCpuRate = 2500,
+    sourceElapsedMs = 100,
+    producerElapsedMs = Math.max(2000, sourceElapsedMs + 1000),
+  } = {},
 ) {
   const id = f.policy.sources[image].sourceLockIdentity,
     sources = f.policy.producerInputs;
@@ -263,6 +267,7 @@ function rawModeledPacket(
     rootCreationFiletime: "802",
     outputCapBytes: 131072,
     elapsedMs: sourceElapsedMs,
+    policyReadback: { ...kernel.policyReadback, cpuRate: sourceCpuRate },
   };
   sourceNative["jobs/full-source-operation/receipt.json"] = evidence(sj, true);
   sourceNative["full-source-launcher-result.json"] = evidence({
@@ -544,7 +549,7 @@ test("schema2 raw quarantine exact128/162 DATA views bind actual helper ZIP/API 
     );
   }
 });
-test("reviewed Windows runner policy binds the engine CPU rate without admitting native acceptance", async (t) => {
+test("reviewed Windows runner policy binds the source and engine CPU rates without admitting native acceptance", async (t) => {
   const candidatePolicy = await fs.readFile(
     new URL("../../" + original.WINDOWS_ARM_SDK_POLICY, import.meta.url),
   );
@@ -563,7 +568,7 @@ test("reviewed Windows runner policy binds the engine CPU rate without admitting
   );
 
   const f = await fixture(t, (policy) => (policy.sources = sources), true);
-  const good = rawModeledPacket(f, image, 0, 7500);
+  const good = rawModeledPacket(f, image, 0, 7500, { sourceCpuRate: 7500 });
   const records = await f.mod.projectWindowsArmSdkQuarantineRecords(
     f.receipt,
     raw(good.seal),
@@ -573,15 +578,19 @@ test("reviewed Windows runner policy binds the engine CPU rate without admitting
   assert.equal(result.nativeAcceptance, false);
   assert.equal(result.producerVerified, false);
 
-  const wrongRate = rawModeledPacket(f, image);
-  await assert.rejects(
-    f.mod.projectWindowsArmSdkQuarantineRecords(
-      f.receipt,
-      raw(wrongRate.seal),
-      wrongRate.bundleMetadata,
-    ),
-    /WINDOWS_ARM_SDK_JOB_READBACK/,
-  );
+  for (const wrongRate of [
+    rawModeledPacket(f, image, 0, 2500, { sourceCpuRate: 7500 }),
+    rawModeledPacket(f, image, 0, 7500),
+  ]) {
+    await assert.rejects(
+      f.mod.projectWindowsArmSdkQuarantineRecords(
+        f.receipt,
+        raw(wrongRate.seal),
+        wrongRate.bundleMetadata,
+      ),
+      /WINDOWS_ARM_SDK_JOB_READBACK/,
+    );
+  }
 });
 test("raw source Job timing matches the reviewed image and original producer clock", async (t) => {
   const candidatePolicy = await fs.readFile(
@@ -591,7 +600,10 @@ test("raw source Job timing matches the reviewed image and original producer clo
   const current = await fixture(t, (policy) => (policy.sources = sources), true);
   const legacy = await fixture(t, () => {}, true);
   const project = (f, image, cpuRate, timing) => {
-    const modeled = rawModeledPacket(f, image, 0, cpuRate, timing);
+    const modeled = rawModeledPacket(f, image, 0, cpuRate, {
+      sourceCpuRate: cpuRate,
+      ...timing,
+    });
     return f.mod.projectWindowsArmSdkQuarantineRecords(
       f.receipt,
       raw(modeled.seal),

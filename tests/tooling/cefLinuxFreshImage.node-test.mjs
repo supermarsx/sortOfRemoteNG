@@ -1,5 +1,6 @@
 import {
   CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER,
+  CURRENT_WINDOWS_ARM_SOURCE_CPU_PRODUCER,
   CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
 } from "./helpers/cefWindowsArmVerifierReviewedHistory.mjs";
 import { CURRENT_CENSUS_RESTART_PRODUCER } from "./helpers/cefCensusRestartReviewedHistory.mjs";
@@ -281,6 +282,7 @@ test("historical Linux370 closed history rewinds both complete source files and 
   assert(
     [
       CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER,
+      CURRENT_WINDOWS_ARM_SOURCE_CPU_PRODUCER,
       CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER,
       CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,

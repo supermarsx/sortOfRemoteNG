@@ -1616,8 +1616,19 @@ function rawDetails(seal, state) {
   // Its Job may spend up to 30 of those seconds joining cleanup.
   const maxSourceJobMs =
     source.image === CURRENT_IMAGE ? 14_400_000 - 150_000 + 30_000 : 7_230_000;
+  const sourceCpuRate =
+    source.image === CURRENT_IMAGE &&
+    state.policy.producerInputs.some(
+      (row) =>
+        row.path === "native/windows-arm-full-sdk/full_sdk_source.py" &&
+        row.bytes === 36189 &&
+        row.sha256 ===
+          "d078777703e9dac80ec27791bbdb38afe79b5d553d18cff4cd8807d46fb91d47",
+    )
+      ? 7500
+      : 2500;
   need(
-    !identities.has(rawJob(sj, 131072)) &&
+    !identities.has(rawJob(sj, 131072, sourceCpuRate)) &&
       sj.value.elapsedMs <= maxSourceJobMs &&
       sl.success === true &&
       sl.sdkBuilt === false &&

@@ -29,14 +29,41 @@ const digest = (rows) =>
 const origin = "scripts/lib/cef-windows-arm-sdk-origin.mjs";
 export const CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER =
   "c9d38e6aa31eb0c7f2c78f0f61ce452c64b98a75288fd7dab39738f2b1cec2e2";
+export const CURRENT_WINDOWS_ARM_SOURCE_CPU_PRODUCER =
+  "d92f4ad362b0f667a4ee30bcfdb4f1da89badd8e480658d88708b5a0eb264e06";
 const sourceBudgetBlob = "1de41b469145cc531a809938a7cfbb2c2cfc4633";
+const sourceCpuBlob = "92ead5e8d0e7f9a8c3bdad6b8b7005037e419f5d";
 const beforeSourceBudgetBlob = "e59177c22d6af7dc00a09647dd5323c31bd2bc1e";
+const sourceBudgetSha =
+  "9eb34e87a8ca6da47bf7ee8f5d8bacc384f1377b87edeeb78b160bb3f5bd48c8";
 
 export function beforeWindowsArmSourceBudgetFileForHistory(raw, file) {
   if (
+    file === origin &&
+    raw.length === 94345 &&
+    sha(raw) ===
+      "0fc98b0183245bd97828b242903dc32f7bc174347602f622e1f5b55d8fc35e65"
+  ) {
+    assert.equal(blob(raw), sourceCpuBlob);
+    const text = raw.toString();
+    const start = "  const sourceCpuRate =\n";
+    const after =
+      "  need(\n    !identities.has(rawJob(sj, 131072, sourceCpuRate)) &&";
+    assert.equal(text.split(start).length, 2);
+    assert.equal(text.split(after).length, 2);
+    assert.ok(text.indexOf(start) < text.indexOf(after));
+    raw = Buffer.from(
+      text.slice(0, text.indexOf(start)) +
+        text
+          .slice(text.indexOf(after))
+          .replace("rawJob(sj, 131072, sourceCpuRate)", "rawJob(sj, 131072)"),
+    );
+    assert.equal(sha(raw), sourceBudgetSha);
+  }
+  if (
     file !== origin ||
     raw.length !== 93977 ||
-    sha(raw) !== "9eb34e87a8ca6da47bf7ee8f5d8bacc384f1377b87edeeb78b160bb3f5bd48c8"
+    sha(raw) !== sourceBudgetSha
   )
     return raw;
   assert.equal(blob(raw), sourceBudgetBlob);
@@ -68,15 +95,23 @@ export function beforeWindowsArmSourceBudgetFileForHistory(raw, file) {
   return previous;
 }
 
-function beforeSourceBudgetRows(rows) {
+function beforeSourceBudgetRows(rows, originBlob) {
   const previous = rows.map((row) => {
     if (row.path !== origin) return row;
     assert.equal(row.mode, "100644");
-    assert.equal(row.sha, sourceBudgetBlob);
+    assert.equal(row.sha, originBlob);
     return { ...row, sha: beforeSourceBudgetBlob };
   });
   assert.equal(digest(previous), CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER);
   return previous;
+}
+
+function sourceBudgetHistoryBlob(rows) {
+  const producer = digest(rows);
+  if (producer === CURRENT_WINDOWS_ARM_SOURCE_CPU_PRODUCER) return sourceCpuBlob;
+  if (producer === CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER)
+    return sourceBudgetBlob;
+  return null;
 }
 
 function inverse(raw, spec) {
@@ -118,12 +153,16 @@ function previousRows(rows) {
 }
 
 export function beforeWindowsArmVerifierDataForHistory(rows, files) {
-  if (digest(rows) === CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER) {
+  const originBlob = sourceBudgetHistoryBlob(rows);
+  if (originBlob) {
     assert(files instanceof Map && files.size === rows.length);
-    assert.equal(blob(files.get(origin)), sourceBudgetBlob);
+    assert.equal(blob(files.get(origin)), originBlob);
     files = new Map(files);
-    files.set(origin, beforeWindowsArmSourceBudgetFileForHistory(files.get(origin), origin));
-    rows = beforeSourceBudgetRows(rows);
+    files.set(
+      origin,
+      beforeWindowsArmSourceBudgetFileForHistory(files.get(origin), origin),
+    );
+    rows = beforeSourceBudgetRows(rows, originBlob);
   }
   if (digest(rows) !== CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER)
     return { rows, files };
@@ -137,11 +176,8 @@ export function beforeWindowsArmVerifierDataForHistory(rows, files) {
 }
 
 export function beforeWindowsArmVerifierRowsForHistory(rows, root) {
-  let sourceBudget = false;
-  if (digest(rows) === CURRENT_WINDOWS_ARM_SOURCE_BUDGET_PRODUCER) {
-    rows = beforeSourceBudgetRows(rows);
-    sourceBudget = true;
-  }
+  const originBlob = sourceBudgetHistoryBlob(rows);
+  if (originBlob) rows = beforeSourceBudgetRows(rows, originBlob);
   if (digest(rows) !== CURRENT_WINDOWS_ARM_VERIFIER_PRODUCER) return rows;
   for (const spec of data.files) {
     const raw = execFileSync("git", ["cat-file", "blob", `HEAD:${spec.path}`], {
@@ -150,7 +186,10 @@ export function beforeWindowsArmVerifierRowsForHistory(rows, root) {
       windowsHide: true,
       maxBuffer: 1024 * 1024,
     });
-    inverse(sourceBudget ? beforeWindowsArmSourceBudgetFileForHistory(raw, spec.path) : raw, spec);
+    inverse(
+      originBlob ? beforeWindowsArmSourceBudgetFileForHistory(raw, spec.path) : raw,
+      spec,
+    );
   }
   return previousRows(rows);
 }
