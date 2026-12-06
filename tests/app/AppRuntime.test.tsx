@@ -385,13 +385,14 @@ describe("App runtime – full mount", () => {
       performance,
       "memory",
     );
+    const heap = {
+      usedJSHeapSize: 300 * 1024 * 1024,
+      totalJSHeapSize: 400 * 1024 * 1024,
+      jsHeapSizeLimit: 2048 * 1024 * 1024,
+    };
     Object.defineProperty(performance, "memory", {
       configurable: true,
-      value: {
-        usedJSHeapSize: 300 * 1024 * 1024,
-        totalJSHeapSize: 400 * 1024 * 1024,
-        jsHeapSizeLimit: 2048 * 1024 * 1024,
-      },
+      value: heap,
     });
     const { unmount } = render(<App />);
     await waitFor(() => expect(getMemoryWatchdog()).not.toBeNull());
@@ -433,6 +434,7 @@ describe("App runtime – full mount", () => {
           ...enabledSettings,
           memoryWatchdog: {
             ...enabledSettings.memoryWatchdog,
+            intervalMs: 1000,
             heapWarningMb: 64,
             heapCriticalMb: 128,
             heapKillMb: 256,
@@ -442,8 +444,27 @@ describe("App runtime – full mount", () => {
     );
     await waitFor(() => expect(getMemoryWatchdog()).toBe(runningMonitor));
     await waitFor(() =>
-      expect(screen.getByTestId("memory-pressure-alert")).toBeInTheDocument(),
+      expect(runningMonitor?.getSnapshot().severity).toBe("pressure"),
     );
+    expect(
+      screen.queryByTestId("memory-pressure-alert"),
+    ).not.toBeInTheDocument();
+
+    heap.usedJSHeapSize = 1600 * 1024 * 1024;
+    heap.totalJSHeapSize = 1800 * 1024 * 1024;
+    const alert = await screen.findByTestId(
+      "memory-pressure-alert",
+      {},
+      { timeout: 2500 },
+    );
+    expect(alert).toHaveTextContent("JS heap is rising quickly");
+    expect(screen.getByRole("button", { name: "Reload window" })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss memory warning" }),
+    );
+    expect(
+      screen.queryByTestId("memory-pressure-alert"),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("app-shell")).toBeInTheDocument();
 
     unmount();

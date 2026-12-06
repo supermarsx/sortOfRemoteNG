@@ -1382,13 +1382,13 @@ export interface MemoryWatchdogSettings {
   intervalMs: number;
   /** JS heap warning threshold in MB — logs a console warning */
   heapWarningMb: number;
-  /** JS heap critical threshold in MB — shows an overlay widget */
+  /** JS heap critical threshold in MB for diagnostics */
   heapCriticalMb: number;
-  /** JS heap pressure threshold in MB — raises the highest-severity alert */
+  /** JS heap threshold in MB for the highest diagnostic pressure level */
   heapKillMb: number;
   /** System RAM warning threshold as percentage (0–100) */
   systemWarningPct: number;
-  /** System RAM pressure threshold as percentage — raises an alert */
+  /** System RAM threshold as a percentage for the highest diagnostic pressure level */
   systemKillPct: number;
   /** Override thresholds for detached windows */
   detached: {

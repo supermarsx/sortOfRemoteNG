@@ -108,6 +108,48 @@ describe("MemoryWatchdog lifecycle", () => {
     });
   });
 
+  it("alerts once for rapid heap growth near the limit and rearms after recovery", async () => {
+    const onGrowthAlert = vi.fn();
+    heap.jsHeapSizeLimit = 4096 * MB;
+    heap.usedJSHeapSize = 495 * MB;
+    startMemoryWatchdog({ intervalMs: 1000, onGrowthAlert });
+    await flushImmediateWork();
+    const sample = async (mb: number) => {
+      heap.usedJSHeapSize = mb * MB;
+      await vi.advanceTimersByTimeAsync(1000);
+    };
+
+    await sample(531.5);
+    await sample(2900);
+    expect(onGrowthAlert).not.toHaveBeenCalled();
+    await sample(3200);
+    expect(onGrowthAlert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ source: "heap" }),
+    );
+    await sample(3700);
+    await sample(4000);
+    expect(onGrowthAlert).toHaveBeenCalledTimes(1);
+    await sample(2700);
+    expect(onGrowthAlert).toHaveBeenLastCalledWith(null);
+    await sample(3200);
+    expect(onGrowthAlert).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps stable high RAM quiet and alerts on a rapid rise near capacity", async () => {
+    const onGrowthAlert = vi.fn();
+    tauri.invoke.mockResolvedValue(systemMemory(91));
+    startMemoryWatchdog({ intervalMs: 1000, onGrowthAlert });
+    await flushImmediateWork();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(onGrowthAlert).not.toHaveBeenCalled();
+
+    tauri.invoke.mockResolvedValue(systemMemory(97));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onGrowthAlert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ source: "system" }),
+    );
+  });
+
   it("enables, applies ordered settings live, and disables cleanly", async () => {
     const statuses: MemoryWatchdogStatus[] = [];
     const first = startMemoryWatchdog({

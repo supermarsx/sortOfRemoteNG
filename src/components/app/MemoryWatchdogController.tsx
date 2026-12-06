@@ -1,19 +1,13 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { MemoryWatchdogSettings } from "../../types/settings/settings";
 import {
   startMemoryWatchdog,
   stopMemoryWatchdog,
   type MemoryWatchdogOwner,
-  type MemoryWatchdogStatus,
+  type MemoryGrowthAlert,
 } from "../../utils/debug/memoryWatchdog";
 import { nativeBrowserOcclusion } from "../../hooks/protocol/useOriginBrowserOverlays";
 
@@ -45,27 +39,14 @@ export const MemoryWatchdogController: React.FC<
     () => windowLabel || currentWindowLabel(),
     [windowLabel],
   );
-  const [pressureStatus, setPressureStatus] =
-    useState<MemoryWatchdogStatus | null>(null);
-  const dismissedStatusRef = useRef<string | null>(null);
-
-  const handleStatus = useCallback((status: MemoryWatchdogStatus) => {
-    if (status.severity === "recovered") {
-      dismissedStatusRef.current = null;
-      setPressureStatus(null);
-      return;
-    }
-    const statusKey = `${status.severity}:${status.source}`;
-    if (dismissedStatusRef.current !== statusKey) {
-      setPressureStatus(status);
-    }
-  }, []);
+  const [growthAlert, setGrowthAlert] = useState<MemoryGrowthAlert | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!settings.enabled) {
       stopMemoryWatchdog(undefined, owner);
-      dismissedStatusRef.current = null;
-      setPressureStatus(null);
+      setGrowthAlert(null);
       return;
     }
 
@@ -86,20 +67,21 @@ export const MemoryWatchdogController: React.FC<
         systemWarningPct: settings.systemWarningPct,
         systemKillPct: settings.systemKillPct,
         windowLabel: resolvedWindowLabel,
-        onStatusChange: handleStatus,
+        onGrowthAlert: setGrowthAlert,
       },
       owner,
     );
-  }, [handleStatus, owner, resolvedWindowLabel, settings]);
+  }, [owner, resolvedWindowLabel, settings]);
 
   useEffect(() => () => stopMemoryWatchdog(undefined, owner), [owner]);
 
-  if (!pressureStatus) return null;
+  if (!growthAlert) return null;
+  const { source, stats } = growthAlert;
 
   return (
     <aside
       data-testid="memory-pressure-alert"
-      data-window-label={pressureStatus.windowLabel}
+      data-window-label={resolvedWindowLabel}
       role="alert"
       aria-live="assertive"
       {...nativeBrowserOcclusion()}
@@ -108,45 +90,38 @@ export const MemoryWatchdogController: React.FC<
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <div className="font-semibold text-red-400">
-            {pressureStatus.severity === "pressure"
-              ? "Memory pressure detected"
-              : pressureStatus.severity === "critical"
-                ? "Memory usage is critical"
-                : "Memory usage is elevated"}
+            {source === "heap"
+              ? "JS heap is rising quickly"
+              : "System RAM is rising quickly"}
           </div>
           <div className="mt-1 text-xs text-[var(--color-textMuted)]">
-            Window: {pressureStatus.windowLabel}; source:{" "}
-            {pressureStatus.source}
+            Window: {resolvedWindowLabel}
           </div>
         </div>
         <button
           type="button"
           aria-label="Dismiss memory warning"
           className="sor-btn sor-btn-ghost min-h-0 px-2 py-1"
-          onClick={() => {
-            dismissedStatusRef.current = `${pressureStatus.severity}:${pressureStatus.source}`;
-            setPressureStatus(null);
-          }}
+          onClick={() => setGrowthAlert(null)}
         >
           ×
         </button>
       </div>
       <div className="space-y-1 font-mono text-xs">
-        <div>
-          JS heap: {pressureStatus.stats.usedMb} MB /{" "}
-          {pressureStatus.stats.limitMb} MB
-        </div>
-        {pressureStatus.stats.system && (
+        {stats.limitMb > 0 && (
           <div>
-            System RAM: {pressureStatus.stats.system.usedPct}% ({" "}
-            {pressureStatus.stats.system.usedGb} GB /{" "}
-            {pressureStatus.stats.system.totalGb} GB)
+            JS heap: {stats.usedMb} MB / {stats.limitMb} MB
+          </div>
+        )}
+        {stats.system && (
+          <div>
+            System RAM: {stats.system.usedPct}% ({stats.system.usedGb} GB /{" "}
+            {stats.system.totalGb} GB)
           </div>
         )}
       </div>
       <p className="mt-2 text-xs text-[var(--color-textMuted)]">
-        Active connections remain untouched. Reduce load or reload this window
-        when it is safe to do so.
+        Reloading this window may interrupt its connections.
       </p>
       <button
         type="button"
