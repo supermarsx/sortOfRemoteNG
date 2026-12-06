@@ -8270,7 +8270,6 @@ async function compileSupervisorModel(options = {}) {
   const clock = modelClock ?? {
     now: () => performance.now() + clockOffset,
   };
-  const cleanupMs = 80;
   const within = new Function(
     "assert",
     "performance",
@@ -8344,7 +8343,7 @@ async function compileSupervisorModel(options = {}) {
     child.signalCode = "SIGKILL";
     child.emit("exit", null, "SIGKILL");
     if (!options.holdPipes) close();
-    options.onRootKill?.(cleanupMs);
+    options.onRootKill?.(dependencies.COMPILE_CLEANUP_MS);
     return true;
   };
   child.unref = () => state.unrefs++;
@@ -8359,7 +8358,7 @@ async function compileSupervisorModel(options = {}) {
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
-    COMPILE_CLEANUP_MS: cleanupMs,
+    COMPILE_CLEANUP_MS: 80,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
     hostname: () => "model.host",
