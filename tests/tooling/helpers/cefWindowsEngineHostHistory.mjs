@@ -49,11 +49,32 @@ const hooksSpecs = JSON.parse(
     "utf8",
   ),
 );
-// Newest layer: the full source hooks/GN stage cap 3600 -> 5400 s. Only an exact
-// whole current file is inverted; every other state proceeds to the older layers.
+const restoreInputSpecs = JSON.parse(
+  readFileSync(
+    new URL("../../fixtures/cef/windows_restore_input_history.json", import.meta.url),
+    "utf8",
+  ),
+);
+function withoutRestoreInputs(text, file) {
+  const spec = restoreInputSpecs[file];
+  if (!spec) return text;
+  const normal = file.startsWith("tests/") ? text.replaceAll("\r\n", "\n") : text;
+  if (sha(normal) !== spec.sha256) return text;
+  assert.equal(Buffer.byteLength(normal), spec.bytes);
+  text = normal;
+  for (const pair of spec.pairs) {
+    assert.equal(text.split(pair.current).length, 2);
+    text = text.replace(pair.current, () => pair.previous);
+  }
+  assert.equal(Buffer.byteLength(text), spec.beforeBytes);
+  assert.equal(sha(text), spec.beforeSha256);
+  return text;
+}
+// Only exact whole files enter each historical inverse.
 export function withoutHooksBudget(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
+  text = withoutRestoreInputs(text, file);
   const spec = hooksSpecs[file];
   if (!spec) return text;
   // Only ordinary Git text witnesses (tests/) and the LF-indexed workflow may expand to CRLF on Windows.
