@@ -51,20 +51,38 @@ const hooksSpecs = JSON.parse(
 );
 const restoreInputSpecs = JSON.parse(
   readFileSync(
-    new URL("../../fixtures/cef/windows_restore_input_history.json", import.meta.url),
+    new URL(
+      "../../fixtures/cef/windows_restore_input_history.json",
+      import.meta.url,
+    ),
     "utf8",
   ),
 );
 const sourceCpuSpecs = JSON.parse(
   readFileSync(
-    new URL("../../fixtures/cef/windows_source_cpu_history.json", import.meta.url),
+    new URL(
+      "../../fixtures/cef/windows_source_cpu_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+// Outermost layer: the short DOS-device cwd for the cef-engine compile.
+const compileAliasSpecs = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../fixtures/cef/windows_compile_alias_history.json",
+      import.meta.url,
+    ),
     "utf8",
   ),
 );
 function withoutHistoricalInputs(text, file, history) {
   const spec = history[file];
   if (!spec) return text;
-  const normal = file.startsWith("tests/") ? text.replaceAll("\r\n", "\n") : text;
+  const normal = file.startsWith("tests/")
+    ? text.replaceAll("\r\n", "\n")
+    : text;
   if (sha(normal) !== spec.sha256) return text;
   assert.equal(Buffer.byteLength(normal), spec.bytes);
   text = normal;
@@ -80,6 +98,7 @@ function withoutHistoricalInputs(text, file, history) {
 export function withoutHooksBudget(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
+  text = withoutHistoricalInputs(text, file, compileAliasSpecs);
   text = withoutHistoricalInputs(text, file, sourceCpuSpecs);
   text = withoutHistoricalInputs(text, file, restoreInputSpecs);
   const spec = hooksSpecs[file];

@@ -1,0 +1,46 @@
+{
+  "native/windows-arm-full-sdk/full-sdk-engine-worker.mjs": {
+    "bytes": 44874,
+    "sha256": "f4e68f22e397462668a2602cea814748eeb01682b5170a1ef5ad9ff64f4bb41e",
+    "beforeBytes": 42282,
+    "beforeSha256": "4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c",
+    "pairs": [
+      {
+        "current": "// BEGIN SHORT COMPILE ALIAS\n// In-tree x64 host tools (dawn directx-shader-compiler clang-tblgen) embed Chromium's default manifest, which is\n// not longPathAware, so the workflow's LongPathsEnabled policy never applies to them. Below the 122-character\n// real checkout their gen/ and src/ operands pass MAX_PATH (run 47645196484: 16 failed -inc actions; every\n// failing operand resolves to >= 260 characters, every passing one to <= 259). A per-session DOS device for the\n// unchanged source-checkout directory gives the compile a short cwd. Siso's EvalSymlinks keeps a DOS device,\n// while it would resolve a junction back to the long path. No file moves, so the sealed tree and the fixed\n// role vectors are unchanged; only the cwd of the one compile child is the alias.\nconst COMPILE_ALIAS = \"S:\";\nconst COMPILE_ALIAS_DEFINE =\n  \"import ctypes,sys;k=ctypes.WinDLL('kernel32',use_last_error=True);\" +\n  \"sys.exit(0 if k.DefineDosDeviceW(0,sys.argv[1],sys.argv[2]) else 1)\";\nasync function compileAlias(job) {\n  const { token, state: s } = job,\n    real = path.join(s.root, \"source-checkout\"),\n    alias = COMPILE_ALIAS + \"\\\\\";\n  need(\n    job.vector[\"cef-engine\"].cwd === path.join(real, \"src\"),\n    \"COMPILE_ALIAS\",\n  );\n  const identity = async (file) => {\n    const info = await fs.stat(file, { bigint: true });\n    need(info.isDirectory(), \"COMPILE_ALIAS\");\n    return info.dev + \":\" + info.ino;\n  };\n  let defined = true;\n  try {\n    await fs.stat(alias);\n  } catch (error) {\n    need(error?.code === \"ENOENT\", \"COMPILE_ALIAS\");\n    defined = false;\n  }\n  if (!defined) {\n    const code = await new Promise((resolve, reject) => {\n      const child = spawn(\n        job.profile.python.path,\n        [\"-I\", \"-B\", \"-c\", COMPILE_ALIAS_DEFINE, COMPILE_ALIAS, real],\n        {\n          cwd: s.root,\n          env: job.environment,\n          shell: false,\n          detached: false,\n          windowsHide: true,\n          stdio: [\"ignore\", \"inherit\", \"inherit\"],\n        },\n      );\n      child.once(\"error\", reject);\n      child.once(\"close\", resolve);\n    });\n    need(code === 0, \"COMPILE_ALIAS\");\n  }\n  // An existing S: is accepted only when it already is this exact directory.\n  need((await identity(alias)) === (await identity(real)), \"COMPILE_ALIAS\");\n  need(\n    (await identity(alias + \"src\")) ===\n      (await identity(job.vector[\"cef-engine\"].cwd)),\n    \"COMPILE_ALIAS\",\n  );\n  check(token);\n  return alias + \"src\";\n}\n// END SHORT COMPILE ALIAS\nasync function execute(job) {\n",
+        "previous": "async function execute(job) {\n"
+      },
+      {
+        "current": "      : job.environment;\n    const command =\n      role === \"cef-engine\"\n        ? { ...job.vector[role], cwd: await compileAlias(job) }\n        : job.vector[role];\n    await runFixed(token, command, environment);\n",
+        "previous": "      : job.environment;\n    await runFixed(token, job.vector[role], environment);\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/compiled_checkpoint.py": {
+    "bytes": 121351,
+    "sha256": "c761c2f45b0ab17b74f1b8c9049696342a189fcf7758c04fc220cd827d33497c",
+    "beforeBytes": 121212,
+    "beforeSha256": "0f983533254044228b4a5ea0fdfdb90913ea0dccc7feb95efa4e86ade0010a47",
+    "pairs": [
+      {
+        "current": "    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n",
+        "previous": "    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "4502e245995c640697076d50823e33c651d560f669c1136a5744e03d2dc7d750",
+    "beforeBytes": 27528,
+    "beforeSha256": "297d1ec92bd365b0ec22989fc91c2e71d1cfe9625eb2ce143a2c15d8b4421d16",
+    "pairs": [
+      {
+        "current": "{\"bytes\":121351,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"c761c2f45b0ab17b74f1b8c9049696342a189fcf7758c04fc220cd827d33497c\"}",
+        "previous": "{\"bytes\":121212,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"0f983533254044228b4a5ea0fdfdb90913ea0dccc7feb95efa4e86ade0010a47\"}"
+      },
+      {
+        "current": "{\"bytes\":44874,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"f4e68f22e397462668a2602cea814748eeb01682b5170a1ef5ad9ff64f4bb41e\"}",
+        "previous": "{\"bytes\":42282,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c\"}"
+      }
+    ]
+  }
+}
