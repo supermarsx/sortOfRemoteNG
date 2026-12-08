@@ -147,7 +147,7 @@ fn assemble_asset_for_mode(mode: UpstreamAuthMode) -> String {
     for source in staged {
         script.push_str(source);
     }
-    script.push_str(&client);
+    script.push_str(client);
     script.push_str("</script>");
     script
 }

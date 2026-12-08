@@ -31,20 +31,22 @@ pub(crate) const ALPN_HTTP11: &[u8] = b"http/1.1";
 
 /// Why an upstream exchange could not be served. Maps to the synthetic 502
 /// `X-Sorng-Upstream` value.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum UpstreamFailure {
     Denied,
     Timeout,
     Fatal(UpstreamFatal),
     RouteFailed,
     Tls(TlsFailure),
-    TlsAttempt(TlsFailure, super::tls_attempt::TlsAttempt),
+    /// The handshake observations are boxed: they are ~180 bytes and this is
+    /// the `Err` of every upstream call, most of which never fail this way.
+    TlsAttempt(TlsFailure, Box<super::tls_attempt::TlsAttempt>),
 }
 
 impl UpstreamFailure {
     /// K6 diagnostics: fixed enum only.
-    pub(crate) const fn outcome(self) -> UpstreamOutcome {
-        match self {
+    pub(crate) const fn outcome(&self) -> UpstreamOutcome {
+        match *self {
             Self::Denied => UpstreamOutcome::Denied,
             Self::Timeout => UpstreamOutcome::Timeout,
             Self::Fatal(fatal) => UpstreamOutcome::Fatal(fatal),
@@ -54,8 +56,8 @@ impl UpstreamFailure {
     }
 
     /// `X-Sorng-Upstream` header value of the synthetic error response.
-    pub(crate) const fn header_value(self) -> &'static str {
-        match self {
+    pub(crate) const fn header_value(&self) -> &'static str {
+        match *self {
             Self::Denied => "certificate-denied",
             Self::Timeout => "review-timeout",
             Self::Fatal(_) => "fatal",
@@ -306,7 +308,9 @@ pub(crate) async fn establish_with_timeout(
         trace: trace.clone(),
     });
     let enrich = |failure| match failure {
-        UpstreamFailure::Tls(cause) => UpstreamFailure::TlsAttempt(cause, snapshot(&trace)),
+        UpstreamFailure::Tls(cause) => {
+            UpstreamFailure::TlsAttempt(cause, Box::new(snapshot(&trace)))
+        }
         other => other,
     };
     if request.verifier.tls_profile.requires_helper() {

@@ -91,6 +91,10 @@ fn synthetic(status: StatusCode, kind: Failure, tag: Option<&'static str>) -> Re
 }
 
 pub(crate) fn upstream_failure(failure: UpstreamFailure) -> Response<ProxyBody> {
+    let tls_cause = match &failure {
+        UpstreamFailure::Tls(cause) | UpstreamFailure::TlsAttempt(cause, _) => Some(*cause),
+        _ => None,
+    };
     let (tag, kind) = match failure {
         UpstreamFailure::Denied => ("certificate-denied", Failure::CertificateDenied),
         UpstreamFailure::Timeout => ("review-timeout", Failure::ReviewTimeout),
@@ -108,11 +112,11 @@ pub(crate) fn upstream_failure(failure: UpstreamFailure) -> Response<ProxyBody> 
         UpstreamFailure::RouteFailed => ("route-failed", Failure::Route),
         UpstreamFailure::Tls(cause) => ("fatal", Failure::Tls(cause)),
         UpstreamFailure::TlsAttempt(cause, attempt) => {
-            ("fatal", Failure::TlsAttempt(cause, attempt))
+            ("fatal", Failure::TlsAttempt(cause, *attempt))
         }
     };
     let mut response = synthetic(StatusCode::BAD_GATEWAY, kind, Some(tag));
-    if let UpstreamFailure::Tls(cause) | UpstreamFailure::TlsAttempt(cause, _) = failure {
+    if let Some(cause) = tls_cause {
         response = super::super::error_response::response(
             StatusCode::BAD_GATEWAY,
             kind,

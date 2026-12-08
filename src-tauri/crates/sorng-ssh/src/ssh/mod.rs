@@ -5,8 +5,8 @@ use tokio::sync::oneshot;
 pub mod automation;
 pub mod diagnostics;
 pub mod fido2;
-pub mod highlighting;
 mod handshake;
+pub mod highlighting;
 #[cfg(windows)]
 mod inline_key;
 #[cfg(windows)]

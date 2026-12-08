@@ -1134,7 +1134,10 @@ fn prepare_uploaded_script(script: &str, interpreter: &str) -> String {
 
 fn build_script_invocation(remote_path: &str, interpreter: &str) -> String {
     if is_windows_script_path(remote_path) {
-        return powershell_encoded(&format!("{}; exit $LASTEXITCODE", windows_script_command(remote_path, interpreter)));
+        return powershell_encoded(&format!(
+            "{}; exit $LASTEXITCODE",
+            windows_script_command(remote_path, interpreter)
+        ));
     }
     let quoted_path = shell_escape::escape(remote_path.into()).to_string();
 
@@ -2366,15 +2369,14 @@ fn upload_script_via_scp(
     set_script_io_deadline(session, deadline)?;
     let full_script = prepare_uploaded_script(script, interpreter);
     let script_bytes = full_script.as_bytes();
-    let opened = operation
-        .native_scp_upload_open(|| {
-            session.scp_send(
-                Path::new(remote_path),
-                0o700,
-                script_bytes.len() as u64,
-                None,
-            )
-        });
+    let opened = operation.native_scp_upload_open(|| {
+        session.scp_send(
+            Path::new(remote_path),
+            0o700,
+            script_bytes.len() as u64,
+            None,
+        )
+    });
     let mut channel = match opened {
         Ok(channel) => channel,
         Err(scp_error) if scp_error.starts_with("SCP upload rejected") =>
@@ -2411,12 +2413,18 @@ fn upload_script_via_scp(
 
 fn is_windows_script_path(path: &str) -> bool {
     let path = path.strip_prefix('/').unwrap_or(path).as_bytes();
-    path.len() >= 3 && path[0].is_ascii_alphabetic() && path[1] == b':' && matches!(path[2], b'/' | b'\\')
+    path.len() >= 3
+        && path[0].is_ascii_alphabetic()
+        && path[1] == b':'
+        && matches!(path[2], b'/' | b'\\')
 }
 fn powershell_encoded(command: &str) -> String {
     use base64::Engine;
     let bytes: Vec<u8> = command.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    format!("powershell.exe -NoLogo -NoProfile -EncodedCommand {}", base64::engine::general_purpose::STANDARD.encode(bytes))
+    format!(
+        "powershell.exe -NoLogo -NoProfile -EncodedCommand {}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
 }
 fn windows_script_command(path: &str, interpreter: &str) -> String {
     let path = path.replace('\'', "''");
@@ -2426,24 +2434,55 @@ fn windows_script_command(path: &str, interpreter: &str) -> String {
         "bash" => "bash.exe",
         "python" | "python3" => "python.exe",
         other => other,
-    }.replace('\'', "''");
+    }
+    .replace('\'', "''");
     if matches!(interpreter, "powershell" | "pwsh") {
         format!("& '{program}' -NoLogo -NoProfile -File '{path}'")
     } else {
         format!("$sorngProgram = Get-Command -Name '{program}' -CommandType Application -ErrorAction Stop; & $sorngProgram.Source '{path}'")
     }
 }
-fn upload_script_via_sftp(session: &Session, operation: &SessionOperation, original: &str, bytes: &[u8], interpreter: &str, deadline: Instant) -> Result<String, String> {
+fn upload_script_via_sftp(
+    session: &Session,
+    operation: &SessionOperation,
+    original: &str,
+    bytes: &[u8],
+    interpreter: &str,
+    deadline: Instant,
+) -> Result<String, String> {
     set_script_io_deadline(session, deadline)?;
-    let sftp = operation.native_open_tolerating_refusal(|| session.sftp()).map_err(|_| "The server's SFTP subsystem is unavailable; enable SFTP or repair SCP support.".to_owned())?;
+    let sftp = operation
+        .native_open_tolerating_refusal(|| session.sftp())
+        .map_err(|_| {
+            "The server's SFTP subsystem is unavailable; enable SFTP or repair SCP support."
+                .to_owned()
+        })?;
     set_script_io_deadline(session, deadline)?;
-    let home = sftp.realpath(Path::new(".")).map_err(|_| "SFTP could not resolve the remote home directory.")?;
-    let home = home.to_str().ok_or("SFTP returned a non-UTF-8 home directory")?.replace('\\', "/");
-    let home = if is_windows_script_path(&home) { home.trim_start_matches('/').to_owned() } else { home };
-    let file = Path::new(original).file_name().and_then(|name| name.to_str()).ok_or("Invalid script upload name")?;
-    let extension = if matches!(interpreter, "powershell" | "pwsh") { ".ps1" } else { ".sh" };
+    let home = sftp
+        .realpath(Path::new("."))
+        .map_err(|_| "SFTP could not resolve the remote home directory.")?;
+    let home = home
+        .to_str()
+        .ok_or("SFTP returned a non-UTF-8 home directory")?
+        .replace('\\', "/");
+    let home = if is_windows_script_path(&home) {
+        home.trim_start_matches('/').to_owned()
+    } else {
+        home
+    };
+    let file = Path::new(original)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("Invalid script upload name")?;
+    let extension = if matches!(interpreter, "powershell" | "pwsh") {
+        ".ps1"
+    } else {
+        ".sh"
+    };
     let path = format!("{}/{file}{extension}", home.trim_end_matches('/'));
-    if path.chars().any(char::is_control) { return Err("SFTP returned an invalid remote directory".into()); }
+    if path.chars().any(char::is_control) {
+        return Err("SFTP returned an invalid remote directory".into());
+    }
     let mut created = false;
     let result = (|| {
         set_script_io_deadline(session, deadline)?;
@@ -2452,17 +2491,24 @@ fn upload_script_via_sftp(session: &Session, operation: &SessionOperation, origi
         let mut remaining = bytes;
         while !remaining.is_empty() {
             set_script_io_deadline(session, deadline)?;
-            let written = file.write(remaining).map_err(|_| "SFTP script upload failed; the script was not executed.")?;
-            if written == 0 { return Err("SFTP script upload stopped before completion.".to_owned()); }
+            let written = file
+                .write(remaining)
+                .map_err(|_| "SFTP script upload failed; the script was not executed.")?;
+            if written == 0 {
+                return Err("SFTP script upload stopped before completion.".to_owned());
+            }
             remaining = &remaining[written..];
         }
         set_script_io_deadline(session, deadline)?;
-        file.close().map_err(|_| "SFTP did not acknowledge completion of the upload.".to_owned())?;
+        file.close()
+            .map_err(|_| "SFTP did not acknowledge completion of the upload.".to_owned())?;
         Ok(())
     })();
     if let Err(error) = result {
         session.set_timeout(SCRIPT_CHANNEL_CLEANUP_TIMEOUT_MS);
-        if created { let _ = sftp.unlink(Path::new(&path)); }
+        if created {
+            let _ = sftp.unlink(Path::new(&path));
+        }
         return Err(error);
     }
     Ok(path)
@@ -5084,7 +5130,11 @@ impl SshService {
 
         control.run_blocking_phase("final-ssh-handshake", control.overall_timeout, |phase| {
             phase.configure_session_timeout(&sess)?;
-            super::handshake::run(&mut sess, (&config).into(), "Final target over the selected route")
+            super::handshake::run(
+                &mut sess,
+                (&config).into(),
+                "Final target over the selected route",
+            )
         })?;
 
         if config.strict_host_key_checking {
@@ -5894,7 +5944,11 @@ impl SshService {
                 control.overall_timeout,
                 |phase| {
                     phase.configure_session_timeout(&sess)?;
-                    super::handshake::run(&mut sess, jump.into(), &format!("SSH jump host {hop_number}"))
+                    super::handshake::run(
+                        &mut sess,
+                        jump.into(),
+                        &format!("SSH jump host {hop_number}"),
+                    )
                 },
             )?;
             sess = self
@@ -6094,7 +6148,11 @@ impl SshService {
                     sess.set_tcp_stream(std_stream);
                     control.run_blocking_phase(&handshake_phase, hop_timeout, |phase| {
                         phase.configure_session_timeout(&sess)?;
-                        super::handshake::run(&mut sess, jump.into(), &format!("Mixed route SSH hop {}", i + 1))
+                        super::handshake::run(
+                            &mut sess,
+                            jump.into(),
+                            &format!("Mixed route SSH hop {}", i + 1),
+                        )
                     })?;
                     sess = self
                         .authenticate_jump_session_isolated(
@@ -7218,7 +7276,11 @@ impl SshService {
         super::handshake::apply(&mut sess, (&config).into())?;
         control.run_blocking_phase("final-ssh-handshake", control.overall_timeout, |phase| {
             phase.configure_session_timeout(&sess)?;
-            super::handshake::run(&mut sess, (&config).into(), "Final target over the selected route")
+            super::handshake::run(
+                &mut sess,
+                (&config).into(),
+                "Final target over the selected route",
+            )
         })?;
 
         if config.strict_host_key_checking {
@@ -14265,13 +14327,23 @@ mod tests {
         use base64::Engine;
         let path = "C:/Users/O'Brien/.sorng_script_test.ps1";
         let command = super::build_script_invocation(path, "powershell");
-        let encoded = command.strip_prefix("powershell.exe -NoLogo -NoProfile -EncodedCommand ").unwrap();
-        let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).unwrap();
-        let wide: Vec<u16> = bytes.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]])).collect();
+        let encoded = command
+            .strip_prefix("powershell.exe -NoLogo -NoProfile -EncodedCommand ")
+            .unwrap();
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .unwrap();
+        let wide: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
         let decoded = String::from_utf16(&wide).unwrap();
         assert!(decoded.contains("-File 'C:/Users/O''Brien/.sorng_script_test.ps1'"));
         assert!(decoded.ends_with("exit $LASTEXITCODE"));
-        assert_eq!(super::wrap_script_invocation_with_exit_sentinel(&command), command);
+        assert_eq!(
+            super::wrap_script_invocation_with_exit_sentinel(&command),
+            command
+        );
         assert!(!super::is_windows_script_path("/tmp/script"));
         assert!(super::is_windows_script_path("/C:/Users/test/script.ps1"));
         let interactive = super::interactive_script_invocation(path, "powershell", false);

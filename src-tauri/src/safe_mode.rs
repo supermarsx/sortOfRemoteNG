@@ -2,12 +2,12 @@
 //! hang or crash loop is detected even when the frontend never runs.
 //!
 //! Files in `<app data>/safe-mode/`:
-//! * `running.lock`   advisory lock held for the process lifetime. The OS drops
-//!                    it when the process dies, so "lock free but marker present"
-//!                    means the previous run ended uncleanly (pid-reuse safe), and
-//!                    "lock busy" means another instance is alive (it is left alone).
-//! * `running.marker` JSON written at start, removed on graceful exit.
-//! * `state.json`     JSON counter, history and the user's configuration.
+//! * `running.lock`: advisory lock held for the process lifetime. The OS drops
+//!   it when the process dies, so "lock free but marker present" means the
+//!   previous run ended uncleanly (pid-reuse safe), and "lock busy" means
+//!   another instance is alive (it is left alone).
+//! * `running.marker`: JSON written at start, removed on graceful exit.
+//! * `state.json`: JSON counter, history and the user's configuration.
 //!
 //! Every failure fails open: tracking problems never block startup, a corrupt
 //! marker or state file counts as clean, and no user data is read or modified.
@@ -165,6 +165,10 @@ pub fn begin(inputs: &Inputs) -> (Status, Option<Tracker>) {
     }
 }
 
+// `File::try_lock`/`unlock` are stable since 1.89; the workspace toolchain is
+// pinned (rust-toolchain.toml) above that, while the manifest `rust-version`
+// still names the Tauri template floor.
+#[clippy::msrv = "1.89.0"]
 fn begin_inner(inputs: &Inputs) -> std::io::Result<(Status, Option<Tracker>)> {
     std::fs::create_dir_all(&inputs.dir)?;
     let lock = OpenOptions::new()
@@ -254,6 +258,10 @@ impl Tracker {
     /// [`STABLE_RUN_MS`]; a normal run always clears it. `force_reset` is the
     /// user's explicit "Restart normally". Releases the lock so a relaunch is
     /// not mistaken for a second instance.
+    // `File::try_lock`/`unlock` are stable since 1.89; the workspace toolchain is
+    // pinned (rust-toolchain.toml) above that, while the manifest `rust-version`
+    // still names the Tauri template floor.
+    #[clippy::msrv = "1.89.0"]
     pub fn finish(self, now_ms: u64, force_reset: bool) {
         let stable = now_ms.saturating_sub(self.started_at_ms) >= STABLE_RUN_MS;
         if force_reset || !self.safe_mode || stable {
