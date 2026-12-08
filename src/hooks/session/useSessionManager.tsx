@@ -447,11 +447,9 @@ export const useSessionManager = () => {
       .map((session) => `• ${formatSessionCloseLabel(session)}`);
     const remaining = sessions.length - listed.length;
     if (remaining > 0) listed.push(`…and ${remaining} more`);
-    const message = [
-      `Close all ${sessions.length} tabs?`,
-      "",
-      ...listed,
-    ].join("\n");
+    const message = [`Close all ${sessions.length} tabs?`, "", ...listed].join(
+      "\n",
+    );
     return showDialog(message, true, () => ({
       title: "Close tabs",
       confirmText: "Close all",
@@ -1892,7 +1890,8 @@ export const useSessionManager = () => {
         const closePolicy =
           perConn && perConn !== "global"
             ? perConn
-            : settings.rdpSessionClosePolicy ?? DEFAULT_RDP_SESSION_CLOSE_POLICY;
+            : (settings.rdpSessionClosePolicy ??
+              DEFAULT_RDP_SESSION_CLOSE_POLICY);
 
         if (closePolicy === "ask" || closePolicy === "detach") {
           if (
@@ -2857,9 +2856,22 @@ export const useSessionManager = () => {
     const restoredSession: ConnectionSession = {
       id: sessionData.id,
       connectionId: sessionData.connectionId,
-      ...(sessionData.ownerDatabaseId ? { ownerDatabaseId: sessionData.ownerDatabaseId } : {}),
+      ...(sessionData.ownerDatabaseId
+        ? { ownerDatabaseId: sessionData.ownerDatabaseId }
+        : {}),
       name: connection.name,
-      status: cleanupQuarantined ? "error" : "disconnected",
+      // SessionViewer mounts a protocol client (SSH terminal, RDP, web, ...)
+      // only for connecting/connected/reconnecting. A restored tab must
+      // therefore start as "connecting": its own hook then adopts the live
+      // backend session (replaying its buffer) or dials a new one. Restored
+      // as "disconnected" it showed "Session ended" and never reattached.
+      // Integration panels mount in any status and stay truthfully
+      // disconnected until their own connection hook succeeds.
+      status: cleanupQuarantined
+        ? "error"
+        : isIntegrationConnectionProtocol(restoredProtocol)
+          ? "disconnected"
+          : "connecting",
       startTime: sessionData.startTime
         ? new Date(sessionData.startTime)
         : new Date(),

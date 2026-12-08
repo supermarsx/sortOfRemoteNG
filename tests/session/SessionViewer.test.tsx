@@ -532,6 +532,46 @@ describe("SessionViewer", () => {
     expect(mockState.webTerminalProps).toHaveBeenCalled();
   });
 
+  it("mounts the SSH terminal for a restored tab that carries a live backend session", async () => {
+    // The shape restoreSession produces after a webview reload: the terminal
+    // hook must mount to reattach to the backend session and replay it.
+    render(
+      <SessionViewer
+        session={createSession({
+          protocol: "ssh",
+          status: "connecting",
+          backendSessionId: "backend-live-1",
+        })}
+      />,
+    );
+
+    expect(await screen.findByTestId("mock-web-terminal")).toBeInTheDocument();
+    expect(mockState.webTerminalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        session: expect.objectContaining({
+          backendSessionId: "backend-live-1",
+        }),
+      }),
+    );
+    expect(screen.queryByText("Session ended")).not.toBeInTheDocument();
+  });
+
+  it("does not mount the SSH terminal for a disconnected session", () => {
+    // Pins why a restored tab must not start as "disconnected".
+    render(
+      <SessionViewer
+        session={createSession({
+          protocol: "ssh",
+          status: "disconnected",
+          backendSessionId: "backend-live-1",
+        })}
+      />,
+    );
+
+    expect(screen.queryByTestId("mock-web-terminal")).not.toBeInTheDocument();
+    expect(screen.getByText("Session ended")).toBeInTheDocument();
+  });
+
   it("retains the same SSH terminal when the session transitions to its rich error overview", async () => {
     const connectedSession = createSession({
       protocol: "ssh",

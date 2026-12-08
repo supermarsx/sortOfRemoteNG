@@ -1540,6 +1540,52 @@ describe("useSessionManager settings effects", () => {
     });
   });
 
+  it.each([
+    ["an adopted live", { adoptLive: true }, "backend-live-1"],
+    ["a redialled", undefined, undefined],
+  ] as const)(
+    "restores %s SSH tab in a status that mounts its terminal",
+    async (_label, options, expectedBackendSessionId) => {
+      const connection = makeConnection({ protocol: "ssh" });
+      const { result } = renderHook(() => useSessionManager());
+
+      connectionMocks.dispatch.mockClear();
+      await act(async () => {
+        await result.current.restoreSession(
+          {
+            id: "restored-live-ssh",
+            connectionId: connection.id,
+            name: connection.name,
+            protocol: "ssh",
+            hostname: connection.hostname,
+            // Every persisted row is written as "disconnected".
+            status: "disconnected",
+            backendSessionId: "backend-live-1",
+          },
+          connection,
+          options,
+        );
+      });
+
+      const added = connectionMocks.dispatch.mock.calls
+        .map(([action]) => action)
+        .find(
+          (action) =>
+            action?.type === "ADD_SESSION" &&
+            action.payload?.id === "restored-live-ssh",
+        );
+      expect(added).toBeDefined();
+      // SessionViewer renders the SSH terminal only for these statuses. A
+      // "disconnected" tab shows "Session ended", never mounts the terminal
+      // hook, and so never reattaches to the live session or replays it.
+      expect(["connecting", "connected", "reconnecting"]).toContain(
+        added.payload.status,
+      );
+      expect(added.payload.backendSessionId).toBe(expectedBackendSessionId);
+      expect(added.payload.shellId).toBeUndefined();
+    },
+  );
+
   it("restores an integration tab truthfully disconnected without starting a backend transport", async () => {
     const connection = makeConnection({
       id: "grafana-connection",
