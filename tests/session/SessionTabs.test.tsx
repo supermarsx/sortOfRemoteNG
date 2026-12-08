@@ -900,6 +900,210 @@ describe("SessionTabs context menu: close all and reconnect", () => {
     ]);
   });
 
+  describe("close by connection and by folder", () => {
+    const conn = (id: string, parentId?: string, isGroup = false) =>
+      ({
+        id,
+        name: id,
+        protocol: "ssh",
+        hostname: "h",
+        port: 22,
+        isGroup,
+        parentId,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      }) as Connection;
+
+    beforeEach(() => {
+      mockSessions = [
+        mk("a", "ca", "ssh"),
+        mk("a2", "ca", "ssh"),
+        mk("b", "cb", "ssh"),
+        mk("nested", "cn", "ssh"),
+        mk("other", "co", "ssh"),
+        mk("rootless", "cr", "ssh"),
+        mk("tool-a", "tool-a", "tool:settings"),
+      ];
+      mockConnections = [
+        conn("folder", undefined, true),
+        conn("subfolder", "folder", true),
+        conn("elsewhere", undefined, true),
+        conn("ca", "folder"),
+        conn("cb", "folder"),
+        conn("cn", "subfolder"),
+        conn("co", "elsewhere"),
+        conn("cr"),
+      ];
+    });
+
+    it("closes every tab opened from the same connection", () => {
+      renderTabs();
+      openMenu("a");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+      fireEvent.click(screen.getByText(/Close All from\s+This Connection/));
+      expect(onSessionClose.mock.calls.map((c) => c[0])).toEqual(["a", "a2"]);
+    });
+
+    it("closes every tab from the same folder, including subfolders", () => {
+      renderTabs();
+      openMenu("b");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+      fireEvent.click(screen.getByText(/Close All in\s+Folder/));
+      expect(onSessionClose.mock.calls.map((c) => c[0])).toEqual([
+        "a",
+        "a2",
+        "b",
+        "nested",
+      ]);
+    });
+
+    it("offers no folder action for a connection outside any folder", () => {
+      renderTabs();
+      openMenu("rootless");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+      expect(screen.getByText(/Close All from\s+This Connection/)).toBeTruthy();
+      expect(screen.queryByText(/Close All in\s+Folder/)).toBeNull();
+    });
+
+    it("offers neither action for a tool tab", () => {
+      renderTabs();
+      openMenu("tool-a");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+      expect(screen.queryByText(/Close All from\s+This Connection/)).toBeNull();
+      expect(screen.queryByText(/Close All in\s+Folder/)).toBeNull();
+    });
+  });
+
+  it("Close All Dead Connections closes only disconnected and failed tabs", () => {
+    mockSessions = [
+      mk("a", "ca", "ssh"),
+      { ...mk("gone", "cb", "ssh"), status: "disconnected" },
+      { ...mk("broken", "cb", "ssh"), status: "error" },
+      { ...mk("retrying", "cb", "ssh"), status: "reconnecting" },
+    ];
+    renderTabs();
+    openMenu("a");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+    fireEvent.click(screen.getByText(/Close All Dead\s+Connections \(2\)/));
+    expect(onSessionClose.mock.calls.map((c) => c[0])).toEqual([
+      "gone",
+      "broken",
+    ]);
+  });
+
+  it("disables Close All Dead Connections when every tab is alive", () => {
+    renderTabs();
+    openMenu("a");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+    const item = screen
+      .getByText(/Close All Dead\s+Connections \(0\)/)
+      .closest("button")!;
+    expect(item.disabled).toBe(true);
+  });
+
+  describe("tab bar context menu (no tab targeted)", () => {
+    const openBarMenu = () => {
+      fireEvent.contextMenu(screen.getByRole("tablist"));
+      return screen.getByTestId("session-tabs-bar-context-menu");
+    };
+
+    it("opens on the empty bar area with bar-level actions only", () => {
+      const onNewConnection = vi.fn();
+      const onQuickConnect = vi.fn();
+      renderTabs({ onNewConnection, onQuickConnect });
+      const menu = openBarMenu();
+      expect(screen.queryByTestId("session-tab-context-menu")).toBeNull();
+      expect(within(menu).queryByText("Rename Tab")).toBeNull();
+
+      fireEvent.click(within(menu).getByText("New Connection"));
+      expect(onNewConnection).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("session-tabs-bar-context-menu")).toBeNull();
+
+      fireEvent.click(within(openBarMenu()).getByText("Quick Connect"));
+      expect(onQuickConnect).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes dead connections and all tabs from the bar menu", () => {
+      mockSessions = [
+        mk("a", "ca", "ssh"),
+        { ...mk("gone", "cb", "ssh"), status: "disconnected" },
+      ];
+      renderTabs();
+      fireEvent.click(
+        within(openBarMenu()).getByText(/Close All Dead Connections/),
+      );
+      expect(onSessionClose.mock.calls.map((c) => c[0])).toEqual(["gone"]);
+
+      onSessionClose.mockClear();
+      fireEvent.click(within(openBarMenu()).getByText("Close All Tabs"));
+      expect(onSessionClose.mock.calls.map((c) => c[0])).toEqual(["a", "gone"]);
+    });
+
+    it("works with no open tabs and disables the close actions", () => {
+      mockSessions = [];
+      const onNewConnection = vi.fn();
+      renderTabs({ onNewConnection });
+      const menu = openBarMenu();
+      expect(
+        within(menu).getByText("Close All Tabs").closest("button")!.disabled,
+      ).toBe(true);
+      expect(
+        within(menu)
+          .getByText(/Close All Dead Connections/)
+          .closest("button")!.disabled,
+      ).toBe(true);
+      fireEvent.click(within(menu).getByText("New Connection"));
+      expect(onNewConnection).toHaveBeenCalledTimes(1);
+    });
+
+    it("right-clicking a tab still opens the tab menu, not the bar menu", () => {
+      renderTabs();
+      openMenu("a");
+      expect(screen.getByTestId("session-tab-context-menu")).toBeTruthy();
+      expect(screen.queryByTestId("session-tabs-bar-context-menu")).toBeNull();
+    });
+  });
+
+  it("shows connection status as a dot: green live, grey disconnected, red failed", () => {
+    mockSessions = [
+      mk("a", "ca", "ssh"),
+      { ...mk("gone", "cb", "ssh"), status: "disconnected" },
+      { ...mk("broken", "cb", "ssh"), status: "error" },
+      mk("tool-a", "tool-a", "tool:settings"),
+    ];
+    renderTabs();
+    const dots = screen.getAllByTestId("session-tab-status");
+    expect(dots.map((dot) => dot.getAttribute("data-status"))).toEqual([
+      "connected",
+      "disconnected",
+      "error",
+    ]);
+    expect(dots[0].className).toContain("rounded-full");
+    expect(dots[0].className).toContain("bg-success");
+    expect(dots[1].className).toContain("bg-[var(--color-textMuted)]");
+    expect(dots[2].className).toContain("bg-error");
+    expect(dots[1].getAttribute("aria-label")).toBe("Disconnected");
+    expect(document.querySelector(".lucide-wifi, .lucide-wifi-off")).toBeNull();
+  });
+
+  it("hands bulk closes to onSessionsClose as one action", () => {
+    const onSessionsClose = vi.fn();
+    renderTabs({ onSessionsClose });
+    openMenu("a");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+    fireEvent.click(screen.getByText("Close Other Tabs"));
+    expect(onSessionsClose).toHaveBeenCalledTimes(1);
+    expect(onSessionsClose).toHaveBeenCalledWith(["b", "tool-a"]);
+    expect(onSessionClose).not.toHaveBeenCalled();
+
+    // A single-tab close still goes through the per-tab handler.
+    openMenu("a");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close tabs" }));
+    fireEvent.click(screen.getByText("Close Tab"));
+    expect(onSessionClose).toHaveBeenCalledWith("a");
+    expect(onSessionsClose).toHaveBeenCalledTimes(1);
+  });
+
   it("Reconnect calls the handler with the right session", () => {
     const onSessionReconnect = vi.fn();
     renderTabs({ onSessionReconnect });

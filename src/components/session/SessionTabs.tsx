@@ -12,8 +12,6 @@ import {
   XCircle,
   Monitor,
   Eye,
-  Wifi,
-  WifiOff,
   ExternalLink,
   ShieldOff,
   Wrench,
@@ -36,6 +34,11 @@ import {
   ChevronDown,
   FolderPlus,
   FolderMinus,
+  FolderX,
+  Link2Off,
+  Plus,
+  Zap,
+  Unplug,
   Palette,
   Layers,
   Send,
@@ -157,30 +160,29 @@ const getSessionIcon = (
   return { icon: resolution.icon, key: resolution.key };
 };
 
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case "connected":
-      return Wifi;
-    case "connecting":
-      return Wifi;
-    case "disconnected":
-    case "error":
-      return WifiOff;
-    default:
-      return WifiOff;
-  }
+const STATUS_LABELS: Record<string, string> = {
+  connected: "Connected",
+  connecting: "Connecting",
+  reconnecting: "Reconnecting",
+  disconnected: "Disconnected",
+  error: "Connection error",
 };
 
-const getStatusColor = (status: string) => {
+/**
+ * Dot color for a session status: green connected, amber (pulsing) while
+ * connecting, red failed, grey disconnected or closed.
+ */
+const getStatusDotClass = (status: string) => {
   switch (status) {
     case "connected":
-      return "text-success";
+      return "bg-success";
     case "connecting":
-      return "text-warning animate-pulse";
+    case "reconnecting":
+      return "bg-warning animate-pulse";
     case "error":
-      return "text-error";
+      return "bg-error";
     default:
-      return "text-[var(--color-textSecondary)]";
+      return "bg-[var(--color-textMuted)]";
   }
 };
 
@@ -259,6 +261,11 @@ interface SessionTabsProps {
   activeSessionId?: string;
   onSessionSelect: (sessionId: string) => void;
   onSessionClose: (sessionId: string) => void;
+  /**
+   * Close several tabs as one action, so the owner can ask once for the
+   * whole set. Falls back to `onSessionClose` per tab when not provided.
+   */
+  onSessionsClose?: (sessionIds: string[]) => void;
   sessionCloseStates?: SessionCloseStateById;
   onSessionRetryClose?: (sessionId: string) => void;
   onSessionForceClose?: (sessionId: string) => void;
@@ -276,12 +283,17 @@ interface SessionTabsProps {
   onAssignSessionToSlot?: (sessionId: string, slotIndex: number) => void;
   /** Fixed controls at the right edge, outside the scrolling tab list. */
   trailingActions?: React.ReactNode;
+  /** Start a new saved connection from the tab bar's own context menu. */
+  onNewConnection?: () => void;
+  /** Open quick connect from the tab bar's own context menu. */
+  onQuickConnect?: () => void;
 }
 
 export const SessionTabs: React.FC<SessionTabsProps> = ({
   activeSessionId,
   onSessionSelect,
   onSessionClose,
+  onSessionsClose,
   sessionCloseStates = EMPTY_SESSION_CLOSE_STATES,
   onSessionRetryClose,
   onSessionForceClose,
@@ -293,6 +305,8 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   tabLayout,
   onAssignSessionToSlot,
   trailingActions,
+  onNewConnection,
+  onQuickConnect,
 }) => {
   // ── Tiling awareness ─────────────────────────────────
   // When the tabs are showing inside a tiled layout, each tab
@@ -337,6 +351,11 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     x: number;
     y: number;
     groupId: string;
+  } | null>(null);
+  // Context menu for the bar itself (right-click outside any tab).
+  const [barContextMenu, setBarContextMenu] = useState<{
+    x: number;
+    y: number;
   } | null>(null);
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(
     null,
@@ -596,6 +615,15 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
 
   const closeGroupContextMenu = () => setGroupContextMenu(null);
 
+  const closeBarContextMenu = () => setBarContextMenu(null);
+
+  const handleBarContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenu(null);
+    setGroupContextMenu(null);
+    setBarContextMenu({ x: e.clientX, y: e.clientY });
+  };
+
   useEffect(() => {
     if (!contextMenu || contextMenuTargetSession) return;
     setContextMenu(null);
@@ -634,6 +662,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setGroupContextMenu(null);
+    setBarContextMenu(null);
     setGroupSubmenuOpen(false);
     setSendToSubmenuOpen(false);
     setContextMenu({ x: e.clientX, y: e.clientY, sessionId });
@@ -660,6 +689,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setContextMenu(null);
+    setBarContextMenu(null);
     setGroupContextMenu({ x: e.clientX, y: e.clientY, groupId });
   };
 
@@ -715,29 +745,64 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     closeContextMenu();
   };
 
-  const handleCloseOtherTabs = (sessionId: string) => {
-    sessions.forEach((session) => {
-      if (session.id !== sessionId) {
-        onSessionClose(session.id);
-      }
+  /** Close a set of tabs as one action (one confirmation for the set). */
+  const closeMany = (toClose: ConnectionSession[]) => {
+    if (toClose.length === 0) return;
+    if (onSessionsClose) {
+      onSessionsClose(toClose.map((session) => session.id));
+      return;
+    }
+    toClose.forEach((session) => {
+      onSessionClose(session.id);
     });
+  };
+
+  const handleCloseOtherTabs = (sessionId: string) => {
+    closeMany(sessions.filter((session) => session.id !== sessionId));
     closeContextMenu();
   };
 
   const handleCloseAllTabs = () => {
-    sessions.forEach((session) => {
-      onSessionClose(session.id);
-    });
+    closeMany(sessions);
     closeContextMenu();
   };
 
   const handleCloseTabsToRight = (sessionId: string) => {
     const idx = sessions.findIndex((s) => s.id === sessionId);
     if (idx === -1) return;
-    sessions.slice(idx + 1).forEach((session) => {
-      onSessionClose(session.id);
-    });
+    closeMany(sessions.slice(idx + 1));
     closeContextMenu();
+  };
+
+  /** Open tabs that belong to the given saved connection. */
+  const getSessionsForConnection = (connectionId: string) =>
+    sessions.filter((session) => session.connectionId === connectionId);
+
+  /**
+   * Open tabs whose connection lives in the given folder, including its
+   * subfolders.
+   */
+  const getSessionsInFolder = (folderId: string) => {
+    const parentById = new Map(
+      state.connections.map((c) => [c.id, c.parentId] as const),
+    );
+    const isInFolder = (connectionId: string) => {
+      const seen = new Set<string>();
+      let current = parentById.get(connectionId);
+      while (current && !seen.has(current)) {
+        if (current === folderId) return true;
+        seen.add(current);
+        current = parentById.get(current);
+      }
+      return false;
+    };
+    return sessions.filter((session) => isInFolder(session.connectionId));
+  };
+
+  const handleCloseSessions = (toClose: ConnectionSession[]) => {
+    closeMany(toClose);
+    closeContextMenu();
+    closeBarContextMenu();
   };
 
   const handleCloseSession = (sessionId: string, e: React.MouseEvent) => {
@@ -1001,7 +1066,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
 
   const handleCloseAllInGroup = (groupId: string) => {
     const groupSessions = sessions.filter((s) => s.tabGroupId === groupId);
-    groupSessions.forEach((s) => onSessionClose(s.id));
+    closeMany(groupSessions);
     dispatch({ type: "REMOVE_TAB_GROUP", payload: groupId });
     closeGroupContextMenu();
   };
@@ -1024,7 +1089,6 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
       session,
       state.connections,
     );
-    const StatusIcon = getStatusIcon(session.status);
     const isActive = session.id === activeSessionId;
     const tabTint = resolveTabColor(session);
     const closeState = sessionCloseStates[session.id];
@@ -1192,9 +1256,13 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
         {!closeState &&
           !isToolProtocol(session.protocol) &&
           !isWinmgmtProtocol(session.protocol) && (
-            <StatusIcon
-              size={12}
-              className={`mr-2 flex-shrink-0 ${getStatusColor(session.status)}`}
+            <span
+              role="img"
+              aria-label={STATUS_LABELS[session.status] ?? session.status}
+              title={STATUS_LABELS[session.status] ?? session.status}
+              data-testid="session-tab-status"
+              data-status={session.status}
+              className={`mr-2 h-2 w-2 flex-shrink-0 rounded-full ${getStatusDotClass(session.status)}`}
             />
           )}
         {isClosing && (
@@ -1322,6 +1390,65 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     );
   };
 
+  const deadSessions = sessions.filter(
+    (s) => s.status === "disconnected" || s.status === "error",
+  );
+
+  // Menu for a right-click on the bar itself, where no tab is targeted:
+  // only actions that make sense without a tab.
+  const barMenu = (
+    <MenuSurface
+      isOpen={barContextMenu !== null}
+      onClose={closeBarContextMenu}
+      position={barContextMenu}
+      className="min-w-[180px]"
+      dataTestId="session-tabs-bar-context-menu"
+      ariaLabel="Tab bar actions"
+    >
+      {onNewConnection && (
+        <button
+          onClick={() => {
+            onNewConnection();
+            closeBarContextMenu();
+          }}
+          className="sor-menu-item"
+        >
+          <Plus size={14} className="mr-2" /> New Connection
+        </button>
+      )}
+      {onQuickConnect && (
+        <button
+          onClick={() => {
+            onQuickConnect();
+            closeBarContextMenu();
+          }}
+          className="sor-menu-item"
+        >
+          <Zap size={14} className="mr-2" /> Quick Connect
+        </button>
+      )}
+      {(onNewConnection || onQuickConnect) && (
+        <div className="sor-menu-divider" />
+      )}
+      <button
+        onClick={() => handleCloseSessions(deadSessions)}
+        className={`sor-menu-item sor-menu-item-danger ${deadSessions.length === 0 ? "opacity-40 pointer-events-none" : ""}`}
+        disabled={deadSessions.length === 0}
+        title="Close every tab whose connection is disconnected or failed"
+      >
+        <Unplug size={14} className="mr-2" /> Close All Dead Connections (
+        {deadSessions.length})
+      </button>
+      <button
+        onClick={() => handleCloseSessions(sessions)}
+        className={`sor-menu-item sor-menu-item-danger ${sessions.length === 0 ? "opacity-40 pointer-events-none" : ""}`}
+        disabled={sessions.length === 0}
+      >
+        <XCircle size={14} className="mr-2" /> Close All Tabs
+      </button>
+    </MenuSurface>
+  );
+
   if (sessions.length === 0) {
     return (
       <div
@@ -1329,10 +1456,12 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
         className="h-10 shrink-0 bg-[var(--color-surface)] border-b border-[var(--color-border)] flex items-center"
         data-tauri-disable-drag="true"
       >
+        {barMenu}
         <div
-          className="min-w-0 flex-1 text-center"
+          className="min-w-0 flex-1 self-stretch flex items-center justify-center"
           role="tablist"
           aria-label="Session tabs"
+          onContextMenu={handleBarContextMenu}
         >
           <span className="text-[var(--color-textMuted)] text-sm select-none">
             No session selected
@@ -1376,6 +1505,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
             className="min-w-0 flex-1 flex items-center h-full overflow-x-auto"
             role="tablist"
             aria-label="Session tabs"
+            onContextMenu={handleBarContextMenu}
           >
             {/* Ungrouped tabs first */}
             {orderedTabs.ungrouped.map((session) => renderTab(session))}
@@ -1506,6 +1636,8 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
         )}
       </div>
 
+      {barMenu}
+
       {/* Tab context menu */}
       <MenuSurface
         isOpen={isTabContextMenuOpen}
@@ -1531,6 +1663,13 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                   (c) => c.id === targetSession.connectionId,
                 )
               : null;
+            const folder = conn?.parentId
+              ? state.connections.find((c) => c.id === conn.parentId)
+              : undefined;
+            const connectionSessions = conn
+              ? getSessionsForConnection(conn.id)
+              : [];
+            const folderSessions = folder ? getSessionsInFolder(folder.id) : [];
             const isPinned = (targetSession as any)?.pinned ?? false;
             const isInGroup = !!targetSession?.tabGroupId;
             const isTool = targetSession
@@ -2098,9 +2237,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      sessions
-                        .slice(0, sessionIndex)
-                        .forEach((s) => onSessionClose(s.id));
+                      closeMany(sessions.slice(0, sessionIndex));
                       closeContextMenu();
                     }}
                     className={`sor-menu-item sor-menu-item-danger ${!hasTabsToLeft ? "opacity-40 pointer-events-none" : ""}`}
@@ -2108,6 +2245,34 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                   >
                     <ArrowLeftFromLine size={14} className="mr-2" /> Close Tabs
                     to Left
+                  </button>
+                  {conn && (
+                    <button
+                      onClick={() => handleCloseSessions(connectionSessions)}
+                      className="sor-menu-item sor-menu-item-danger"
+                    >
+                      <Link2Off size={14} className="mr-2" /> Close All from
+                      This Connection ({connectionSessions.length})
+                    </button>
+                  )}
+                  {folder && (
+                    <button
+                      onClick={() => handleCloseSessions(folderSessions)}
+                      className="sor-menu-item sor-menu-item-danger"
+                      title={`Close every tab from the folder "${folder.name}"`}
+                    >
+                      <FolderX size={14} className="mr-2" /> Close All in
+                      Folder ({folderSessions.length})
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleCloseSessions(deadSessions)}
+                    className={`sor-menu-item sor-menu-item-danger ${deadSessions.length === 0 ? "opacity-40 pointer-events-none" : ""}`}
+                    disabled={deadSessions.length === 0}
+                    title="Close every tab whose connection is disconnected or failed"
+                  >
+                    <Unplug size={14} className="mr-2" /> Close All Dead
+                    Connections ({deadSessions.length})
                   </button>
                   <button
                     onClick={handleCloseAllTabs}

@@ -294,6 +294,7 @@ const AppContent: React.FC = () => {
     handleConnect,
     handleQuickConnect,
     handleSessionClose,
+    handleSessionsClose,
     retrySessionClose,
     forceSessionClose,
     sessionCloseStates,
@@ -2028,6 +2029,7 @@ const AppContent: React.FC = () => {
                 activeSessionId={activeSessionId}
                 onSessionSelect={setActiveSessionId}
                 onSessionClose={handleSessionClose}
+                onSessionsClose={handleSessionsClose}
                 sessionCloseStates={sessionCloseStates}
                 onSessionRetryClose={retrySessionClose}
                 onSessionForceClose={forceSessionClose}
@@ -2037,6 +2039,8 @@ const AppContent: React.FC = () => {
                 enableReorder={appSettings.enableTabReorder}
                 middleClickCloseTab={appSettings.middleClickCloseTab}
                 tabLayout={tabLayout}
+                onNewConnection={() => handleNewConnection()}
+                onQuickConnect={() => setShowQuickConnect(true)}
                 trailingActions={
                   <TabLayoutControls
                     sessions={visibleSessions}

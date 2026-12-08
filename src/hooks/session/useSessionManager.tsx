@@ -151,7 +151,21 @@ type SessionDialogRequest = {
   message: string;
   showCancel: boolean;
   resolve: (value: boolean) => void;
+  title?: string;
+  confirmText?: string;
+  /** Optional third choice, shown between Cancel and the confirm button. */
+  secondary?: { label: string; onSelect: () => void };
 };
+
+/**
+ * How a close attempt treats its own confirmation prompt. `skip`: a bulk
+ * prompt already approved it. `force`: the user asked to be asked about each
+ * tab, so prompt even when the close-warning settings are off.
+ */
+type SessionCloseConfirmMode = "skip" | "force";
+
+/** Names listed in the bulk close prompt before it says "and N more". */
+const BULK_CLOSE_LISTED_NAMES = 8;
 
 type GenericCompletionTimer = {
   completionTimer: ReturnType<typeof setTimeout>;
@@ -197,6 +211,7 @@ type SessionCloseAttempt = {
   forced: boolean;
   /** A global lock may retire this cleanup when storage is unlocked again. */
   isCurrent?: () => boolean;
+  confirmMode?: SessionCloseConfirmMode;
 };
 
 const sessionStartTimeIdentity = (session: ConnectionSession): string =>
@@ -374,14 +389,21 @@ export const useSessionManager = () => {
   );
 
   // Dialog helper used by confirm/alert wrappers
-  const showDialog = (message: string, showCancel: boolean) => {
+  const showDialog = (
+    message: string,
+    showCancel: boolean,
+    extras?: (
+      resolve: (value: boolean) => void,
+    ) => Pick<SessionDialogRequest, "title" | "confirmText" | "secondary">,
+  ) => {
     if (isUnmountedRef.current) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
-      const request = {
+      const request: SessionDialogRequest = {
         id: nextDialogIdRef.current++,
         message,
         showCancel,
         resolve,
+        ...extras?.(resolve),
       };
       if (dialogStateRef.current) {
         dialogQueueRef.current.push(request);
@@ -400,6 +422,48 @@ export const useSessionManager = () => {
     dialogStateRef.current = next;
     setDialogState(next);
     request.resolve(value);
+  };
+
+  /** Settle the visible dialog through its secondary (third) choice. */
+  const settleDialogSecondary = () => {
+    const request = dialogStateRef.current;
+    if (!request?.secondary) return;
+
+    const next = dialogQueueRef.current.shift() ?? null;
+    dialogStateRef.current = next;
+    setDialogState(next);
+    request.secondary.onSelect();
+    // Release the queue promise too; the secondary choice already answered.
+    request.resolve(false);
+  };
+
+  /** One prompt for a bulk close: close everything, ask per tab, or cancel. */
+  const showBulkCloseDialog = (
+    sessions: ConnectionSession[],
+  ): Promise<"all" | "each" | "cancel"> => {
+    let choseEach = false;
+    const listed = sessions
+      .slice(0, BULK_CLOSE_LISTED_NAMES)
+      .map((session) => `• ${formatSessionCloseLabel(session)}`);
+    const remaining = sessions.length - listed.length;
+    if (remaining > 0) listed.push(`…and ${remaining} more`);
+    const message = [
+      `Close all ${sessions.length} tabs?`,
+      "",
+      ...listed,
+    ].join("\n");
+    return showDialog(message, true, () => ({
+      title: "Close tabs",
+      confirmText: "Close all",
+      secondary: {
+        label: "Ask one by one",
+        onSelect: () => {
+          choseEach = true;
+        },
+      },
+    })).then((confirmed) =>
+      choseEach ? "each" : confirmed ? "all" : "cancel",
+    );
   };
 
   // Convenient wrappers around showDialog
@@ -1681,6 +1745,12 @@ export const useSessionManager = () => {
     );
     const settings = settingsManager.getSettings();
     const closeLabel = formatSessionCloseLabel(session);
+    // A bulk close either pre-approved this tab or asked to confirm each one.
+    const forceConfirm = attempt.confirmMode === "force";
+    const confirmClose = (message: string) =>
+      attempt.confirmMode === "skip"
+        ? Promise.resolve(true)
+        : showConfirm(message);
     let disconnectRdpBackend = false;
     let preserveRdpBackend = false;
     const retryingVpnCleanup =
@@ -1722,8 +1792,8 @@ export const useSessionManager = () => {
           settings.warnOnClose,
         ) && !abandoned;
       if (
-        (confirmActive || warn) &&
-        !(await showConfirm(
+        (confirmActive || warn || (forceConfirm && !abandoned)) &&
+        !(await confirmClose(
           `Close ${closeLabel}? Running file operations will be cancelled.`,
         ))
       )
@@ -1826,8 +1896,8 @@ export const useSessionManager = () => {
 
         if (closePolicy === "ask" || closePolicy === "detach") {
           if (
-            (closePolicy === "ask" || confirmActive) &&
-            !(await showConfirm(
+            (closePolicy === "ask" || confirmActive || forceConfirm) &&
+            !(await confirmClose(
               `Close the tab for ${closeLabel}? The session will keep running in the background. You can reattach it from the RDP Sessions panel.`,
             ))
           )
@@ -1839,8 +1909,8 @@ export const useSessionManager = () => {
             settings.warnOnClose,
           );
           if (
-            (shouldWarn || confirmActive) &&
-            !(await showConfirm(`Disconnect ${closeLabel}?`))
+            (shouldWarn || confirmActive || forceConfirm) &&
+            !(await confirmClose(`Disconnect ${closeLabel}?`))
           )
             return false;
           disconnectRdpBackend = true;
@@ -1853,11 +1923,11 @@ export const useSessionManager = () => {
         settings.warnOnClose,
       );
       if (
-        (shouldWarn || confirmActive) &&
+        (shouldWarn || confirmActive || forceConfirm) &&
         !authoritativeSession &&
         !abandoned
       ) {
-        const confirmed = await showConfirm(
+        const confirmed = await confirmClose(
           `${t("dialogs.confirmClose")} ${closeLabel}`,
         );
         if (!confirmed) return false;
@@ -2389,6 +2459,7 @@ export const useSessionManager = () => {
     sessionId: string,
     authoritativeSession?: ConnectionSession,
     isCurrent?: () => boolean,
+    confirmMode?: SessionCloseConfirmMode,
   ): Promise<boolean> => {
     if (isCurrent?.() === false) return Promise.resolve(false);
     const existing = closeAttemptsRef.current.get(sessionId);
@@ -2431,6 +2502,7 @@ export const useSessionManager = () => {
       timedOut: false,
       forced: false,
       isCurrent,
+      confirmMode,
     };
     closeAttemptsRef.current.set(sessionId, attempt);
     publishSessionCloseState(attempt, {
@@ -2460,6 +2532,43 @@ export const useSessionManager = () => {
   };
 
   handleSessionCloseRef.current = handleSessionClose;
+
+  /**
+   * Close several tabs as one action. When any of them is still live, ask
+   * once for the whole set, with the option to be asked about each tab
+   * instead. Tabs with nothing running close without a prompt.
+   */
+  const handleSessionsClose = async (sessionIds: string[]): Promise<void> => {
+    const targets = [...new Set(sessionIds)]
+      .map((id) =>
+        stateRef.current.sessions.find((candidate) => candidate.id === id),
+      )
+      .filter((session): session is ConnectionSession => Boolean(session));
+    if (targets.length === 0) return;
+
+    const hasLiveTarget = targets.some(
+      (session) =>
+        session.status !== "disconnected" && !hasNoLiveTransport(session),
+    );
+    if (targets.length === 1 || !hasLiveTarget) {
+      targets.forEach((session) => void handleSessionClose(session.id));
+      return;
+    }
+
+    const choice = await showBulkCloseDialog(targets);
+    if (choice === "cancel") return;
+    if (choice === "all") {
+      targets.forEach(
+        (session) =>
+          void handleSessionClose(session.id, undefined, undefined, "skip"),
+      );
+      return;
+    }
+    // One prompt at a time, in tab order; declining one keeps that tab only.
+    for (const session of targets) {
+      await handleSessionClose(session.id, undefined, undefined, "force");
+    }
+  };
 
   const behaviorWindowActionsRef = useRef<BehaviorWindowActionRuntime | null>(
     null,
@@ -2824,6 +2933,16 @@ export const useSessionManager = () => {
       key={dialogState.id}
       isOpen={true}
       message={dialogState.message}
+      title={dialogState.title}
+      confirmText={dialogState.confirmText}
+      secondaryAction={
+        dialogState.secondary
+          ? {
+              label: dialogState.secondary.label,
+              onClick: settleDialogSecondary,
+            }
+          : undefined
+      }
       onConfirm={() => settleDialog(true)}
       onCancel={dialogState.showCancel ? () => settleDialog(false) : undefined}
       presentation="toast"
@@ -2839,6 +2958,7 @@ export const useSessionManager = () => {
     handleReconnect,
     handleQuickConnect,
     handleSessionClose,
+    handleSessionsClose,
     retrySessionClose,
     forceSessionClose,
     sessionCloseStates,
