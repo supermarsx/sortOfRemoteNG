@@ -782,8 +782,8 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   winrmDefaults: {
     httpPort: 5985,
     httpsPort: 5986,
-    preferSsl: false,
-    authMethod: "negotiate" as const,
+    preferSsl: true,
+    authMethod: "basic" as const,
     skipCaCheck: false,
     skipCnCheck: false,
     autoFallback: true,

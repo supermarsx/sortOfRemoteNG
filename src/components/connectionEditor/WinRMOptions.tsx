@@ -28,8 +28,8 @@ export type WinRMOptionsSection =
 const DEFAULT_WINRM: WinrmConnectionSettings = {
   httpPort: 5985,
   httpsPort: 5986,
-  preferSsl: false,
-  authMethod: "negotiate",
+  preferSsl: true,
+  authMethod: "basic",
   skipCaCheck: false,
   skipCnCheck: false,
   autoFallback: true,

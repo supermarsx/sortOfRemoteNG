@@ -51,7 +51,9 @@ function buildWinrmConfig(
   // The backend's port=0 triggers auto-detect (try preferred then fallback),
   // but we can also send the explicit port for the preferred protocol so it
   // knows which one to use first.
-  const preferSsl = ws?.preferSsl ?? false;
+  // Default to HTTPS: the backend refuses plaintext WinRM (no WS-Management
+  // message encryption), so an HTTP default can never connect.
+  const preferSsl = ws?.preferSsl ?? true;
   const httpPort = ws?.httpPort ?? WINRM_HTTP_PORT;
   const httpsPort = ws?.httpsPort ?? WINRM_HTTPS_PORT;
 
