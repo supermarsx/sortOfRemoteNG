@@ -8,13 +8,21 @@ const CSS = {
   select: "sor-form-select text-sm",
 } as const;
 
+// The WinRM transport implements Basic over HTTPS only. The other methods
+// stay listed so a connection saved with one still shows what it holds, but
+// they cannot be picked until the transport supports them.
+const UNAVAILABLE = " (not available yet)";
 const AUTH_OPTIONS = [
-  { value: "negotiate", label: "Negotiate (auto NTLM / Kerberos)" },
   { value: "basic", label: "Basic (username:password)" },
-  { value: "ntlm", label: "NTLM" },
-  { value: "kerberos", label: "Kerberos" },
-  { value: "credssp", label: "CredSSP" },
-] as const;
+  {
+    value: "negotiate",
+    label: "Negotiate (auto NTLM / Kerberos)" + UNAVAILABLE,
+    disabled: true,
+  },
+  { value: "ntlm", label: "NTLM" + UNAVAILABLE, disabled: true },
+  { value: "kerberos", label: "Kerberos" + UNAVAILABLE, disabled: true },
+  { value: "credssp", label: "CredSSP" + UNAVAILABLE, disabled: true },
+];
 
 const AuthSection: React.FC<WinrmSectionProps> = ({ ws, update }) => (
   <CollapsibleSection
@@ -24,27 +32,32 @@ const AuthSection: React.FC<WinrmSectionProps> = ({ ws, update }) => (
   >
     <div>
       <label className="block text-xs text-[var(--color-textSecondary)] mb-1">
-        Authentication Method <InfoTooltip text="The authentication protocol used for WinRM connections. Negotiate is recommended as it auto-selects the best available method." />
+        Authentication Method{" "}
+        <InfoTooltip text="The authentication protocol used for WinRM connections. Only Basic over HTTPS is available at the moment." />
       </label>
       <Select
-        value={ws.authMethod ?? "negotiate"}
+        value={ws.authMethod ?? "basic"}
         onChange={(v: string) =>
           update({ authMethod: v as WinrmSectionProps["ws"]["authMethod"] })
         }
-        options={[...AUTH_OPTIONS]}
+        options={AUTH_OPTIONS}
         className={CSS.select}
       />
-      <p className="text-xs text-[var(--color-textMuted)] mt-1.5">
-        {ws.authMethod === "basic"
-          ? "Sends credentials Base64-encoded. Requires Basic auth enabled on the target. Use HTTPS for security."
-          : ws.authMethod === "ntlm"
-            ? "Challenge-response authentication. Works in workgroup and domain environments."
-            : ws.authMethod === "kerberos"
-              ? "Requires domain-joined machines with a KDC. Most secure for domain environments."
-              : ws.authMethod === "credssp"
-                ? "Credential delegation via TLS + NTLM/Kerberos. Required for double-hop scenarios."
-                : "Automatically negotiates NTLM or Kerberos based on the environment. Recommended default."}
-      </p>
+      {(ws.authMethod ?? "basic") === "basic" ? (
+        <p className="text-xs text-[var(--color-textMuted)] mt-1.5">
+          Sends credentials Base64-encoded over HTTPS. Requires Basic auth
+          enabled on the target, and a local (not domain) account.
+        </p>
+      ) : (
+        <p
+          role="alert"
+          data-testid="winrm-auth-unavailable"
+          className="text-xs text-warning mt-1.5"
+        >
+          This method is not available yet, so the connection will fail. Switch
+          to Basic.
+        </p>
+      )}
     </div>
   </CollapsibleSection>
 );
