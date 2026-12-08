@@ -74,7 +74,13 @@ fn root_and_popup_dispatch_recheck_owner_and_presentation() {
     let root = include_str!("../../../src/origin_browser_runtime.rs");
     let popup = include_str!("../../../src/origin_browser_popup_runtime.rs");
     assert!(root.contains("view.host.open_devtools(id)"));
-    assert!(root.contains("if result.is_ok() || is_devtools"));
+    // A failed DevTools control must not tear the attempt down: it is one of
+    // the non-fatal controls that still disarm the handoff guard.
+    let nonfatal = root.find("let nonfatal_control = matches!(").unwrap();
+    let nonfatal = &root[nonfatal..];
+    let nonfatal = &nonfatal[..nonfatal.find(';').unwrap()];
+    assert!(nonfatal.contains("OriginBrowserAction::Devtools { .. }"));
+    assert!(root.contains("if result.is_ok() || nonfatal_control"));
     assert!(
         popup.contains("if presentation_revision == view.presentation => host.open_devtools(id)")
     );

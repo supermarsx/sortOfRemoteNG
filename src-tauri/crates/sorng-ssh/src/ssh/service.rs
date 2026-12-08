@@ -13981,7 +13981,7 @@ mod tests {
     #[test]
     fn shell_read_failure_retries_then_declares_the_transport_dead() {
         let mut tracker = FailureTracker::new(SHELL_READ_RETRY);
-        let recv = std::io::Error::new(ErrorKind::Other, "transport read");
+        let recv = std::io::Error::other("transport read");
         let class = classify_io_error(&recv, Some(-43));
         assert_eq!(class, SshErrorClass::TransportSuspect);
         for attempt in 1..=SHELL_READ_RETRY.max_attempts {
@@ -14016,7 +14016,7 @@ mod tests {
     fn shell_read_peer_close_and_auth_failures_are_fatal_without_retry() {
         for code in [-13, -18] {
             let mut tracker = FailureTracker::new(SHELL_READ_RETRY);
-            let class = classify_io_error(&std::io::Error::new(ErrorKind::Other, "x"), Some(code));
+            let class = classify_io_error(&std::io::Error::other("x"), Some(code));
             assert_eq!(
                 shell_read_failure_outcome(&mut tracker, class),
                 ShellReadFailureOutcome::Fatal { attempts: 0 }
@@ -14334,8 +14334,10 @@ mod tests {
             .decode(encoded)
             .unwrap();
         let wide: Vec<u16> = bytes
-            .chunks_exact(2)
-            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u16::from_le_bytes(*pair))
             .collect();
         let decoded = String::from_utf16(&wide).unwrap();
         assert!(decoded.contains("-File 'C:/Users/O''Brien/.sorng_script_test.ps1'"));

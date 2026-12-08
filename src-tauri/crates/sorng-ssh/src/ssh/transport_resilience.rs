@@ -273,7 +273,7 @@ mod tests {
             classify_io_error(&would_block, None),
             SshErrorClass::Transient
         );
-        let flattened = io::Error::new(ErrorKind::Other, "transport read");
+        let flattened = io::Error::other("transport read");
         assert_eq!(
             classify_io_error(&flattened, Some(-43)),
             SshErrorClass::TransportSuspect
@@ -293,7 +293,7 @@ mod tests {
             classify_io_error(&reset, None),
             SshErrorClass::TransportSuspect
         );
-        let other = io::Error::new(ErrorKind::Other, "something else");
+        let other = io::Error::other("something else");
         assert_eq!(classify_io_error(&other, None), SshErrorClass::Fatal);
     }
 

@@ -58,12 +58,14 @@ fn optional_diagnostic_is_omitted_not_null() {
         json!({
             "capability":{"availability":"unavailable","reason":"host-unavailable"},
             "snapshot":null,
+            "supportsProxyTheme":false,
         })
     );
     assert_eq!(
         status(OriginBrowserCapability::Deferred, None),
         json!({
             "capability":{"availability":"deferred"}, "snapshot":null,
+            "supportsProxyTheme":true,
         })
     );
 }
@@ -102,6 +104,7 @@ fn concrete_failure_preserves_engine_unavailable_reason_and_never_adds_a_snapsho
                 "capability":{"availability":"unavailable","reason":expected},
                 "snapshot":null,
                 "runtimeFailure":{"code":"certificate-bridge","stage":"policy-readback"},
+                "supportsProxyTheme":true,
             })
         );
     }
@@ -116,6 +119,7 @@ fn retryable_preflight_failure_keeps_deferred_capability() {
         json!({
             "capability":{"availability":"deferred"}, "snapshot":null,
             "runtimeFailure":{"code":"runtime-package","stage":"preparing"},
+            "supportsProxyTheme":true,
         })
     );
 }
@@ -130,7 +134,7 @@ fn ready_status_cannot_serialize_stale_diagnostics() {
                 stage: Stage::Initializing,
             })
         ),
-        json!({"capability":{"availability":"available"}, "snapshot":null})
+        json!({"capability":{"availability":"available"}, "snapshot":null, "supportsProxyTheme":true})
     );
 }
 
@@ -149,6 +153,7 @@ fn owner_unavailable_cannot_inherit_unrelated_engine_diagnostics() {
         json!({
             "capability":{"availability":"unavailable","reason":"owner-unavailable"},
             "snapshot":null,
+            "supportsProxyTheme":true,
         })
     );
 }
