@@ -208,6 +208,9 @@ const persistTrackedVpnLeaseOwners = (
   };
 };
 
+/** How long the viewer must stay dead before its tab is marked dead too. */
+export const DEAD_VIEWER_SETTLE_MS = 2000;
+
 // ─── Hook ────────────────────────────────────────────────────────────
 
 export function useRDPClient(session: ConnectionSession) {
@@ -3708,6 +3711,46 @@ export function useRDPClient(session: ConnectionSession) {
       resetFrameBackpressure();
     }
   }, [rdpSessionId, isConnected, resetFrameBackpressure]);
+
+  // ─── Keep the shared session honest about a dead viewer ────────────
+  // The tab bar, session manager and "close dead connections" read the
+  // shared session, while the Disconnected/Error overlay reads this hook's
+  // local status. Several paths end the viewer locally without publishing
+  // (failed reattach, rejected certificate, display-recovery timeout, an
+  // attempt that never starts), which left the tab reported as alive.
+  // Once the viewer has stayed dead past the settle delay — long enough to
+  // skip the initial render, retries and StrictMode remounts — publish it.
+  useEffect(() => {
+    const isAlive = (status: ConnectionSession["status"]) =>
+      status === "connected" ||
+      status === "connecting" ||
+      status === "reconnecting";
+    if (connectionStatus !== "disconnected" && connectionStatus !== "error") {
+      return;
+    }
+    if (!isAlive(session.status)) return;
+    const deadStatus = connectionStatus;
+    const timer = setTimeout(() => {
+      const current = sessionRef.current;
+      if (current.id !== session.id || !isAlive(current.status)) return;
+      const updatedSession: ConnectionSession = {
+        ...current,
+        status: deadStatus,
+        errorMessage:
+          deadStatus === "error" ? statusMessage || undefined : undefined,
+        lifecycleRevision: getSessionLifecycleRevision(current) + 1,
+      };
+      sessionRef.current = updatedSession;
+      publishSessionUpdate(updatedSession);
+    }, DEAD_VIEWER_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [
+    connectionStatus,
+    publishSessionUpdate,
+    session.id,
+    session.status,
+    statusMessage,
+  ]);
 
   // Pipeline cleanup is handled by the cleanup() call in the
   // connect-on-mount effect above — no separate unmount effect needed.

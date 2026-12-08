@@ -24,7 +24,10 @@ import {
   type TrustRecordType,
   type TrustVerifyResult,
 } from "../../src/utils/auth/trustStore";
-import { useRDPClient } from "../../src/hooks/rdp/useRDPClient";
+import {
+  DEAD_VIEWER_SETTLE_MS,
+  useRDPClient,
+} from "../../src/hooks/rdp/useRDPClient";
 import { DatabaseManager } from "../../src/utils/connection/databaseManager";
 import { useConnections } from "../../src/contexts/useConnections";
 import { RDPInternalsTab } from "../../src/components/rdp/RDPInternalsTab";
@@ -1134,6 +1137,23 @@ describe("RDPClient", () => {
             command === "connect_rdp" || command === "attach_rdp_session",
         ),
       ).toEqual([]);
+
+      // The viewer is dead, so the shared session the tab bar reads must stop
+      // reporting it as alive once the dead state has settled.
+      const deadPublication = () =>
+        connectionContextMocks.dispatch.mock.calls.some(
+          ([action]) =>
+            action.type === "UPDATE_SESSION" &&
+            action.payload.id === retained.id &&
+            action.payload.status === "error" &&
+            String(action.payload.errorMessage).includes(
+              "Reconnect explicitly",
+            ),
+        );
+      expect(deadPublication()).toBe(false);
+      await waitFor(() => expect(deadPublication()).toBe(true), {
+        timeout: DEAD_VIEWER_SETTLE_MS + 2000,
+      });
       view.unmount();
       current.mockRestore();
       target.mockRestore();
