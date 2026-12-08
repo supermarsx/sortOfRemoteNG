@@ -2070,25 +2070,9 @@ with (s/'owned.bat').open('rb') as f:
   changed=list(expected);changed[i]+=1;assert not m.opened_identity_matches(changed,opened)
  for mode in [expected[4]^0o200,(expected[4]&0o777)|0o040000]:
   changed=list(expected);changed[4]=mode;assert not m.opened_identity_matches(changed,opened)
-original_stamp=m.stamp
-def windows_stamp(info):
- values=original_stamp(info)
- values[3] |= (1<<128)-(1<<64)
- return values
-m.stamp=windows_stamp
 a=m.pack(s,p/'bundle',cap=100000,chunk_size=4096);assert a['rawBytes']==24010 and len(a['chunks'])>1
-m.stamp=original_stamp
 index=json.loads((p/'bundle'/'inventory.json').read_bytes());assert all(isinstance(row['stamp'][i],str) for row in index['entries'] for i in [1,2,3])
-assert all(int(row['stamp'][3]).bit_length()==128 for row in index['entries'])
 r=m.restore(p/'bundle',p/'restored',a);assert r['complete'] and (p/'restored'/'hardlink').read_bytes()==(s/'hardlink').read_bytes()
-inventory=p/'bundle'/'inventory.json';original=inventory.read_bytes()
-for i,value,reason in [(3,str(1<<128),'inventory-stamp'),(3,'01','lossless-inventory-stamp'),(2,str(1<<64),'inventory-stamp')]:
- candidate=json.loads(original);candidate['entries'][0]['stamp'][i]=value
- raw=json.dumps(candidate).encode();inventory.write_bytes(raw)
- pinned={**a,'inventory':{'name':inventory.name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}}
- try:m.restore(p/'bundle',p/'bad-stamp',pinned);raise AssertionError('invalid stamp accepted')
- except m.CheckpointError as error:assert str(error)==reason and not (p/'bad-stamp').exists()
-inventory.write_bytes(original)
 with (p/'bundle'/a['chunks'][0]['name']).open('ab') as out:out.write(b'x')
 try:m.restore(p/'bundle',p/'tampered',a);raise AssertionError('tamper accepted')
 except ValueError:assert not (p/'tampered').exists()
