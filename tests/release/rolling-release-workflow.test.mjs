@@ -710,7 +710,7 @@ test("release Tauri launchers give the inherited Next build a 4 GiB Node heap", 
   );
   assert.equal(
     tauriConfig.build.beforeBuildCommand,
-    "npm run build && npm run stage:file-viewer -- --release",
+    "npm run build && npm run native:legacy-tls:build && npm run stage:file-viewer -- --release",
   );
 });
 
@@ -2452,6 +2452,7 @@ test("Linux release builds and validates native RPM and Flatpak assets on both a
   assert.deepEqual(tauriConfig.bundle.resources, {
     "crates/sorng-file-viewer-host/bundle/": "file-viewer/",
     "../src/i18n/locales/": "locales/",
+    "../native/legacy-tls/bundle/": "legacy-tls/",
   });
   assert.match(stageStep, /linux_packages =/);
   for (const field of [
