@@ -104,7 +104,7 @@ describe("bounded application log timeline", () => {
       }),
     ).toMatchObject({
       category: "proxy",
-      message: "Private proxy configuration acknowledged",
+      message: "Internal proxy configuration acknowledged",
       timestampMs: 1792663200000,
       level: "INFO",
     });
@@ -121,7 +121,7 @@ describe("bounded application log timeline", () => {
     });
     expect(row).toMatchObject({
       category: "proxy",
-      message: "Private proxy configuration failed",
+      message: "Internal proxy configuration failed",
       timestampMs: 1792663200000,
       level: "WARN",
     });

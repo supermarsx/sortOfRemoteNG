@@ -29,7 +29,7 @@ export const WEB_BROWSER_SEARCH_ENTRIES: SettingSearchEntry[] = [
     key: "webBrowser.defaultPolicy.nativeBrowsingMode",
     label: "Browsing mode",
     description:
-      "Standard browsing is recommended for everyday websites. Restricted allows approved external sources. Strict keeps requests on the website only. All levels use the private proxy and respect saved website blocks.",
+      "Standard browsing is recommended for everyday websites. Restricted allows approved external sources. Strict keeps requests on the website only. All levels use the internal proxy and respect saved website blocks.",
     tags: [
       "standard",
       "restricted",

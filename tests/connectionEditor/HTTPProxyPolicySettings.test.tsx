@@ -324,7 +324,7 @@ describe("Internal proxy controls", () => {
     render(<Fixture />);
     expect(
       screen.getByText(/Native browser: supported website requests/),
-    ).toHaveTextContent("private proxy and isolated browser session");
+    ).toHaveTextContent("internal proxy and isolated browser session");
     expect(
       screen.getByText(/Native browser: permits external script sources/),
     ).toHaveTextContent("the website still controls inline scripts and eval");

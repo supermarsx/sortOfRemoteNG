@@ -355,7 +355,7 @@ export default function ProxyPolicySection({ mgr }: { mgr: Mgr }) {
         </p>
         <p className="text-xs leading-relaxed text-[var(--color-textMuted)]">
           Native browser: supported website requests use this connection's
-          private proxy and isolated browser session. Explicit domain denials,
+          internal proxy and isolated browser session. Explicit domain denials,
           HTTPS-only and cross-origin restrictions still apply. This does not
           disable the website's CSP, CORS, or the browser sandbox. Legacy mode
           retains its anonymous-request and supported-transport restrictions.

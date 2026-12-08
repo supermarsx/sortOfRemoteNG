@@ -188,7 +188,7 @@ const events: Record<string, [LogCategory, string]> = {
   "private-relay": ["proxy", "Private relay failure evidence"],
   "private-proxy-applied": [
     "proxy",
-    "Private proxy configuration acknowledged",
+    "Internal proxy configuration acknowledged",
   ],
   "tls-evidence": ["tls", "TLS evidence received"],
   "tls-review": ["tls", "TLS review requested"],
@@ -317,7 +317,7 @@ function journal(
     return unknown;
   const [category, message] =
     nav.event === "tls-bridge-failed" && nav.reason === "proxy-configuration"
-      ? (["proxy", "Private proxy configuration failed"] as const)
+      ? (["proxy", "Internal proxy configuration failed"] as const)
       : nav.event === "tls-bridge-failed" &&
           nav.reason === "engine-failure-before-evidence"
         ? ([

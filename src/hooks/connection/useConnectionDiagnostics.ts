@@ -36,7 +36,7 @@ export function useConnectionDiagnostics(connection: Connection) {
   const browserRouteNotice = ["http", "https"].includes(
     connection.protocol.toLowerCase(),
   )
-    ? "Run Diagnostics in the active browser tab to test this connection's private proxy route. Open or retry the browser connection first if no active session is available. Saved configuration can be reviewed here."
+    ? "Run Diagnostics in the active browser tab to test this connection's internal proxy route. Open or retry the browser connection first if no active session is available. Saved configuration can be reviewed here."
     : null;
 
   /* ── state ── */

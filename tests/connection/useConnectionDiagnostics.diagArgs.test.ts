@@ -195,7 +195,7 @@ describe("useConnectionDiagnostics — native browser route ownership", () => {
       expect(invoke).not.toHaveBeenCalled();
       expect(result.current.browserRouteNotice).toContain("active browser tab");
       expect(result.current.browserRouteNotice).toContain(
-        "private proxy route",
+        "internal proxy route",
       );
       expect(result.current.isRunning).toBe(false);
     },

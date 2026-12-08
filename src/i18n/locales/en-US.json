@@ -10104,7 +10104,7 @@
         "noForm": "No sign-in form appeared on this page while automatic login looked for it. Open the sign-in page, then retry."
       }
     },
-    "proxyStuckRestartApp": "The browser engine still could not reach a fresh private proxy, so its network connection is stuck. Restart the app to restore browsing in this tab.",
+    "proxyStuckRestartApp": "The browser engine still could not reach a fresh internal proxy, so its network connection is stuck. Restart the app to restore browsing in this tab.",
     "clearData": {
       "cacheMenu": "Clear page cache and reload",
       "signInMenu": "Clear saved sign-in and reconnect…",

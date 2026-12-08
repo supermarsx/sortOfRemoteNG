@@ -49,7 +49,7 @@ Client Area address but remains manual until its login and two-factor forms can
 be reviewed. Public form reads were blocked or showed maintenance, and no
 authenticated site login is claimed by these fixture checks.
 
-When a private proxy fails, the browser can replace the attempt once and then
+When an internal proxy fails, the browser can replace the attempt once and then
 shows the app's diagnostics. **Restart internal proxy** rebuilds that tab's
 owned relay and browser context. The diagnostic copy includes fixed failure and
 proxy-health facts, with credentials and private URL components removed.
@@ -276,8 +276,8 @@ user credentials, or a guarantee for every deployed version.
 ### Enable an existing authenticator
 
 1. Enroll your authenticator with the website using its normal account-security
-   process. Configure the existing secret in this connection under **Protocol →
-   Recovery → 2FA / TOTP**. This app does not enroll/reset the website account.
+   process. Configure the existing secret in this connection under
+   **Authentication → 2FA**. This app does not enroll/reset the website account.
 2. In **Application**, choose the supported challenge and a connection
    authenticator. No authenticator is selected automatically.
 3. Click **Enable automatic codes for this origin**, then save the connection.

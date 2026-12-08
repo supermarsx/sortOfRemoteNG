@@ -372,7 +372,7 @@ function WebBrowserSettingsContent({
         <Card>
           <p className="text-xs text-[var(--color-textSecondary)]">
             {nativeCapabilitiesBlocked
-              ? "Native downloads use this connection's browser session and private proxy, with a Save dialog for each file. Close and reopen the website to apply download and dialog settings, including to its popup tabs."
+              ? "Native downloads use this connection's browser session and internal proxy, with a Save dialog for each file. Close and reopen the website to apply download and dialog settings, including to its popup tabs."
               : "Apply on the next reload or navigation in legacy web tabs, including supported popup tabs. Browser and operating-system restrictions still apply. Unapproved destinations remain blocked."}
           </p>
           <Toggle

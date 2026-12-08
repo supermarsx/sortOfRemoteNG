@@ -62,7 +62,7 @@ export const NATIVE_BROWSING_MODE_OPTIONS = [
 ];
 
 export const NATIVE_BROWSING_MODE_HELP =
-  "Standard is recommended for everyday websites: scripts, media and embedded content load normally. Restricted allows approved external sources. Strict keeps requests on this website only and can break sign-in. All three use the private proxy and respect your saved website blocks.";
+  "Standard is recommended for everyday websites: scripts, media and embedded content load normally. Restricted allows approved external sources. Strict keeps requests on this website only and can break sign-in. All three use the internal proxy and respect your saved website blocks.";
 
 /** Selecting a level applies its content defaults; domain blocks and TLS trust stay separate. */
 export function nativeBrowsingPreset(
