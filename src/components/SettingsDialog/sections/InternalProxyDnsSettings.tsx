@@ -68,43 +68,36 @@ export default function InternalProxyDnsSettings({
           })
         }
       />
-      {(
-        [
-          [
-            "dnsTimeoutSeconds",
-            "DNS lookup timeout",
-            "Maximum wait for local resolution (seconds). Still bounded by the connection deadline.",
-            1,
-            60,
-          ],
-          [
-            "dnsCacheTtlSeconds",
-            "DNS cache lifetime",
-            "Seconds to reuse a successful local result. Zero disables the app cache; the OS may still cache DNS. This is a configured reuse period, not an authoritative DNS TTL.",
-            0,
-            3600,
-          ],
-          [
-            "dnsCacheMaxEntries",
-            "DNS cache entries per session",
-            "Bounded in-memory cache, private to each browser attempt. Reconnecting starts a fresh cache.",
-            16,
-            4096,
-          ],
-        ] as const
-      ).map(([key, label, description, min, max]) => (
-        <BrowserNumberRow
-          key={key}
-          settingKey={`internalProxy.${key}`}
-          label={label}
-          description={description}
-          min={min}
-          max={max}
-          value={config[key]}
-          disabled={disabled}
-          onChange={(value) => update({ [key]: value })}
-        />
-      ))}
+      <BrowserNumberRow
+        settingKey="internalProxy.dnsTimeoutSeconds"
+        label="DNS lookup timeout"
+        description="Maximum wait for local resolution (seconds). Still bounded by the connection deadline."
+        min={1}
+        max={60}
+        value={config.dnsTimeoutSeconds}
+        disabled={disabled}
+        onChange={(dnsTimeoutSeconds) => update({ dnsTimeoutSeconds })}
+      />
+      <BrowserNumberRow
+        settingKey="internalProxy.dnsCacheTtlSeconds"
+        label="DNS cache lifetime"
+        description="Seconds to reuse a successful local result. Zero disables the app cache; the OS may still cache DNS. This is a configured reuse period, not an authoritative DNS TTL."
+        min={0}
+        max={3600}
+        value={config.dnsCacheTtlSeconds}
+        disabled={disabled}
+        onChange={(dnsCacheTtlSeconds) => update({ dnsCacheTtlSeconds })}
+      />
+      <BrowserNumberRow
+        settingKey="internalProxy.dnsCacheMaxEntries"
+        label="DNS cache entries per session"
+        description="Bounded in-memory cache, private to each browser attempt. Reconnecting starts a fresh cache."
+        min={16}
+        max={4096}
+        value={config.dnsCacheMaxEntries}
+        disabled={disabled}
+        onChange={(dnsCacheMaxEntries) => update({ dnsCacheMaxEntries })}
+      />
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

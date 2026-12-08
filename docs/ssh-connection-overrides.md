@@ -1,3 +1,9 @@
+---
+title: SSH connection overrides and handshake evidence
+description: Override SSH timing, TCP and algorithm options per connection and review the negotiated handshake.
+hide_page_header: true
+---
+
 # SSH connection overrides and handshake evidence
 
 The connection editor separates connection timing, TCP and protocol options from

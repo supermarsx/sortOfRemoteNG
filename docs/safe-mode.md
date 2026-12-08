@@ -1,3 +1,9 @@
+---
+title: Safe mode (crash and hang loop breaker)
+description: How the app starts in safe mode after repeated unclean exits so a bad restored workspace cannot keep hanging it.
+hide_page_header: true
+---
+
 # Safe mode (crash and hang loop breaker)
 
 If the app does not exit gracefully five times in a row, the next start runs in
@@ -8,11 +14,11 @@ safe mode so a bad auto-restored workspace cannot keep hanging the app.
 Tracking lives in the Rust backend (`src-tauri/src/safe_mode.rs`), so it works
 even when the frontend never loads. Files are under `<app data>/safe-mode/`:
 
-| File | Purpose |
-| --- | --- |
-| `running.lock` | Advisory lock held while the app runs. The OS frees it when the process dies, so a free lock plus a leftover marker means the last run ended uncleanly. A busy lock means another instance is alive; it is left alone. |
-| `running.marker` | Written at start (pid, start time, version); removed on graceful exit (`RunEvent::Exit`). |
-| `state.json` | Consecutive unclean exit counter, last timestamps, threshold, "start next time" flag. |
+| File             | Purpose                                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `running.lock`   | Advisory lock held while the app runs. The OS frees it when the process dies, so a free lock plus a leftover marker means the last run ended uncleanly. A busy lock means another instance is alive; it is left alone. |
+| `running.marker` | Written at start (pid, start time, version); removed on graceful exit (`RunEvent::Exit`).                                                                                                                              |
+| `state.json`     | Consecutive unclean exit counter, last timestamps, threshold, "start next time" flag.                                                                                                                                  |
 
 Rules:
 

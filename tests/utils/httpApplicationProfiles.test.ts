@@ -38,11 +38,12 @@ const connection = (
 describe("HTTP application profile policy", () => {
   it("categorizes the existing applications plus Custom, Webmin, and Cloudflare, with non-web integrations separate", () => {
     // 149 existing profiles plus Vodafone Smart Router 3, YouTube Studio and
-    // the TP-Link managed switch, reviewed EAP login and four automation presets.
-    expect(HTTP_APPLICATION_PROFILES).toHaveLength(160);
+    // the TP-Link managed switch, reviewed EAP login, four automation presets
+    // and the Exchange Online Admin Center.
+    expect(HTTP_APPLICATION_PROFILES).toHaveLength(161);
     expect(
       new Set(HTTP_APPLICATION_PROFILES.map((profile) => profile.id)).size,
-    ).toBe(160);
+    ).toBe(161);
     for (const profile of HTTP_APPLICATION_PROFILES) {
       expect(HTTP_APPLICATION_CATEGORIES[profile.category]).toBeTruthy();
       expect(profile.category === "native").toBe(profile.capability === "none");
@@ -125,7 +126,10 @@ describe("HTTP application profile policy", () => {
     const declarative = HTTP_APPLICATION_PROFILES.filter(
       (profile) => profile.declarativeLogin,
     );
-    expect(declarative).toHaveLength(39);
+    expect(declarative).toHaveLength(40);
+    expect(declarative.map((profile) => profile.id)).toContain(
+      "exchange-online-admin",
+    );
     const exclusive = declarative.filter(
       (profile) => profile.declarativeLoginMode === "exclusive",
     ).length;
@@ -144,7 +148,7 @@ describe("HTTP application profile policy", () => {
           getHttpApplicationLoginModes(profile).join() === modes.join(),
       ).length;
     // Manual only; native-only; and every profile that offers form login today.
-    expect(offering("manual")).toBe(64 - exclusive);
+    expect(offering("manual")).toBe(65 - exclusive);
     expect(offering()).toBe(8);
     expect(
       HTTP_APPLICATION_PROFILES.filter((profile) =>

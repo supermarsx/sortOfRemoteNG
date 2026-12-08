@@ -1,3 +1,9 @@
+---
+title: Native browser graphics startup
+description: How the CEF browser process selects a graphics backend on Windows and falls back to software rendering.
+hide_page_header: true
+---
+
 # Native browser graphics startup
 
 On Windows, the CEF browser process inventories DXGI adapters once before

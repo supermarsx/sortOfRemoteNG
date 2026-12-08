@@ -1,3 +1,9 @@
+---
+title: Restore connections and website sign-in
+description: Reconnect previous sessions, reopen saved databases and sign in to websites again at startup.
+hide_page_header: true
+---
+
 # Restore connections and website sign-in
 
 Enable **Settings → Startup → Reconnect previous sessions on startup**. Enable

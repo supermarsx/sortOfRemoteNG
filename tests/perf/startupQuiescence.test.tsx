@@ -288,14 +288,80 @@ describe("startup quiescence", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 4000));
     });
+    // Startup and opening the tabs run a few one-shot steps that each commit
+    // once. They have to be over before the idle window is measured, and a
+    // fixed sleep cannot guarantee that:
+    //  - the session viewers are lazy chunks, transformed on first import,
+    //    which can take longer than the 4 s above on a loaded machine;
+    //  - the mocked backend never answers the RDP binary IPC preflight, so
+    //    each RDP viewer fails 3 s after it mounts and reports its tab failed;
+    //  - the updater's first auto-check runs 10 s after startup and stores
+    //    its outcome (here an error, the mock returns no status);
+    //  - the toasts those failures raise dismiss themselves after 4 s.
+    // Wait for those, then for 1.5 s without a commit. A tree that keeps
+    // committing never gets through this.
+    const rdpTabsFailed = () =>
+      (
+        (globalThis as any).__ctx.state.sessions as Array<{
+          id: string;
+          protocol: string;
+          status: string;
+        }>
+      )
+        .filter((s) => s.id.startsWith("sess-") && s.protocol === "rdp")
+        .every((s) => s.status === "error");
+    const updaterChecked = () =>
+      ((globalThis as any).__inv as string[]).includes("updater_get_status");
+    const toastsGone = () =>
+      !container.ownerDocument.querySelector(".toast-item");
+    const oneShotsDone = () =>
+      rdpTabsFailed() && updaterChecked() && toastsGone();
+    let quietPolls = 0;
+    for (
+      let poll = 0;
+      poll < 60 && !(quietPolls >= 3 && oneShotsDone());
+      poll++
+    ) {
+      const seen = commits;
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 500));
+      });
+      quietPolls = commits === seen ? quietPolls + 1 : 0;
+    }
+    expect(rdpTabsFailed(), "RDP tabs never reported the failure").toBe(true);
+    expect(updaterChecked(), "updater auto-check never ran").toBe(true);
+    expect(toastsGone(), "startup toasts never dismissed").toBe(true);
+    expect(quietPolls, "the app never stopped committing").toBeGreaterThan(2);
     const before = snap();
     await act(async () => {
       await new Promise((r) => setTimeout(r, 2000));
     });
     const after = snap();
     // Quiescence: with N live tabs and no input, 2 s must not re-render the tree
-    // (render loop) or fan out invokes (heartbeat is 5 s, so at most one).
+    // (render loop) or fan out invokes. Three app-wide 5 s timers may each fire
+    // once whatever N is: the session-host heartbeat, the terminal buffer
+    // report and the memory watchdog's system probe. Anything else gets the
+    // one invoke of slack this guard has always allowed.
     expect(after.commits - before.commits).toBe(0);
-    expect(after.invokes - before.invokes).toBeLessThanOrEqual(2);
+    const idleInvokes = ((globalThis as any).__inv as string[]).slice(
+      before.invokes,
+      after.invokes,
+    );
+    const periodic = [
+      "session_host_heartbeat",
+      "configure_terminal_buffering",
+      "get_system_memory_info",
+    ];
+    for (const command of periodic) {
+      expect(
+        idleInvokes.filter((invoked) => invoked === command).length,
+        `${command} in 2 s: ${idleInvokes.join(", ")}`,
+      ).toBeLessThanOrEqual(1);
+    }
+    const other = idleInvokes.filter((invoked) => !periodic.includes(invoked));
+    expect(
+      other.length,
+      `other idle invokes: ${other.join(", ")}`,
+    ).toBeLessThanOrEqual(1);
   }, 60000);
 });

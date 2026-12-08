@@ -46,6 +46,22 @@ describe("browser and internal proxy preferences", () => {
       poolIdleTimeoutSeconds: 20,
       maxIdleConnectionsPerHost: 4,
       tcpKeepaliveSeconds: 30,
+      tcpNoDelay: true,
+      maxClients: 256,
+      maxConnectionsPerHost: 6,
+      dnsConcurrency: 16,
+      includeErrorTrace: true,
+      expandErrorDetails: false,
+      httpErrorConversion: "off",
+      maxHeaderBytes: 8192,
+      headerTimeoutSeconds: 10,
+      responseTimeoutSeconds: 5,
+      httpResponseTimeoutSeconds: 60,
+      httpIdleTimeoutSeconds: 60,
+      dnsTimeoutSeconds: 10,
+      dnsCacheTtlSeconds: 0,
+      dnsCacheMaxEntries: 256,
+      addressFamily: "system",
     });
   });
 

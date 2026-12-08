@@ -1,3 +1,9 @@
+---
+title: Internal Proxy settings
+description: Manage the legacy HTTP mediator and native CEF relay, including deadlines, connection limits and DNS.
+hide_page_header: true
+---
+
 # Internal Proxy settings
 
 Settings → Internal Proxy manages both the legacy HTTP mediator and native CEF

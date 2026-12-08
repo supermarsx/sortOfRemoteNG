@@ -194,78 +194,96 @@ function InternalProxySettingsContent({
             their existing stream lifetime; HTTP idle limits do not cut them
             off.
           </p>
-          {(
-            [
-              [
-                "maxClients",
-                "Concurrent relay clients",
-                "Includes header readers, connecting sockets and established tunnels. The browser can use 256 sockets per proxy; lower limits may reject page resources.",
-                16,
-                256,
-              ],
-              [
-                "maxConnectionsPerHost",
-                "HTTP/1 connections per host",
-                "Parallel upstream HTTP/1 connections per host in each intercepted session. HTTP/2 multiplexes over one connection. This is a concurrency limit, not an OS thread count.",
-                1,
-                64,
-              ],
-              [
-                "dnsConcurrency",
-                "Parallel DNS lookups per session",
-                "Bounds blocking name-resolution work for this session. All sessions also share the process limit of 16 active DNS jobs.",
-                1,
-                16,
-              ],
-              [
-                "maxHeaderBytes",
-                "Proxy request header limit",
-                "Maximum CONNECT or plain HTTP request header size in bytes.",
-                1024,
-                16384,
-              ],
-              [
-                "headerTimeoutSeconds",
-                "Proxy header timeout",
-                "Seconds to receive a complete request header, including slow partial writes.",
-                1,
-                120,
-              ],
-              [
-                "responseTimeoutSeconds",
-                "Proxy response write timeout",
-                "Seconds to send the local relay’s response header.",
-                1,
-                120,
-              ],
-              [
-                "httpResponseTimeoutSeconds",
-                "HTTP response header timeout",
-                "Seconds to receive the upstream response header, including the request upload.",
-                5,
-                120,
-              ],
-              [
-                "httpIdleTimeoutSeconds",
-                "HTTP idle timeout",
-                "Seconds without progress on ordinary plain HTTP request or response bodies.",
-                5,
-                120,
-              ],
-            ] as const
-          ).map(([key, label, description, min, max]) => (
-            <BrowserNumberRow
-              key={key}
-              settingKey={`internalProxy.${key}`}
-              label={label}
-              description={description}
-              min={min}
-              max={max}
-              value={config[key]}
-              disabled={settingsReady === false}
-              onChange={(value) => update({ [key]: value })}
-            />
-          ))}
+          <BrowserNumberRow
+            settingKey="internalProxy.maxClients"
+            label="Concurrent relay clients"
+            description="Includes header readers, connecting sockets and established tunnels. The browser can use 256 sockets per proxy; lower limits may reject page resources."
+            min={16}
+            max={256}
+            value={config.maxClients}
+            disabled={settingsReady === false}
+            onChange={(maxClients) => update({ maxClients })}
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.maxConnectionsPerHost"
+            label="HTTP/1 connections per host"
+            description="Parallel upstream HTTP/1 connections per host in each intercepted session. HTTP/2 multiplexes over one connection. This is a concurrency limit, not an OS thread count."
+            min={1}
+            max={64}
+            value={config.maxConnectionsPerHost}
+            disabled={settingsReady === false}
+            onChange={(maxConnectionsPerHost) =>
+              update({ maxConnectionsPerHost })
+            }
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.dnsConcurrency"
+            label="Parallel DNS lookups per session"
+            description="Bounds blocking name-resolution work for this session. All sessions also share the process limit of 16 active DNS jobs."
+            min={1}
+            max={16}
+            value={config.dnsConcurrency}
+            disabled={settingsReady === false}
+            onChange={(dnsConcurrency) => update({ dnsConcurrency })}
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.maxHeaderBytes"
+            label="Proxy request header limit"
+            description="Maximum CONNECT or plain HTTP request header size in bytes."
+            min={1024}
+            max={16384}
+            value={config.maxHeaderBytes}
+            disabled={settingsReady === false}
+            onChange={(maxHeaderBytes) => update({ maxHeaderBytes })}
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.headerTimeoutSeconds"
+            label="Proxy header timeout"
+            description="Seconds to receive a complete request header, including slow partial writes."
+            min={1}
+            max={120}
+            value={config.headerTimeoutSeconds}
+            disabled={settingsReady === false}
+            onChange={(headerTimeoutSeconds) =>
+              update({ headerTimeoutSeconds })
+            }
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.responseTimeoutSeconds"
+            label="Proxy response write timeout"
+            description="Seconds to send the local relay’s response header."
+            min={1}
+            max={120}
+            value={config.responseTimeoutSeconds}
+            disabled={settingsReady === false}
+            onChange={(responseTimeoutSeconds) =>
+              update({ responseTimeoutSeconds })
+            }
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.httpResponseTimeoutSeconds"
+            label="HTTP response header timeout"
+            description="Seconds to receive the upstream response header, including the request upload."
+            min={5}
+            max={120}
+            value={config.httpResponseTimeoutSeconds}
+            disabled={settingsReady === false}
+            onChange={(httpResponseTimeoutSeconds) =>
+              update({ httpResponseTimeoutSeconds })
+            }
+          />
+          <BrowserNumberRow
+            settingKey="internalProxy.httpIdleTimeoutSeconds"
+            label="HTTP idle timeout"
+            description="Seconds without progress on ordinary plain HTTP request or response bodies."
+            min={5}
+            max={120}
+            value={config.httpIdleTimeoutSeconds}
+            disabled={settingsReady === false}
+            onChange={(httpIdleTimeoutSeconds) =>
+              update({ httpIdleTimeoutSeconds })
+            }
+          />
         </Card>
       </div>
       <div className="space-y-4">

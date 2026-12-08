@@ -1,3 +1,9 @@
+---
+title: Interactive shell scripts over SSH
+description: Run multiline scripts in a connection's existing SSH terminal as uploaded files.
+hide_page_header: true
+---
+
 # Interactive shell scripts over SSH
 
 On POSIX servers, multiline Bash, sh and Auto scripts run as uploaded files in the connection's

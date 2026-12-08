@@ -588,7 +588,9 @@ describe("useWebTerminal SSH link security", () => {
     expect(
       mocks.invoke.mock.calls.filter(
         ([command]) =>
-          command === "send_ssh_input" || command === "execute_script",
+          command === "send_ssh_input" ||
+          command === "execute_script" ||
+          command === "execute_script_in_terminal",
       ),
     ).toEqual([]);
   });
@@ -629,7 +631,9 @@ describe("useWebTerminal SSH link security", () => {
       expect(
         mocks.invoke.mock.calls.filter(
           ([command]) =>
-            command === "send_ssh_input" || command === "execute_script",
+            command === "send_ssh_input" ||
+            command === "execute_script" ||
+            command === "execute_script_in_terminal",
         ),
       ).toEqual([]);
     },
@@ -668,7 +672,9 @@ describe("useWebTerminal SSH link security", () => {
       expect(
         mocks.invoke.mock.calls.filter(
           ([command]) =>
-            command === "send_ssh_input" || command === "execute_script",
+            command === "send_ssh_input" ||
+            command === "execute_script" ||
+            command === "execute_script_in_terminal",
         ),
       ).toEqual([]);
     },
@@ -1007,7 +1013,7 @@ describe("useWebTerminal input lifecycle", () => {
       expect.objectContaining({
         kind: "key_exchange",
         summary:
-          "SSH handshake/key exchange failed - the cause is undetermined; run diagnostics and check server SSH logs",
+          "SSH handshake/key exchange failed - the cause is undetermined; review this attempt’s negotiation details and server SSH logs",
         technicalDetails:
           "SSH handshake failed: [Session(-5)] Unable to exchange encryption keys",
         recoverable: false,
@@ -1359,31 +1365,41 @@ describe("useWebTerminal input lifecycle", () => {
     },
   );
 
-  it("maps TCP socket keepalive independently from SSH keepalive", async () => {
-    mocks.terminalConfig = {
-      tcpOptions: {
-        tcpKeepAlive: true,
-        soKeepAlive: false,
-      },
-    };
-    let model: WebTerminalMgr | null = null;
-    const Harness = () => {
-      model = useWebTerminal(session);
-      return <div ref={model.containerRef} />;
-    };
+  // The protocol options sent to connect_ssh are resolved from the
+  // connection: its older terminal override still supplies both switches.
+  it.each([
+    [{ tcpKeepAlive: true, soKeepAlive: false }, 30, false],
+    [{ tcpKeepAlive: false, soKeepAlive: true }, null, true],
+  ])(
+    "maps TCP socket keepalive independently from SSH keepalive (%j)",
+    async (tcpOptions, sshKeepAlive, socketKeepAlive) => {
+      const connection = mocks.connection as typeof mocks.connection & {
+        sshTerminalConfigOverride?: { tcpOptions: typeof tcpOptions };
+      };
+      connection.sshTerminalConfigOverride = { tcpOptions };
+      try {
+        let model: WebTerminalMgr | null = null;
+        const Harness = () => {
+          model = useWebTerminal(session);
+          return <div ref={model.containerRef} />;
+        };
 
-    render(<Harness />);
+        render(<Harness />);
 
-    await waitFor(() =>
-      expect(mocks.invoke).toHaveBeenCalledWith("connect_ssh", {
-        config: expect.objectContaining({
-          keep_alive_interval: 30,
-          tcp_keepalive: false,
-        }),
-      }),
-    );
-    await waitFor(() => expect(model?.status).toBe("connected"));
-  });
+        await waitFor(() =>
+          expect(mocks.invoke).toHaveBeenCalledWith("connect_ssh", {
+            config: expect.objectContaining({
+              keep_alive_interval: sshKeepAlive,
+              tcp_keepalive: socketKeepAlive,
+            }),
+          }),
+        );
+        await waitFor(() => expect(model?.status).toBe("connected"));
+      } finally {
+        delete connection.sshTerminalConfigOverride;
+      }
+    },
+  );
 
   it("blocks trust-storage failures without an auto-loop and retries once after explicit recovery", async () => {
     mocks.settingsContext.settings = {
@@ -2495,6 +2511,64 @@ describe("useWebTerminal input lifecycle", () => {
     ).toBe(true);
   });
 
+  it("records a multi-line shell script as launched in the interactive terminal, not as completed", async () => {
+    let model: WebTerminalMgr | null = null;
+    const Harness = () => {
+      model = useWebTerminal(session);
+      return <div ref={model.containerRef} />;
+    };
+    render(<Harness />);
+    await waitFor(() => expect(model?.status).toBe("connected"));
+
+    await act(async () => {
+      await model?.runScript({
+        id: "script-launch",
+        name: "Inspect",
+        description: "",
+        script: "#!/bin/sh\r\necho ok\r\nread answer",
+        language: "sh",
+        category: "Test",
+        osTags: ["linux"],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      });
+    });
+
+    // One launch in the session's own shell; no captured run, no typing.
+    expect(
+      mocks.invoke.mock.calls.filter(
+        ([command]) =>
+          command === "send_ssh_input" ||
+          command === "execute_script" ||
+          command === "execute_script_in_terminal",
+      ),
+    ).toEqual([
+      [
+        "execute_script_in_terminal",
+        {
+          sessionId: "backend-ssh-1",
+          expectedShellId: "shell-ssh-1",
+          script: "#!/bin/sh\necho ok\nread answer",
+          interpreter: "sh",
+        },
+      ],
+    ]);
+    expect(mocks.addHistoryEntry).toHaveBeenCalledExactlyOnceWith(
+      "#!/bin/sh\necho ok\nread answer",
+      [
+        expect.objectContaining({
+          sessionId: "frontend-ssh-1",
+          source: "web-terminal-script",
+          evidence: "dispatch-accepted",
+          status: "pending",
+        }),
+      ],
+    );
+    const execution = mocks.addHistoryEntry.mock.calls[0][1][0];
+    expect(execution).not.toHaveProperty("exitCode");
+    expect(execution).not.toHaveProperty("output");
+  });
+
   it("records verified script completion with frontend identity, duration, timestamp, and diagnostic stderr", async () => {
     mocks.invoke.mockImplementation((command: string) => {
       if (command === "connect_ssh") return Promise.resolve("backend-ssh-1");
@@ -2527,7 +2601,9 @@ describe("useWebTerminal input lifecycle", () => {
         name: "Inspect",
         description: "",
         script: "echo ok\necho diagnostic >&2",
-        language: "bash",
+        // Captured: its completion is observed. Shell scripts are launched
+        // in the interactive terminal instead.
+        language: "powershell",
         category: "Test",
         osTags: ["linux"],
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -2537,6 +2613,11 @@ describe("useWebTerminal input lifecycle", () => {
     const after = new Date().getTime();
     dateNow.mockRestore();
 
+    expect(mocks.invoke).toHaveBeenCalledWith("execute_script", {
+      sessionId: "backend-ssh-1",
+      script: "echo ok\necho diagnostic >&2",
+      interpreter: "powershell",
+    });
     expect(mocks.addHistoryEntry).toHaveBeenCalledWith(
       "echo ok\necho diagnostic >&2",
       [
@@ -2591,7 +2672,7 @@ describe("useWebTerminal input lifecycle", () => {
         name: "Fail",
         description: "",
         script: "echo start\nexit 7",
-        language: "sh",
+        language: "powershell",
         category: "Test",
         osTags: ["linux"],
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -2618,17 +2699,22 @@ describe("useWebTerminal input lifecycle", () => {
   });
 
   it.each([
-    ["available", undefined],
-    ["unavailable", new Error("transport unavailable")],
-  ])(
-    "never redispatches an ambiguous script failure even when the shell is %s",
-    async (_label, fallbackError) => {
+    ["captured", "available", undefined],
+    ["captured", "unavailable", new Error("transport unavailable")],
+    ["terminal", "available", undefined],
+    ["terminal", "unavailable", new Error("transport unavailable")],
+  ] as const)(
+    "never redispatches an ambiguous %s script failure even when the shell is %s",
+    async (path, _label, fallbackError) => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       mocks.invoke.mockImplementation((command: string) => {
         if (command === "connect_ssh") return Promise.resolve("backend-ssh-1");
         if (command === "start_shell") return Promise.resolve("shell-ssh-1");
-        if (command === "execute_script")
+        if (
+          command === "execute_script" ||
+          command === "execute_script_in_terminal"
+        )
           return Promise.reject(new Error("unsupported"));
         if (command === "send_ssh_input") {
           return fallbackError
@@ -2651,7 +2737,7 @@ describe("useWebTerminal input lifecycle", () => {
           name: "Fallback",
           description: "",
           script: "echo one\necho two",
-          language: "bash",
+          language: path === "captured" ? "powershell" : "bash",
           category: "Test",
           osTags: ["linux"],
           createdAt: "2026-01-01T00:00:00.000Z",
@@ -2659,21 +2745,43 @@ describe("useWebTerminal input lifecycle", () => {
         });
       });
 
-      expect(mocks.addHistoryEntry).toHaveBeenCalledWith("echo one\necho two", [
-        expect.objectContaining({
-          sessionId: "frontend-ssh-1",
-          source: "web-terminal-script",
-          status: "error",
-          evidence: "dispatch-failed",
-          errorMessage:
-            "Execution could not be confirmed; the script was not retried.",
-        }),
-      ]);
+      expect(mocks.addHistoryEntry).toHaveBeenCalledExactlyOnceWith(
+        "echo one\necho two",
+        [
+          expect.objectContaining(
+            path === "captured"
+              ? {
+                  sessionId: "frontend-ssh-1",
+                  source: "web-terminal-script",
+                  status: "error",
+                  evidence: "dispatch-failed",
+                  errorMessage:
+                    "Execution could not be confirmed; the script was not retried.",
+                }
+              : {
+                  sessionId: "frontend-ssh-1",
+                  source: "web-terminal-script",
+                  status: "cancelled",
+                  evidence: "dispatch-failed",
+                  errorMessage: "unsupported",
+                },
+          ),
+        ],
+      );
+      // One attempt on the script's own path; nothing through the other
+      // path and nothing typed into the shell.
       expect(
-        mocks.invoke.mock.calls.filter(
-          ([command]) => command === "send_ssh_input",
-        ),
-      ).toEqual([]);
+        mocks.invoke.mock.calls
+          .map(([command]) => command)
+          .filter(
+            (command) =>
+              command === "send_ssh_input" ||
+              command === "execute_script" ||
+              command === "execute_script_in_terminal",
+          ),
+      ).toEqual([
+        path === "captured" ? "execute_script" : "execute_script_in_terminal",
+      ]);
       expect(warn).not.toHaveBeenCalled();
       expect(error).not.toHaveBeenCalled();
       warn.mockRestore();
@@ -2719,57 +2827,69 @@ describe("useWebTerminal input lifecycle", () => {
     },
   );
 
-  it("does not publish stale script completion or classify it as a dispatch failure after a database switch", async () => {
-    const implementation = mocks.invoke.getMockImplementation()!;
-    let complete!: (value: {
-      stdout: string;
-      stderr: string;
-      exitCode: number;
-    }) => void;
-    mocks.invoke.mockImplementation((command: string, args: unknown) =>
-      command === "execute_script"
-        ? new Promise((resolve) => {
-            complete = resolve;
-          })
-        : implementation(command, args),
-    );
-    let model: WebTerminalMgr | null = null;
-    function Harness() {
-      model = useWebTerminal(session);
-      return <div ref={model.containerRef} />;
-    }
-    render(<Harness />);
-    await waitFor(() => expect(model?.status).toBe("connected"));
-    let running!: Promise<void>;
-    act(() => {
-      running = model!.runScript({
-        id: "pending",
-        name: "Fixture",
-        description: "",
-        script: "echo one\necho two",
-        language: "bash",
-        category: "Test",
-        osTags: ["linux"],
-        createdAt: "2026-01-01",
-        updatedAt: "2026-01-01",
+  it.each([
+    ["powershell", "execute_script"],
+    ["bash", "execute_script_in_terminal"],
+  ] as const)(
+    "does not publish a stale %s script result or classify it as a dispatch failure after a database switch",
+    async (language, runCommand) => {
+      const implementation = mocks.invoke.getMockImplementation()!;
+      let complete!: (value: {
+        stdout: string;
+        stderr: string;
+        exitCode: number;
+      }) => void;
+      mocks.invoke.mockImplementation((command: string, args: unknown) =>
+        command === runCommand
+          ? new Promise((resolve) => {
+              complete = resolve;
+            })
+          : implementation(command, args),
+      );
+      let model: WebTerminalMgr | null = null;
+      function Harness() {
+        model = useWebTerminal(session);
+        return <div ref={model.containerRef} />;
+      }
+      render(<Harness />);
+      await waitFor(() => expect(model?.status).toBe("connected"));
+      let running!: Promise<void>;
+      act(() => {
+        running = model!.runScript({
+          id: "pending",
+          name: "Fixture",
+          description: "",
+          script: "echo one\necho two",
+          language,
+          category: "Test",
+          osTags: ["linux"],
+          createdAt: "2026-01-01",
+          updatedAt: "2026-01-01",
+        });
       });
-    });
-    await waitFor(() => expect(complete).toBeTypeOf("function"));
-    mocks.databaseId = "different-db";
-    await act(async () => {
-      complete({ stdout: "private fixture output", stderr: "", exitCode: 0 });
-      await running;
-    });
-    expect(mocks.addHistoryEntry).not.toHaveBeenCalled();
-    expect(
-      mocks.MockTerminal.instances[0].write.mock.calls.flat().join(""),
-    ).not.toContain("private fixture output");
-    expect(
-      mocks.invoke.mock.calls.filter(
-        ([command]) => command === "execute_script",
-      ),
-    ).toHaveLength(1);
-  });
+      await waitFor(() => expect(complete).toBeTypeOf("function"));
+      mocks.databaseId = "different-db";
+      await act(async () => {
+        complete({ stdout: "private fixture output", stderr: "", exitCode: 0 });
+        await running;
+      });
+      expect(mocks.addHistoryEntry).not.toHaveBeenCalled();
+      expect(
+        mocks.MockTerminal.instances[0].write.mock.calls.flat().join(""),
+      ).not.toContain("private fixture output");
+      expect(
+        mocks.invoke.mock.calls
+          .map(([command]) => command)
+          .filter(
+            (command) =>
+              command === "send_ssh_input" ||
+              command === "execute_script" ||
+              command === "execute_script_in_terminal",
+          ),
+      ).toEqual([runCommand]);
+      expect(mocks.toast.error).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["cancel", "locked after first step", "stop during pending step"])(
     "safely handles macro %s without sending another command",
@@ -2911,6 +3031,74 @@ describe("useWebTerminal input lifecycle", () => {
         }),
       }),
     );
+  });
+
+  it("repaints the retained screen when a reloaded tab adopts its live SSH session", async () => {
+    // The shape restoreSession hands over after a webview reload: no shell id,
+    // not yet connected, but a backend session id the backend still holds.
+    const retainedOutput =
+      "user@host:~$ echo marker\r\nmarker\r\nuser@host:~$ ";
+    const implementation = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation((command: string, args: unknown) => {
+      if (command === "is_session_alive") return Promise.resolve(true);
+      if (command === "get_shell_info") return Promise.resolve("live-shell");
+      if (command === "get_terminal_buffer_snapshot") {
+        return Promise.resolve({
+          session_id: "live-actor",
+          data: retainedOutput,
+          generation: 4,
+          sequence_start: 0,
+          sequence_end: new TextEncoder().encode(retainedOutput).byteLength,
+          retained_start: 0,
+          dropped_bytes: 0,
+          gap: false,
+          generation_changed: false,
+          has_more: false,
+        });
+      }
+      return implementation(command, args);
+    });
+    const reloaded: ConnectionSession = {
+      ...session,
+      status: "connecting",
+      backendSessionId: "live-actor",
+      shellId: undefined,
+    };
+    let model: WebTerminalMgr | null = null;
+    function Harness() {
+      model = useWebTerminal(reloaded, undefined, true);
+      return <div ref={model.containerRef} />;
+    }
+    render(<Harness />);
+
+    await waitFor(() => expect(model?.status).toBe("connected"));
+    const terminal = mocks.MockTerminal.instances[0];
+    await waitFor(() =>
+      expect(terminal.write).toHaveBeenCalledWith(
+        retainedOutput,
+        expect.any(Function),
+      ),
+    );
+    // A first bind has no cursor: the backend returns everything it retains.
+    expect(mocks.invoke).toHaveBeenCalledWith("get_terminal_buffer_snapshot", {
+      sessionId: "live-actor",
+    });
+    // Nothing wipes the repainted screen afterwards.
+    const replayOrder =
+      terminal.write.mock.invocationCallOrder[
+        terminal.write.mock.calls.findIndex(([text]) => text === retainedOutput)
+      ];
+    for (const wipe of [terminal.reset, terminal.clear]) {
+      for (const order of wipe.mock.invocationCallOrder) {
+        expect(order).toBeLessThan(replayOrder);
+      }
+    }
+    // Adoption, not a second connection or a second shell.
+    const commands = mocks.invoke.mock.calls.map(([command]) => command);
+    expect(commands).not.toContain("connect_ssh");
+    expect(commands).not.toContain("start_shell");
+    expect(commands).not.toContain("reattach_session");
+    expect(commands).not.toContain("disconnect_ssh");
   });
 
   it("acquires the VPN path before SSH and releases it after target disconnect", async () => {
@@ -4078,7 +4266,9 @@ describe("useWebTerminal run prompts", () => {
   const sent = () =>
     mocks.invoke.mock.calls.filter(
       ([command]) =>
-        command === "send_ssh_input" || command === "execute_script",
+        command === "send_ssh_input" ||
+        command === "execute_script" ||
+        command === "execute_script_in_terminal",
     );
 
   /**
@@ -4143,9 +4333,13 @@ describe("useWebTerminal run prompts", () => {
       const t = await mountTerminal();
       let running!: Promise<void>;
       act(() => {
-        running = t
-          .model()
-          .runScript(promptScript({ script: "echo one\necho two" }));
+        running = t.model().runScript(
+          // Captured: the remote exit status comes back with the run.
+          promptScript({
+            script: "echo one\necho two",
+            language: "powershell",
+          }),
+        );
       });
       await waitFor(() => expect(finish).toBeTypeOf("function"));
       expect(mocks.toast.loading).toHaveBeenCalledWith(
@@ -4174,6 +4368,81 @@ describe("useWebTerminal run prompts", () => {
       t.view.unmount();
     },
   );
+
+  it("reports a multi-line shell script as launched in the terminal rather than completed", async () => {
+    mocks.settingsContext.settings.sessionQuickActions = {
+      confirmBeforeScriptRun: false,
+    };
+    const base = mocks.invoke.getMockImplementation()!;
+    let finish!: (result: unknown) => void;
+    mocks.invoke.mockImplementation((command: string, args?: unknown) =>
+      command === "execute_script_in_terminal"
+        ? new Promise((resolve) => {
+            finish = resolve;
+          })
+        : base(command, args),
+    );
+    const t = await mountTerminal();
+    let running!: Promise<void>;
+    act(() => {
+      running = t
+        .model()
+        .runScript(promptScript({ script: "echo one\necho two" }));
+    });
+    await waitFor(() => expect(finish).toBeTypeOf("function"));
+    expect(mocks.toast.loading).toHaveBeenCalledWith(
+      expect.stringContaining("Disk usage"),
+    );
+    expect(mocks.toast.update.mock.calls.some(([, patch]) => patch.type)).toBe(
+      false,
+    );
+    await act(async () => {
+      finish(undefined);
+      await running;
+    });
+    expect(mocks.toast.update).toHaveBeenLastCalledWith(
+      "ssh-deployment-toast",
+      expect.objectContaining({
+        type: "info",
+        message: expect.stringContaining("completion is not yet confirmed"),
+      }),
+    );
+    expect(JSON.stringify(mocks.toast.update.mock.calls)).not.toMatch(
+      /completed successfully/,
+    );
+    t.view.unmount();
+  });
+
+  it("reports a refused terminal launch without claiming nothing ran", async () => {
+    mocks.settingsContext.settings.sessionQuickActions = {
+      confirmBeforeScriptRun: false,
+    };
+    const base = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation((command: string, args?: unknown) =>
+      command === "execute_script_in_terminal"
+        ? Promise.reject(new Error("private-launch-error"))
+        : base(command, args),
+    );
+    const t = await mountTerminal();
+    await act(() =>
+      t.model().runScript(promptScript({ script: "echo one\necho two" })),
+    );
+    expect(mocks.toast.update).toHaveBeenLastCalledWith(
+      "ssh-deployment-toast",
+      expect.objectContaining({
+        type: "error",
+        message: expect.stringContaining("launch could not be confirmed"),
+      }),
+    );
+    expect(JSON.stringify(mocks.toast.update.mock.calls)).not.toContain(
+      "private-launch-error",
+    );
+    // Not retried, and not replayed through a captured run or the shell.
+    expect(sent().map(([command]) => command)).toEqual([
+      "execute_script_in_terminal",
+    ]);
+    t.view.unmount();
+  });
 
   it("reports a one-line script as submitted rather than completed", async () => {
     mocks.settingsContext.settings.sessionQuickActions = {
@@ -4216,38 +4485,44 @@ describe("useWebTerminal run prompts", () => {
     t.view.unmount();
   });
 
-  it("removes pending deployment feedback on unmount and suppresses a late result", async () => {
-    mocks.settingsContext.settings.sessionQuickActions = {
-      confirmBeforeScriptRun: false,
-    };
-    const base = mocks.invoke.getMockImplementation()!;
-    let finish!: (result: unknown) => void;
-    mocks.invoke.mockImplementation((command: string, args?: unknown) =>
-      command === "execute_script"
-        ? new Promise((resolve) => {
-            finish = resolve;
-          })
-        : base(command, args),
-    );
-    const t = await mountTerminal();
-    let running!: Promise<void>;
-    act(() => {
-      running = t
-        .model()
-        .runScript(promptScript({ script: "echo one\necho two" }));
-    });
-    await waitFor(() => expect(finish).toBeTypeOf("function"));
-    t.view.unmount();
-    expect(mocks.toast.remove).toHaveBeenCalledWith("ssh-deployment-toast");
-    await act(async () => {
-      finish({ stdout: "", stderr: "", exitCode: 0 });
-      await running;
-    });
-    expect(mocks.toast.update.mock.calls.some(([, patch]) => patch.type)).toBe(
-      false,
-    );
-    expect(mocks.toast.error).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["powershell", "execute_script"],
+    ["bash", "execute_script_in_terminal"],
+  ] as const)(
+    "removes pending deployment feedback on unmount and suppresses a late %s result",
+    async (language, runCommand) => {
+      mocks.settingsContext.settings.sessionQuickActions = {
+        confirmBeforeScriptRun: false,
+      };
+      const base = mocks.invoke.getMockImplementation()!;
+      let finish!: (result: unknown) => void;
+      mocks.invoke.mockImplementation((command: string, args?: unknown) =>
+        command === runCommand
+          ? new Promise((resolve) => {
+              finish = resolve;
+            })
+          : base(command, args),
+      );
+      const t = await mountTerminal();
+      let running!: Promise<void>;
+      act(() => {
+        running = t
+          .model()
+          .runScript(promptScript({ script: "echo one\necho two", language }));
+      });
+      await waitFor(() => expect(finish).toBeTypeOf("function"));
+      t.view.unmount();
+      expect(mocks.toast.remove).toHaveBeenCalledWith("ssh-deployment-toast");
+      await act(async () => {
+        finish({ stdout: "", stderr: "", exitCode: 0 });
+        await running;
+      });
+      expect(
+        mocks.toast.update.mock.calls.some(([, patch]) => patch.type),
+      ).toBe(false);
+      expect(mocks.toast.error).not.toHaveBeenCalled();
+    },
+  );
 
   type Kind = "script" | "macro" | "paste";
   const KINDS: Kind[] = ["script", "macro", "paste"];
@@ -4273,25 +4548,26 @@ describe("useWebTerminal run prompts", () => {
     await act(() => t.model().runScript(script));
     expect(mocks.requestPrompt).toHaveBeenCalledOnce();
     const [request, options] = mocks.requestPrompt.mock.calls[0];
-    // The shebang line is not sent, so it is not put up for review.
+    // The shebang is part of the reviewed and deployed script file.
     expect(request).toEqual(
       sshScriptRunPrompt({
         script,
-        command: "df -h\nfree -m",
+        command: "#!/bin/bash\ndf -h\nfree -m",
         session: promptSession,
         offerRemember: true,
       }),
     );
     expect(request.title).toContain("Disk usage");
     expect(request.title).toContain("SSH test");
-    expect(request.preview?.text).toBe("df -h\nfree -m");
+    expect(request.preview?.text).toBe("#!/bin/bash\ndf -h\nfree -m");
     expect(request.remember).toBeDefined();
     expect(options?.signal).toBeInstanceOf(AbortSignal);
     expect(sent()).toEqual([
       [
-        "execute_script",
+        "execute_script_in_terminal",
         {
           sessionId: "backend-ssh-1",
+          expectedShellId: "shell-ssh-1",
           script: request.preview?.text,
           interpreter: "bash",
         },
@@ -4960,7 +5236,7 @@ describe("useWebTerminal run prompts", () => {
     const base = mocks.invoke.getMockImplementation()!;
     let finish!: (result: unknown) => void;
     mocks.invoke.mockImplementation((command: string, args?: unknown) =>
-      command === "execute_script"
+      command === "execute_script_in_terminal"
         ? new Promise((resolve) => {
             finish = resolve;
           })
@@ -5010,11 +5286,13 @@ describe("useWebTerminal run prompts", () => {
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(t.model().showScriptSelector).toBe(false);
     await act(async () => {
-      finish({ stdout: "", stderr: "", exitCode: 0 });
+      finish(undefined);
       await running;
     });
     expect(t.model().showScriptSelector).toBe(false);
-    expect(sent()).toHaveLength(1);
+    expect(sent().map(([command]) => command)).toEqual([
+      "execute_script_in_terminal",
+    ]);
   });
 
   it("keeps two sessions that share a display name apart: prompts, answers and what is remembered", async () => {

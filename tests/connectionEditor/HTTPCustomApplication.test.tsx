@@ -28,7 +28,8 @@ vi.mock("../../src/contexts/useConnections", () => ({
     dispatch: vi.fn(),
   }),
 }));
-vi.mock("../../src/contexts/SettingsContext", () => ({
+vi.mock("../../src/contexts/SettingsContext", async (original) => ({
+  ...(await original<typeof import("../../src/contexts/SettingsContext")>()),
   useSettings: () => ({ settings: {} }),
 }));
 vi.mock("../../src/contexts/ToastContext", () => ({

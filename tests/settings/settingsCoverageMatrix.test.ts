@@ -222,6 +222,7 @@ function sampleValueFor(
     rdpSessionDisplayMode: "panel",
     rdpSessionThumbnailPolicy: "manual",
     rdpSessionClosePolicy: "disconnect",
+    browserSettingsReconnect: "manual",
     toolDisplayModes: { ...defaults.toolDisplayModes },
   };
 

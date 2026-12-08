@@ -16,7 +16,7 @@ function Fixture({ initial = {} }: { initial?: Partial<Connection> }) {
       <HTTPOptions
         formData={formData}
         setFormData={setFormData}
-        sections={["advanced", "authentication", "application"]}
+        sections={["automation", "authentication", "application"]}
       />
       <output data-testid="draft">{JSON.stringify(formData)}</output>
     </>

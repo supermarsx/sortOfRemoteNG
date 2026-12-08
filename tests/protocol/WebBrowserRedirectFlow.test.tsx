@@ -109,7 +109,8 @@ vi.mock("../../src/contexts/SettingsContext", async (original) => ({
   ...(await original<typeof import("../../src/contexts/SettingsContext")>()),
   useSettings: () => ({ settings: h.settings, settingsReady: h.settingsReady }),
 }));
-vi.mock("../../src/contexts/ToastContext", () => ({
+vi.mock("../../src/contexts/ToastContext", async (original) => ({
+  ...(await original<typeof import("../../src/contexts/ToastContext")>()),
   useToastContext: () => ({
     toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
   }),

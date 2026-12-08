@@ -181,7 +181,7 @@ describe("safe mode theming", () => {
     expect(
       container.querySelector("button.sor-btn.sor-btn-secondary"),
     ).not.toBeNull();
-    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}|amber|rgb\(/i);
+    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b|amber|rgb\(/i);
   });
 
   it("banner uses themed warning tokens, not hard-coded colors", () => {

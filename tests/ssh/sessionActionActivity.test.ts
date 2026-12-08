@@ -56,11 +56,20 @@ function fixture(
   settings: { confirmScripts?: boolean; confirmMacros?: boolean } = {},
 ) {
   let active = true;
-  const sessionRef = {
+  const sessionRef: {
+    current: {
+      id: string;
+      connectionId: string;
+      ownerDatabaseId: string;
+      shellId?: string;
+    };
+  } = {
     current: {
       id: "session-a",
       connectionId: "connection-a",
       ownerDatabaseId: "db-a",
+      // The interactive shell a multi-line shell script is launched in.
+      shellId: "shell-a",
     },
   };
   const check = () => {
@@ -85,6 +94,7 @@ function fixture(
   const closeScriptSelector = vi.fn();
   const closeScriptSelectorForRun = vi.fn();
   const setShowMacroList = vi.fn();
+  const writeLine = vi.fn();
   const dependencies = {
     isSsh: true,
     sshSessionId: { current: "actor-a" },
@@ -125,6 +135,8 @@ function fixture(
     closeScriptSelectorForRun,
     termRef: { current: null },
     safeWrite: vi.fn(),
+    writeLine,
+    sanitizeCurrentSshMessage: () => "launch refused",
     formatErrorDetails: () => ({ message: "PRIVATE_ERROR" }),
     toastRef: {
       current: {
@@ -147,6 +159,7 @@ function fixture(
     closeScriptSelector,
     closeScriptSelectorForRun,
     setShowMacroList,
+    writeLine,
     sessionRef,
     revoke: () => {
       active = false;
@@ -183,38 +196,68 @@ const macro = {
   steps: [{ command: "PRIVATE_COMMAND", delay: 0 }],
 };
 describe("actual SSH action callback activity producers", () => {
-  it.each(["shell", "script", "nonzero", "transport"] as const)(
+  // A one-line script goes to the shell and a multi-line shell script is
+  // launched in the interactive terminal: both are only dispatched, their
+  // completion is not observed. Other languages still run captured, so
+  // their exit status is known.
+  it.each([
+    ["shell", "bash", "send_ssh_input", "dispatched"],
+    ["terminal launch", "bash", "execute_script_in_terminal", "dispatched"],
+    [
+      "auto terminal launch",
+      "auto",
+      "execute_script_in_terminal",
+      "dispatched",
+    ],
+    ["refused terminal launch", "sh", "execute_script_in_terminal", "failed"],
+    ["captured script", "powershell", "execute_script", "completed"],
+    ["captured nonzero", "powershell", "execute_script", "failed"],
+    ["captured transport", "powershell", "execute_script", "failed"],
+  ] as const)(
     "records %s evidence without payload, output or retries",
-    async (mode) => {
+    async (mode, language, command, code) => {
       const f = fixture("runScript");
-      if (mode === "nonzero")
+      if (mode === "captured nonzero")
         f.invoke.mockResolvedValue({
           stdout: "PRIVATE_OUTPUT",
           stderr: "PRIVATE_STDERR",
           exitCode: 1,
         });
-      if (mode === "transport")
+      if (mode === "captured transport" || mode === "refused terminal launch")
         f.invoke.mockRejectedValue(new Error("PRIVATE_TRANSPORT"));
       await f.run({
         ...script,
+        language,
         script:
           mode === "shell"
             ? script.script
             : `${script.script}\necho PRIVATE_SECOND`,
       });
       expect(getSessionActivityLog().map((entry) => entry.code)).toEqual([
-        mode === "shell"
-          ? "dispatched"
-          : mode === "script"
-            ? "completed"
-            : "failed",
+        code,
         "started",
       ]);
       expect(f.invoke).toHaveBeenCalledTimes(1);
+      expect(f.invoke.mock.calls[0][0]).toBe(command);
       expect(JSON.stringify(getSessionActivityLog())).not.toContain("PRIVATE_");
+      expect(JSON.stringify(f.writeLine.mock.calls)).not.toContain(
+        "PRIVATE_TRANSPORT",
+      );
       expect(f.nativeConfirm).not.toHaveBeenCalled();
     },
   );
+  it("fails a multi-line shell script without sending it when the session has no interactive shell", async () => {
+    const f = fixture("runScript");
+    delete f.sessionRef.current.shellId;
+    await f.run({ ...script, script: `${script.script}\necho PRIVATE_SECOND` });
+    // No fallback to a captured run or to the shell's input.
+    expect(f.invoke).not.toHaveBeenCalled();
+    expect(getSessionActivityLog().map((entry) => entry.code)).toEqual([
+      "failed",
+      "started",
+    ]);
+    expect(JSON.stringify(getSessionActivityLog())).not.toContain("PRIVATE_");
+  });
   it.each(["cancel", "revoked", "review-changed"] as const)(
     "does not invent execution when %s prevents dispatch",
     async (mode) => {
@@ -282,17 +325,28 @@ describe("actual SSH action callback activity producers", () => {
   );
 });
 describe("actual SSH action callbacks and the review step", () => {
-  it.each(["one line", "several lines"] as const)(
+  it.each([
+    ["one line", "echo PRIVATE_CODE", "echo PRIVATE_CODE"],
+    [
+      "a shebang and one line",
+      "#!/bin/sh\necho PRIVATE_CODE",
+      "#!/bin/sh\necho PRIVATE_CODE",
+    ],
+    [
+      "several lines",
+      "#!/bin/sh\necho PRIVATE_CODE\necho PRIVATE_SECOND",
+      "#!/bin/sh\necho PRIVATE_CODE\necho PRIVATE_SECOND",
+    ],
+    [
+      "Windows line endings",
+      "#!/bin/sh\r\necho PRIVATE_CODE\r\necho PRIVATE_SECOND\r\n",
+      "#!/bin/sh\necho PRIVATE_CODE\necho PRIVATE_SECOND\n",
+    ],
+  ] as const)(
     "sends exactly the script text that was reviewed (%s)",
-    async (mode) => {
+    async (mode, text, reviewedText) => {
       const f = fixture("runScript");
-      await f.run({
-        ...script,
-        script:
-          mode === "one line"
-            ? "#!/bin/sh\necho PRIVATE_CODE"
-            : "#!/bin/sh\necho PRIVATE_CODE\necho PRIVATE_SECOND",
-      });
+      await f.run({ ...script, script: text });
       expect(f.confirm).toHaveBeenCalledOnce();
       const review = f.confirm.mock.calls[0][0] as {
         kind: string;
@@ -301,12 +355,9 @@ describe("actual SSH action callbacks and the review step", () => {
       };
       expect(review.kind).toBe("script");
       expect(review.script).toMatchObject({ id: "script-a" });
-      // The shebang line is not sent, so it is not reviewed either.
-      expect(review.command).toBe(
-        mode === "one line"
-          ? "echo PRIVATE_CODE"
-          : "echo PRIVATE_CODE\necho PRIVATE_SECOND",
-      );
+      // The shebang is part of the script file that is deployed, so it is
+      // reviewed too; only CRLF line endings are normalised.
+      expect(review.command).toBe(reviewedText);
       expect(f.invoke.mock.calls).toEqual([
         mode === "one line"
           ? [
@@ -315,9 +366,11 @@ describe("actual SSH action callbacks and the review step", () => {
               { sessionId: "actor-a", data: `${review.command}\n` },
             ]
           : [
-              "execute_script",
+              // Launched in the session's own interactive shell.
+              "execute_script_in_terminal",
               {
                 sessionId: "actor-a",
+                expectedShellId: "shell-a",
                 script: review.command,
                 interpreter: "bash",
               },

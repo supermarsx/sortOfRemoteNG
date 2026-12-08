@@ -245,7 +245,7 @@ export default function NativeBrowserDownloads({
               </article>
             ))}
             <p className="text-xs leading-relaxed text-[var(--color-textSecondary)]">
-              Files use this connection’s native browser session and private
+              Files use this connection’s native browser session and internal
               proxy. Closing the session or locking its database cancels active
               downloads. Files are never opened automatically.
             </p>

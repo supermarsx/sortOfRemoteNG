@@ -94,6 +94,10 @@ const FILE_TAB_OVERRIDES: Record<string, string> = {
   "VpnSettings.tsx": "vpn",
   "WebBrowserSettings.tsx": "webBrowser",
   "InternalProxySettings.tsx": "internalProxy",
+  // Children of InternalProxySettings.
+  "InternalProxyCacheSettings.tsx": "internalProxy",
+  "InternalProxyDnsSettings.tsx": "internalProxy",
+  "InternalProxyErrorSettings.tsx": "internalProxy",
   "InternalProxyRequestLog.tsx": "internalProxy",
   "WebsiteAppearanceSection.tsx": "webBrowser",
 };

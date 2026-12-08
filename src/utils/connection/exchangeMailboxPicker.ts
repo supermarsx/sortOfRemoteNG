@@ -82,6 +82,7 @@ export function normalizeExchangeMailboxes(
   for (const entry of value) {
     if (
       typeof entry?.name !== "string" ||
+      // eslint-disable-next-line no-control-regex -- Mailbox names must not contain control characters.
       /[\u0000-\u001f\u007f]/.test(entry.name)
     )
       return undefined;

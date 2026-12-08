@@ -50,6 +50,10 @@ const runtimePackages = [
   "openh264-sys2",
 ];
 const databasePackages = ["sha2", "sorng-encryption", "serde_json", "base64"];
+// The encrypted page cache keeps its STREAM loops (instantiated in
+// sorng-protocols) at opt2 and its AES-GCM kernels at opt3, in dev and release.
+const pageCacheStreamPackage = "sorng-protocols";
+const pageCacheKernelPackages = ["aes-gcm", "aes", "ctr", "ghash", "polyval"];
 
 test("development baseline keeps incremental/debug policy and compiles ordinary dependencies without optimization", () => {
   assert.deepEqual(profile("profile.dev"), {
@@ -96,8 +100,29 @@ test("all fourteen explicit RDP pixel/protocol/decoder hot paths stay opt2 in de
     .map((key) => key.slice("profile.dev.package.".length));
   assert.deepEqual(
     actual.sort(),
-    [...runtimePackages, ...databasePackages].sort(),
+    [...runtimePackages, ...databasePackages, pageCacheStreamPackage].sort(),
   );
+});
+
+test("encrypted page cache crypto kernels stay optimized in dev and release", () => {
+  for (const kind of ["dev", "release"]) {
+    assert.deepEqual(
+      profile(`profile.${kind}.package.${pageCacheStreamPackage}`),
+      { "opt-level": 2 },
+    );
+    for (const name of pageCacheKernelPackages)
+      assert.deepEqual(profile(`profile.${kind}.package.${name}`), {
+        "opt-level": 3,
+      });
+  }
+  const actual = [...sections.keys()]
+    .filter(
+      (key) =>
+        key.startsWith("profile.dev.package.") &&
+        profile(key)["opt-level"] === 3,
+    )
+    .map((key) => key.slice("profile.dev.package.".length));
+  assert.deepEqual(actual.sort(), [...pageCacheKernelPackages].sort());
 });
 
 test("database integrity and owner codec hot paths stay optimized without optimizing all dependencies", () => {
@@ -154,7 +179,9 @@ test("release defaults and override inventory remain unchanged", () => {
     [...sections.keys()]
       .filter((key) => key.startsWith("profile.release."))
       .sort(),
-    runtimePackages.map((name) => `profile.release.package.${name}`).sort(),
+    [...runtimePackages, pageCacheStreamPackage, ...pageCacheKernelPackages]
+      .map((name) => `profile.release.package.${name}`)
+      .sort(),
   );
 });
 

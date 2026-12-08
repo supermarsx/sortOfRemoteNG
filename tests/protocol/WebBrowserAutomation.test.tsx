@@ -91,7 +91,8 @@ vi.mock("../../src/contexts/SettingsContext", async (original) => ({
   ...(await original<typeof import("../../src/contexts/SettingsContext")>()),
   useSettings: () => ({ settings: native.settings, settingsReady: true }),
 }));
-vi.mock("../../src/contexts/ToastContext", () => ({
+vi.mock("../../src/contexts/ToastContext", async (original) => ({
+  ...(await original<typeof import("../../src/contexts/ToastContext")>()),
   useToastContext: () => ({
     toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
   }),
@@ -1779,7 +1780,9 @@ describe("real WebBrowser iframe and website automation integration", () => {
     expect(document.body).toContainElement(popover);
     expect(container).not.toContainElement(popover);
     expect(button.parentElement).not.toContainElement(popover);
-    expect(screen.getByText(/Authentication → Recovery/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Add one in this connection’s 2FA settings/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
         name: /generate.*backup|export.*secret|auto.?type/i,

@@ -126,12 +126,6 @@ export const INTERNAL_PROXY_SEARCH_ENTRIES: SettingSearchEntry[] = [
         ["idle", "http", "timeout"],
       ],
       [
-        "addressFamily",
-        "Address selection",
-        "System DNS order, prefer IPv4 or IPv6, or require one address family.",
-        ["dns", "ipv4", "ipv6", "resolution"],
-      ],
-      [
         "dnsTimeoutSeconds",
         "DNS lookup timeout",
         "Bound local name-resolution waits for the configured first hop.",
@@ -158,6 +152,27 @@ export const INTERNAL_PROXY_SEARCH_ENTRIES: SettingSearchEntry[] = [
     section: "internalProxy" as const,
     sectionLabel: "Internal Proxy",
   })),
+  {
+    key: "internalProxy.addressFamily",
+    label: "Address selection",
+    description:
+      "System DNS order, prefer IPv4 or IPv6, or require one address family.",
+    tags: ["dns", "ipv4", "ipv6", "resolution"],
+    values: [
+      "system",
+      "System order",
+      "ipv4-first",
+      "Prefer IPv4",
+      "ipv6-first",
+      "Prefer IPv6",
+      "ipv4-only",
+      "IPv4 only",
+      "ipv6-only",
+      "IPv6 only",
+    ],
+    section: "internalProxy",
+    sectionLabel: "Internal Proxy",
+  },
   // ─── Internal Proxy Keepalive ───────────────────────────────────
   {
     key: "proxyKeepaliveEnabled",

@@ -130,7 +130,7 @@ describe("saved Synology schema and access modes", () => {
     });
     expect(
       getProtocolSubtabs({ protocol: "synology" }).map((tab) => tab.id),
-    ).toEqual(["connection", "authentication", "recovery"]);
+    ).toEqual(["connection", "authentication", "two-factor", "recovery"]);
     expect(
       getRuntimeProtocolUnavailableMessage("synology", {
         ...UNAVAILABLE_RUNTIME_CAPABILITIES,

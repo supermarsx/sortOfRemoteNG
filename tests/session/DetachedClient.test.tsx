@@ -279,13 +279,34 @@ describe("DetachedClient accessibility", () => {
   it("reveals only an assigned tab and highlights it in the receiving window", async () => {
     await renderAndLoadDetachedClient();
     const second = { ...syncedSession, id: "s2", name: "Second session" };
-    act(() => emitSyncSnapshot({ windowId: "detached-1", syncRevision: 2, sessions: [syncedSession as any, second as any], connections: [syncedConnection as any], tabGroups: [], activeSessionId: "s1" }));
-    const listener = vi.mocked(listen).mock.calls.find(([name]) => name === "wm:reveal-session")![1];
+    act(() =>
+      emitSyncSnapshot({
+        windowId: "detached-1",
+        syncRevision: 2,
+        sessions: [syncedSession as any, second as any],
+        connections: [syncedConnection as any],
+        tabGroups: [],
+        activeSessionId: "s1",
+      }),
+    );
+    const listener = vi
+      .mocked(listen)
+      .mock.calls.find(([name]) => name === "wm:reveal-session")![1];
     act(() => listener({ payload: { sessionId: "not-owned" } } as any));
-    expect(document.getElementById("detached-session-tab-s1")).toHaveAttribute("aria-selected", "true");
+    expect(document.getElementById("detached-session-tab-s1")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     act(() => listener({ payload: { sessionId: "s2" } } as any));
-    await waitFor(() => expect(document.getElementById("detached-session-tab-s2")).toHaveAttribute("data-session-revealed"));
-    expect(document.getElementById("detached-session-tab-s2")).toHaveAttribute("aria-selected", "true");
+    await waitFor(() =>
+      expect(
+        document.getElementById("detached-session-tab-s2"),
+      ).toHaveAttribute("data-session-revealed"),
+    );
+    expect(document.getElementById("detached-session-tab-s2")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("keeps only the linked RDP source mounted, retains local Internals across sync, and closes tools locally", async () => {
@@ -426,13 +447,14 @@ describe("DetachedClient accessibility", () => {
       performance,
       "memory",
     );
+    const heap = {
+      usedJSHeapSize: 1300 * 1024 * 1024,
+      totalJSHeapSize: 1400 * 1024 * 1024,
+      jsHeapSizeLimit: 2048 * 1024 * 1024,
+    };
     Object.defineProperty(performance, "memory", {
       configurable: true,
-      value: {
-        usedJSHeapSize: 1300 * 1024 * 1024,
-        totalJSHeapSize: 1400 * 1024 * 1024,
-        jsHeapSizeLimit: 2048 * 1024 * 1024,
-      },
+      value: heap,
     });
     const { unmount } = render(<DetachedClient />);
 
@@ -440,10 +462,20 @@ describe("DetachedClient accessibility", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
-      const alert = screen.getByTestId("memory-pressure-alert");
-      expect(alert).toHaveAttribute("data-window-label", "detached-1");
-      expect(screen.getByText("Memory pressure detected")).toBeInTheDocument();
-      expect(getMemoryWatchdog()).not.toBeNull();
+      // The detached window runs on its own, lower thresholds: 1300 MB is
+      // past the detached pressure limit and below the main-window one.
+      const watchdog = getMemoryWatchdog();
+      expect(watchdog?.getThresholds()).toMatchObject({
+        windowLabel: "detached-1",
+        warningMb: 300,
+        criticalMb: 600,
+        killMb: 1200,
+      });
+      expect(watchdog?.getSnapshot().severity).toBe("pressure");
+      // Steady usage is not rapid growth, so nothing is shown.
+      expect(
+        screen.queryByTestId("memory-pressure-alert"),
+      ).not.toBeInTheDocument();
 
       const settings = SettingsManager.getInstance().getSettings();
       fireEvent(
@@ -466,13 +498,19 @@ describe("DetachedClient accessibility", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
-      expect(screen.getByTestId("memory-pressure-alert")).toBeInTheDocument();
+      expect(getMemoryWatchdog()).toBe(watchdog);
+      expect(watchdog?.getThresholds()).toMatchObject({
+        intervalMs: 1000,
+        warningMb: 1000,
+        criticalMb: 1400,
+        killMb: 1500,
+      });
+      // Leaving pressure takes two consecutive samples under the new limit.
+      expect(watchdog?.getSnapshot().severity).toBe("pressure");
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
-      expect(
-        screen.queryByTestId("memory-pressure-alert"),
-      ).not.toBeInTheDocument();
+      expect(watchdog?.getSnapshot().severity).toBe("normal");
 
       fireEvent(
         window,
@@ -494,7 +532,20 @@ describe("DetachedClient accessibility", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
-      expect(screen.getByText("Memory pressure detected")).toBeInTheDocument();
+      expect(watchdog?.getSnapshot().severity).toBe("pressure");
+      expect(
+        screen.queryByTestId("memory-pressure-alert"),
+      ).not.toBeInTheDocument();
+
+      // Rapid growth close to the heap limit raises the alert in this window.
+      heap.usedJSHeapSize = 1700 * 1024 * 1024;
+      heap.totalJSHeapSize = 1800 * 1024 * 1024;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      const alert = screen.getByTestId("memory-pressure-alert");
+      expect(alert).toHaveAttribute("data-window-label", "detached-1");
+      expect(alert).toHaveTextContent("JS heap is rising quickly");
 
       unmount();
       expect(getMemoryWatchdog()).toBeNull();
@@ -1145,7 +1196,9 @@ describe("DetachedClient accessibility", () => {
     act(() => {
       manualClose = closeRequestedHandler!({ preventDefault: vi.fn() });
     });
-    expect(await screen.findByTestId("confirm-dialog")).toHaveTextContent(syncedSession.name);
+    expect(await screen.findByTestId("confirm-dialog")).toHaveTextContent(
+      syncedSession.name,
+    );
     expect(mockWindow.close).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByTestId("confirm-no"));
     await act(async () => {
