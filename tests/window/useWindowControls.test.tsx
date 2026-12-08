@@ -6,6 +6,7 @@ import { useWindowPersistence } from "../../src/hooks/window/useWindowPersistenc
 
 const mocks = vi.hoisted(() => ({
   getCurrentWindow: vi.fn(),
+  currentMonitor: vi.fn(),
   isTauri: vi.fn(() => false),
   invoke: vi.fn(),
 }));
@@ -17,6 +18,19 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: mocks.getCurrentWindow,
+  currentMonitor: mocks.currentMonitor,
+  PhysicalSize: class PhysicalSize {
+    constructor(
+      public width: number,
+      public height: number,
+    ) {}
+  },
+  PhysicalPosition: class PhysicalPosition {
+    constructor(
+      public x: number,
+      public y: number,
+    ) {}
+  },
 }));
 
 vi.mock("@tauri-apps/api/dpi", () => ({
@@ -138,5 +152,93 @@ describe("useWindowControls native tray behavior", () => {
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(nativeWindow.hide).not.toHaveBeenCalled();
     expect(nativeWindow.minimize).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useWindowControls window placement", () => {
+  const nativeWindow = () => ({
+    isAlwaysOnTop: vi.fn(async () => false),
+    isFullscreen: vi.fn(async () => false),
+    isMaximized: vi.fn(async () => true),
+    setFullscreen: vi.fn(async () => undefined),
+    unmaximize: vi.fn(async () => undefined),
+    setSize: vi.fn(async () => undefined),
+    setPosition: vi.fn(async () => undefined),
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.isTauri.mockReturnValue(true);
+    mocks.currentMonitor.mockResolvedValue({
+      position: { x: 0, y: 0 },
+      size: { width: 2560, height: 1440 },
+      workArea: {
+        position: { x: 100, y: 0 },
+        size: { width: 2001, height: 1400 },
+      },
+    });
+  });
+
+  it("snaps a maximized window to each half of the monitor work area", async () => {
+    const window = nativeWindow();
+    mocks.getCurrentWindow.mockReturnValue(window);
+    const { result } = renderHook(() =>
+      useWindowControls({} as never, {} as never),
+    );
+
+    await act(async () => {
+      await result.current.handleSnapWindow("left");
+    });
+    expect(window.unmaximize).toHaveBeenCalledTimes(1);
+    expect(window.setSize).toHaveBeenLastCalledWith(
+      expect.objectContaining({ width: 1000, height: 1400 }),
+    );
+    expect(window.setPosition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ x: 100, y: 0 }),
+    );
+
+    await act(async () => {
+      await result.current.handleSnapWindow("right");
+    });
+    // The right half ends exactly at the work area's right edge.
+    expect(window.setPosition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ x: 1101, y: 0 }),
+    );
+  });
+
+  it("falls back to the whole monitor when no work area is reported", async () => {
+    const window = nativeWindow();
+    mocks.getCurrentWindow.mockReturnValue(window);
+    mocks.currentMonitor.mockResolvedValue({
+      position: { x: 0, y: 0 },
+      size: { width: 1920, height: 1080 },
+    });
+    const { result } = renderHook(() =>
+      useWindowControls({} as never, {} as never),
+    );
+
+    await act(async () => {
+      await result.current.handleSnapWindow("right");
+    });
+    expect(window.setSize).toHaveBeenLastCalledWith(
+      expect.objectContaining({ width: 960, height: 1080 }),
+    );
+    expect(window.setPosition).toHaveBeenLastCalledWith(
+      expect.objectContaining({ x: 960, y: 0 }),
+    );
+  });
+
+  it("toggles fullscreen from the current state", async () => {
+    const window = nativeWindow();
+    window.isFullscreen.mockResolvedValue(true);
+    mocks.getCurrentWindow.mockReturnValue(window);
+    const { result } = renderHook(() =>
+      useWindowControls({} as never, {} as never),
+    );
+
+    await act(async () => {
+      await result.current.handleToggleFullscreen();
+    });
+    expect(window.setFullscreen).toHaveBeenCalledExactlyOnceWith(false);
   });
 });

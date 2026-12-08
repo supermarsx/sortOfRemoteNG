@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import {
+  currentMonitor,
+  getCurrentWindow,
+  PhysicalPosition,
+  PhysicalSize,
+} from "@tauri-apps/api/window";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { GlobalSettings } from "../../types/settings/settings";
 import { SettingsManager } from "../../utils/settings/settingsManager";
@@ -16,6 +21,11 @@ export interface WindowControlsReturn {
   handleMaximize: () => Promise<void>;
   handleOpenDevtools: () => Promise<void>;
   handleClose: () => Promise<void>;
+  /** Fill the left or right half of the current monitor's work area. */
+  handleSnapWindow: (side: "left" | "right") => Promise<void>;
+  handleToggleFullscreen: () => Promise<void>;
+  /** Reload the web frontend without restarting the native app. */
+  handleReloadFrontend: () => void;
 }
 
 const hasTauriRuntime = () => typeof isTauri === "function" && isTauri();
@@ -135,6 +145,38 @@ export function useWindowControls(
     await window.close();
   };
 
+  const handleSnapWindow = async (side: "left" | "right") => {
+    if (!hasTauriRuntime()) return;
+    const window = getCurrentWindow();
+    const monitor = await currentMonitor();
+    if (!monitor) return;
+    // Size and position only apply to a normal (restored) window.
+    if (await window.isFullscreen()) await window.setFullscreen(false);
+    if (await window.isMaximized()) await window.unmaximize();
+    // Older runtimes do not report a work area; fall back to the full monitor.
+    const area = monitor.workArea ?? {
+      position: monitor.position,
+      size: monitor.size,
+    };
+    const width = Math.floor(area.size.width / 2);
+    const x =
+      side === "left"
+        ? area.position.x
+        : area.position.x + area.size.width - width;
+    await window.setSize(new PhysicalSize(width, area.size.height));
+    await window.setPosition(new PhysicalPosition(x, area.position.y));
+  };
+
+  const handleToggleFullscreen = async () => {
+    if (!hasTauriRuntime()) return;
+    const window = getCurrentWindow();
+    await window.setFullscreen(!(await window.isFullscreen()));
+  };
+
+  const handleReloadFrontend = () => {
+    globalThis.location.reload();
+  };
+
   return {
     isAlwaysOnTop,
     isWindowPermissionError,
@@ -145,5 +187,8 @@ export function useWindowControls(
     handleMaximize,
     handleOpenDevtools,
     handleClose,
+    handleSnapWindow,
+    handleToggleFullscreen,
+    handleReloadFrontend,
   };
 }

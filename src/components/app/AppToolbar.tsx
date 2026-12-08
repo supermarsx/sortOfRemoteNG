@@ -17,6 +17,17 @@ import {
   KeyRound,
   Usb,
   LayoutGrid,
+  Cloud,
+  HardDriveDownload,
+  Maximize,
+  Palette,
+  PanelLeft,
+  PanelRight,
+  PanelsTopLeft,
+  RefreshCw,
+  RotateCw,
+  SlidersHorizontal,
+  Stethoscope,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
@@ -35,6 +46,12 @@ import { DOCUMENTS_TOOL_DESCRIPTOR, TOOL_DESCRIPTORS } from "./toolDescriptors";
 import type { ToolKey } from "./toolSession";
 import { tabIntentHandlers } from "../../utils/preload/tabPreload";
 import { panelIntent } from "../../utils/perf/preloadPlan";
+import {
+  ToolbarContextMenu,
+  type ToolbarMenuCategory,
+  type ToolbarMenuItem,
+  type ToolbarMenuRow,
+} from "./AppToolbarMenus";
 
 const ToolbarGroup: React.FC<{ label: string; children: React.ReactNode }> = ({
   label,
@@ -103,6 +120,10 @@ interface AppToolbarProps {
   handleMaximize: () => void;
   handleClose: () => void;
   handleOpenDevtools: () => void;
+  /** Window actions offered only from the title-bar context menu. */
+  handleSnapWindow?: (side: "left" | "right") => void | Promise<void>;
+  handleToggleFullscreen?: () => void | Promise<void>;
+  handleReloadFrontend?: () => void;
   performCloudSync: (provider?: CloudSyncProvider) => Promise<void>;
   setShowDebugPanel: (v: boolean) => void;
   setShowTagManager: (v: boolean) => void;
@@ -146,6 +167,9 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
   handleMaximize,
   handleClose,
   handleOpenDevtools,
+  handleSnapWindow,
+  handleToggleFullscreen,
+  handleReloadFrontend,
   performCloudSync,
   setShowDebugPanel,
   setShowTagManager,
@@ -153,6 +177,486 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
 }) => {
   const { t } = useTranslation();
   const noCollection = !databaseManager.getCurrentDatabase();
+  const [actionsMenu, setActionsMenu] = React.useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [windowMenu, setWindowMenu] = React.useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const openMenuAt =
+    (open: (position: { x: number; y: number }) => void) =>
+    (event: React.MouseEvent) => {
+      event.preventDefault();
+      setActionsMenu(null);
+      setWindowMenu(null);
+      open({ x: event.clientX, y: event.clientY });
+    };
+
+  const runBackupNow = async () => {
+    const data = buildBackupPayload(
+      { connections, settings: appSettings, timestamp: Date.now() },
+      appSettings.backup,
+    );
+    await invoke("backup_update_config", { config: appSettings.backup });
+    await invoke("backup_run_now", { backupType: "manual", data });
+  };
+
+  const tool = (
+    key: ToolKey,
+    label: string,
+    onSelect: () => void,
+    needsCollection = false,
+  ): ToolbarMenuItem => ({
+    id: key,
+    label,
+    icon: <ToolGlyph tool={key} />,
+    onSelect,
+    disabled: needsCollection && noCollection,
+  });
+  const optional = (item: ToolbarMenuItem | false | undefined) =>
+    item ? [item] : [];
+
+  // Every action-bar action, whether or not its icon is shown on the bar,
+  // in the same groups as the bar, plus a few shortcuts with no icon at all.
+  const actionCategories: ToolbarMenuCategory[] = [
+    {
+      id: "quick-access",
+      label: "Quick access",
+      icon: <Zap size={14} />,
+      items: [
+        {
+          id: "quick-connect",
+          label: t("connections.quickConnect", "Quick Connect"),
+          icon: <Zap size={14} />,
+          onSelect: () => setShowQuickConnect(true),
+        },
+        {
+          id: "collections",
+          label: t("toolbar.switchCollection", "Collections"),
+          icon: <Database size={14} />,
+          onSelect: () => setShowDatabasePanel(true),
+        },
+        tool("settings", t("toolbar.settings", "Settings"), () =>
+          openSettings(),
+        ),
+      ],
+    },
+    {
+      id: "connections",
+      label: "Connections",
+      icon: <ToolGlyph tool="rdpSessions" />,
+      items: [
+        tool(
+          "importExport",
+          t("toolbar.importExport", "Import / Export"),
+          openImportExport,
+        ),
+        tool(
+          "rdpSessions",
+          t("toolbar.sessionManager", "Session Manager"),
+          () => setRdpPanelOpen(true),
+          true,
+        ),
+        tool(
+          "proxyChain",
+          t("toolbar.proxyVpn", "Proxy & VPN"),
+          () => setShowProxyMenu(true),
+          true,
+        ),
+      ],
+    },
+    {
+      id: "tools",
+      label: "Tools",
+      icon: <ToolGlyph tool="networkToolkit" />,
+      items: [
+        ...optional(
+          setShowNetworkScanner &&
+            tool("networkScanner", TOOL_DESCRIPTORS.networkScanner.label, () =>
+              setShowNetworkScanner(true),
+            ),
+        ),
+        ...optional(
+          setShowNetworkToolkit &&
+            tool("networkToolkit", TOOL_DESCRIPTORS.networkToolkit.label, () =>
+              setShowNetworkToolkit(true),
+            ),
+        ),
+        tool(
+          "wol",
+          t("toolbar.wakeOnLan", "Wake-on-LAN"),
+          () => setShowWol(true),
+          true,
+        ),
+        tool(
+          "bulkSsh",
+          t("bulkSsh.title", "Bulk SSH"),
+          () => setShowBulkSSH(true),
+          true,
+        ),
+        tool(
+          "serverStats",
+          t("serverStats.title", "Server Stats"),
+          () => setShowServerStats(true),
+          true,
+        ),
+        tool(
+          "mcpServer",
+          t("mcpServer.title", "MCP Server"),
+          () => setShowMcpServer(true),
+          true,
+        ),
+        tool("scriptManager", t("scriptManager.title", "Script Manager"), () =>
+          setShowScriptManager(true),
+        ),
+        tool("macroManager", t("toolbar.macroManager", "Macro Manager"), () =>
+          setShowMacroManager(true),
+        ),
+        tool(
+          "recordingManager",
+          t("toolbar.recordingManager", "Recording Manager"),
+          () => setShowRecordingManager(true),
+          true,
+        ),
+      ],
+    },
+    {
+      id: "management",
+      label: "Management",
+      icon: <ToolGlyph tool="tagManager" />,
+      items: [
+        ...optional(
+          openDocuments && {
+            id: "documents",
+            label: "Documents",
+            icon: <DOCUMENTS_TOOL_DESCRIPTOR.icon size={14} />,
+            onSelect: openDocuments,
+          },
+        ),
+        tool(
+          "shortcutManager",
+          t("toolbar.shortcutManager", "Shortcut Manager"),
+          () => setShowShortcutManager(true),
+          true,
+        ),
+        tool(
+          "tagManager",
+          t("toolbar.tagManager", "Tag Manager"),
+          () => setShowTagManager(true),
+          true,
+        ),
+        tool(
+          "tabGroupManager",
+          t("toolbar.tabGroupManager", "Tab Group Manager"),
+          () => setShowTabGroupManager(true),
+          true,
+        ),
+        {
+          id: "trust-center",
+          label: t("settingsLayout.trustCenter", "Trust Center"),
+          icon: <Fingerprint size={14} />,
+          onSelect: openTrustCenter,
+        },
+        ...optional(
+          openCredentialVault && {
+            id: "credential-vault",
+            label: "Database Credential Vault",
+            icon: <KeyRound size={14} />,
+            onSelect: openCredentialVault,
+          },
+        ),
+        ...optional(
+          openHardwareKeys && {
+            id: "hardware-keys",
+            label: "Hardware Keys",
+            icon: <Usb size={14} />,
+            onSelect: openHardwareKeys,
+          },
+        ),
+      ],
+    },
+    {
+      id: "display",
+      label: "Display",
+      icon: <LayoutGrid size={14} />,
+      items: [
+        ...optional(
+          openIconExplorer && {
+            id: "icon-explorer",
+            label: "Icon Explorer",
+            icon: <LayoutGrid size={14} />,
+            onSelect: openIconExplorer,
+          },
+        ),
+        {
+          id: "theme-settings",
+          label: "Theme settings",
+          icon: <Palette size={14} />,
+          onSelect: () => openSettings("theme"),
+        },
+        {
+          id: "layout-settings",
+          label: "Layout settings",
+          icon: <PanelsTopLeft size={14} />,
+          onSelect: () => openSettings("layout"),
+        },
+      ],
+    },
+    {
+      id: "diagnostics",
+      label: "Diagnostics",
+      icon: <Bug size={14} />,
+      items: [
+        tool(
+          "performanceMonitor",
+          t("toolbar.performanceMonitor", "Performance Monitor"),
+          () => setShowPerformanceMonitor(true),
+        ),
+        {
+          id: "error-log",
+          label: t("toolbar.toggleErrorLog", "Toggle Error Log"),
+          icon: <Bug size={14} />,
+          onSelect: () => setShowErrorLog(!showErrorLog),
+          checked: showErrorLog,
+        },
+        {
+          id: "devtools",
+          label: t("toolbar.devConsole", "Open dev console"),
+          icon: <Terminal size={14} />,
+          onSelect: handleOpenDevtools,
+        },
+        {
+          id: "debug-panel",
+          label: t("toolbar.debugPanel", "Debug Panel"),
+          icon: <FlaskConical size={14} />,
+          onSelect: () => setShowDebugPanel(true),
+        },
+        {
+          id: "diagnostics-settings",
+          label: "Diagnostics settings",
+          icon: <Stethoscope size={14} />,
+          onSelect: () => openSettings("diagnostics"),
+        },
+      ],
+    },
+    {
+      id: "security",
+      label: "Security",
+      icon: <Shield size={14} />,
+      items: [
+        {
+          id: "security-settings",
+          label: t("toolbar.security", "Security"),
+          icon: <Shield size={14} />,
+          onSelect: () => openSettings("security"),
+        },
+      ],
+    },
+    {
+      id: "sync-backup",
+      label: "Sync and backup",
+      icon: <RefreshCw size={14} />,
+      items: [
+        {
+          id: "backup-now",
+          label: "Back up now",
+          icon: <HardDriveDownload size={14} />,
+          onSelect: () => {
+            void runBackupNow().catch((error) =>
+              console.error("Backup failed:", error),
+            );
+          },
+        },
+        {
+          id: "sync-now",
+          label: "Sync now",
+          icon: <RefreshCw size={14} />,
+          onSelect: () => {
+            void performCloudSync().catch((error) =>
+              console.error("Cloud sync failed:", error),
+            );
+          },
+        },
+        {
+          id: "backup-settings",
+          label: "Backup settings",
+          icon: <HardDriveDownload size={14} />,
+          onSelect: () => openSettings("backup"),
+        },
+        {
+          id: "cloud-sync-settings",
+          label: "Cloud sync settings",
+          icon: <Cloud size={14} />,
+          onSelect: () => openSettings("cloudSync"),
+        },
+      ],
+    },
+  ];
+
+  const actionRows: ToolbarMenuRow[] = [
+    ...actionCategories.map(
+      (category): ToolbarMenuRow => ({ kind: "category", category }),
+    ),
+    { kind: "divider", id: "customize-divider" },
+    {
+      kind: "item",
+      item: {
+        id: "customize-action-bar",
+        label: "Customize action bar…",
+        icon: <SlidersHorizontal size={14} />,
+        onSelect: () => openSettings("layout"),
+      },
+    },
+  ];
+
+  const windowRows: ToolbarMenuRow[] = [
+    {
+      kind: "item",
+      item: {
+        id: "window-maximize",
+        label: "Maximize / Restore",
+        icon: <Square size={12} />,
+        onSelect: handleMaximize,
+      },
+    },
+    {
+      kind: "item",
+      item: {
+        id: "window-minimize",
+        label: t("toolbar.minimize", "Minimize"),
+        icon: <Minus size={14} />,
+        onSelect: handleMinimize,
+      },
+    },
+    ...(handleSnapWindow
+      ? ([
+          {
+            kind: "item",
+            item: {
+              id: "window-snap-left",
+              label: "Snap to left half",
+              icon: <PanelLeft size={14} />,
+              onSelect: () => void handleSnapWindow("left"),
+            },
+          },
+          {
+            kind: "item",
+            item: {
+              id: "window-snap-right",
+              label: "Snap to right half",
+              icon: <PanelRight size={14} />,
+              onSelect: () => void handleSnapWindow("right"),
+            },
+          },
+        ] satisfies ToolbarMenuRow[])
+      : []),
+    {
+      kind: "item",
+      item: {
+        id: "window-center",
+        label: t("toolbar.centerWindow", "Center window on screen"),
+        icon: <ScreenShare size={14} />,
+        onSelect: handleRepatriateWindow,
+      },
+    },
+    ...(handleToggleFullscreen
+      ? ([
+          {
+            kind: "item",
+            item: {
+              id: "window-fullscreen",
+              label: "Toggle fullscreen",
+              icon: <Maximize size={14} />,
+              onSelect: () => void handleToggleFullscreen(),
+            },
+          },
+        ] satisfies ToolbarMenuRow[])
+      : []),
+    { kind: "divider", id: "window-state-divider" },
+    {
+      kind: "item",
+      item: {
+        id: "window-always-on-top",
+        label: "Always on top",
+        icon: <Pin size={14} />,
+        onSelect: handleToggleAlwaysOnTop,
+        checked: isAlwaysOnTop,
+      },
+    },
+    {
+      kind: "item",
+      item: {
+        id: "window-transparency",
+        label: "Window transparency",
+        icon: <Droplet size={14} />,
+        onSelect: handleToggleTransparency,
+        checked: Boolean(appSettings.windowTransparencyEnabled),
+      },
+    },
+    { kind: "divider", id: "window-developer-divider" },
+    {
+      kind: "category",
+      category: {
+        id: "developer",
+        label: "Developer",
+        icon: <Terminal size={14} />,
+        items: [
+          ...optional(
+            handleReloadFrontend && {
+              id: "reload-frontend",
+              label: "Reload frontend",
+              icon: <RotateCw size={14} />,
+              onSelect: handleReloadFrontend,
+            },
+          ),
+          {
+            id: "window-devtools",
+            label: "Open dev tools",
+            icon: <Terminal size={14} />,
+            onSelect: handleOpenDevtools,
+          },
+          {
+            id: "window-debug-panel",
+            label: t("toolbar.debugPanel", "Debug Panel"),
+            icon: <FlaskConical size={14} />,
+            onSelect: () => setShowDebugPanel(true),
+          },
+          {
+            id: "window-error-log",
+            label: t("toolbar.toggleErrorLog", "Toggle Error Log"),
+            icon: <Bug size={14} />,
+            onSelect: () => setShowErrorLog(!showErrorLog),
+            checked: showErrorLog,
+          },
+          tool(
+            "performanceMonitor",
+            t("toolbar.performanceMonitor", "Performance Monitor"),
+            () => setShowPerformanceMonitor(true),
+          ),
+        ],
+      },
+    },
+    {
+      kind: "item",
+      item: tool("settings", t("toolbar.settings", "Settings"), () =>
+        openSettings(),
+      ),
+    },
+    { kind: "divider", id: "window-close-divider" },
+    {
+      kind: "item",
+      item: {
+        id: "window-close",
+        label: t("toolbar.close", "Close"),
+        icon: <X size={14} />,
+        onSelect: handleClose,
+        danger: true,
+      },
+    },
+  ];
 
   return (
     <>
@@ -162,6 +666,7 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
         data-testid="toolbar"
         className="h-12 app-bar border-b flex items-center justify-between px-4 select-none relative z-[1100]"
         data-tauri-drag-region
+        onContextMenu={openMenuAt(setWindowMenu)}
       >
         <div className="flex items-center gap-3">
           <Monitor size={18} className="text-primary" />
@@ -249,6 +754,7 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
         data-testid="toolbar-actions"
         className="h-9 app-bar-secondary border-b flex items-center justify-between px-3 select-none relative z-20"
         data-tauri-drag-region
+        onContextMenu={openMenuAt(setActionsMenu)}
       >
         <div
           data-testid="toolbar-actions-left"
@@ -640,6 +1146,21 @@ export const AppToolbar: React.FC<AppToolbarProps> = ({
           </ToolbarGroup>
         </div>
       </div>
+
+      <ToolbarContextMenu
+        position={windowMenu}
+        onClose={() => setWindowMenu(null)}
+        rows={windowRows}
+        ariaLabel="Window actions"
+        dataTestId="toolbar-window-context-menu"
+      />
+      <ToolbarContextMenu
+        position={actionsMenu}
+        onClose={() => setActionsMenu(null)}
+        rows={actionRows}
+        ariaLabel="Action bar actions"
+        dataTestId="toolbar-actions-context-menu"
+      />
     </>
   );
 };

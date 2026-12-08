@@ -558,4 +558,108 @@ describe("AppToolbar", () => {
       ).toBeInTheDocument();
     });
   });
+
+  describe("context menus", () => {
+    const openActionsMenu = () => {
+      fireEvent.contextMenu(screen.getByTestId("toolbar-actions"));
+      return screen.getByTestId("toolbar-actions-context-menu");
+    };
+    const openWindowMenu = () => {
+      fireEvent.contextMenu(screen.getByTestId("toolbar"));
+      return screen.getByTestId("toolbar-window-context-menu");
+    };
+
+    it("lists every action-bar action by category, including ones hidden from the bar", () => {
+      const setShowWol = vi.fn();
+      const props = makeProps({
+        setShowWol,
+        databaseManager: { getCurrentDatabase: () => ({ id: "db" }) },
+      });
+      render(<AppToolbar {...(props as any)} />);
+      // Wake-on-LAN has no icon on the bar with these settings.
+      expect(screen.queryByTitle("Wake-on-LAN")).toBeNull();
+
+      const menu = openActionsMenu();
+      const categories = within(menu)
+        .getAllByRole("menuitem")
+        .filter((item) => item.getAttribute("aria-haspopup") === "menu")
+        .map((item) => item.textContent);
+      expect(categories).toEqual([
+        "Quick access",
+        "Connections",
+        "Tools",
+        "Management",
+        "Display",
+        "Diagnostics",
+        "Security",
+        "Sync and backup",
+      ]);
+
+      fireEvent.click(within(menu).getByTestId("toolbar-menu-wol"));
+      expect(setShowWol).toHaveBeenCalledExactlyOnceWith(true);
+      expect(screen.queryByTestId("toolbar-actions-context-menu")).toBeNull();
+    });
+
+    it("disables collection-bound actions without a database and offers customization", () => {
+      const openSettings = vi.fn();
+      render(<AppToolbar {...(makeProps({ openSettings }) as any)} />);
+      const menu = openActionsMenu();
+      expect(within(menu).getByTestId("toolbar-menu-wol")).toBeDisabled();
+      expect(
+        within(menu).getByTestId("toolbar-menu-scriptManager"),
+      ).toBeEnabled();
+
+      fireEvent.click(
+        within(menu).getByTestId("toolbar-menu-customize-action-bar"),
+      );
+      expect(openSettings).toHaveBeenCalledExactlyOnceWith("layout");
+    });
+
+    it("offers window and developer actions from the title bar", () => {
+      const handlers = {
+        handleSnapWindow: vi.fn(),
+        handleToggleFullscreen: vi.fn(),
+        handleReloadFrontend: vi.fn(),
+        handleOpenDevtools: vi.fn(),
+        handleMaximize: vi.fn(),
+        handleClose: vi.fn(),
+      };
+      render(
+        <AppToolbar
+          {...(makeProps({ ...handlers, isAlwaysOnTop: true }) as any)}
+        />,
+      );
+
+      const click = (id: string) =>
+        fireEvent.click(
+          within(openWindowMenu()).getByTestId(`toolbar-menu-${id}`),
+        );
+      click("window-snap-left");
+      expect(handlers.handleSnapWindow).toHaveBeenLastCalledWith("left");
+      click("window-snap-right");
+      expect(handlers.handleSnapWindow).toHaveBeenLastCalledWith("right");
+      click("window-fullscreen");
+      expect(handlers.handleToggleFullscreen).toHaveBeenCalledTimes(1);
+      click("reload-frontend");
+      expect(handlers.handleReloadFrontend).toHaveBeenCalledTimes(1);
+      click("window-devtools");
+      expect(handlers.handleOpenDevtools).toHaveBeenCalledTimes(1);
+      click("window-maximize");
+      expect(handlers.handleMaximize).toHaveBeenCalledTimes(1);
+      click("window-close");
+      expect(handlers.handleClose).toHaveBeenCalledTimes(1);
+
+      const pin = within(openWindowMenu()).getByTestId(
+        "toolbar-menu-window-always-on-top",
+      );
+      expect(pin).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("opens only one of the two menus at a time", () => {
+      render(<AppToolbar {...(makeProps() as any)} />);
+      openActionsMenu();
+      openWindowMenu();
+      expect(screen.queryByTestId("toolbar-actions-context-menu")).toBeNull();
+    });
+  });
 });

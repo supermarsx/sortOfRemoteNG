@@ -345,6 +345,9 @@ const AppContent: React.FC = () => {
     handleMaximize,
     handleOpenDevtools,
     handleClose,
+    handleSnapWindow,
+    handleToggleFullscreen,
+    handleReloadFrontend,
   } = useWindowControls(appSettings, settingsManager);
   useTooltipSystem();
   useWindowTheme(appSettings, isWindowPermissionError);
@@ -1998,6 +2001,9 @@ const AppContent: React.FC = () => {
             handleMaximize={handleMaximize}
             handleClose={handleClose}
             handleOpenDevtools={handleOpenDevtools}
+            handleSnapWindow={handleSnapWindow}
+            handleToggleFullscreen={handleToggleFullscreen}
+            handleReloadFrontend={handleReloadFrontend}
             performCloudSync={performCloudSync}
             setShowDebugPanel={setShowDebugPanel}
             setShowTagManager={toolShowSetters.current.tagManager}
