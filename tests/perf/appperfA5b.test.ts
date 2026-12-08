@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+// Imported statically: the library registers its unmount-after-each-test hook
+// at import time, and that registration is lost when the first import happens
+// inside a running test.
+import { act, renderHook, waitFor } from "@testing-library/react";
 import {
   SERIAL_FAVORITES_STORAGE_KEY,
   loadSerialFavorites,
@@ -48,7 +52,6 @@ describe("file transfer progress persistence throttle", () => {
 
 describe("discovery history reopen", () => {
   it("shows the last stored list on first render of a reopened hook", async () => {
-    const { renderHook, waitFor } = await import("@testing-library/react");
     const { useDiscoveryScanHistory } =
       await import("../../src/hooks/network/useDiscoveryScanHistory");
     const store = await import("../../src/utils/discovery/scanHistory");
@@ -58,6 +61,13 @@ describe("discovery history reopen", () => {
     first.unmount();
     const reopened = renderHook(() => useDiscoveryScanHistory());
     expect(reopened.result.current.loading).toBe(false);
+    // The reopened hook revalidates in the background. Join that reload and
+    // unmount before the file ends, or its state update is scheduled after the
+    // jsdom window is gone.
+    await act(async () => {
+      await reopened.result.current.reload();
+    });
+    reopened.unmount();
     await store.clearDiscoveryScans();
     expect(store.getCachedDiscoveryScans()).toBeNull();
   });

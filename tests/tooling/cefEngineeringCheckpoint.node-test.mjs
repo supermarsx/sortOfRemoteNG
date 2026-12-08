@@ -8320,8 +8320,12 @@ async function compileSupervisorModel(options = {}) {
             modelClock.advance(options.closeFault.advanceMs);
           destroy(options.closeFault.error ?? error, done);
         };
-        if (options.closeFault.kind === "never") state.releaseClose = finish;
-        else if (options.closeFault.kind === "late") {
+        // A stream that is still opening defers _destroy until its open
+        // completes, which can be after the model's release below.
+        if (options.closeFault.kind === "never") {
+          if (state.closeReleased) finish();
+          else state.releaseClose = finish;
+        } else if (options.closeFault.kind === "late") {
           setImmediate(() => {
             clockOffset = 200;
             finish();
@@ -8546,6 +8550,7 @@ async function compileSupervisorModel(options = {}) {
   child.stdout.destroy();
   child.stderr.destroy();
   for (const stream of state.streams) stream.destroy();
+  state.closeReleased = true;
   state.releaseClose?.();
   await Promise.allSettled(state.outputs.map((stream) => finished(stream)));
   return state;
