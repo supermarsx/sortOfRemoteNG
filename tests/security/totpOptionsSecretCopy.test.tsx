@@ -94,8 +94,17 @@ async function openBackupCodes() {
   fireEvent.click(screen.getAllByRole("button", { name: "Backup codes" })[0]);
   await settle();
 }
+const CODE_COPIED = "One-time code copied.";
+const COPIED = "Copied to secure clipboard.";
+/** The success toasts so far: one per finished copy, in order. */
+function expectCopiedToasts(...sentences: string[]) {
+  expect(toast.success.mock.calls).toEqual(
+    sentences.map((sentence) => [sentence, 2500]),
+  );
+}
 function expectOnlyFailureToast(sentence: string) {
-  expect(toast.error).toHaveBeenCalledExactlyOnceWith(sentence);
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith(sentence, 6000);
+  expectCopiedToasts();
   for (const secret of secrets) expect(sentence).not.toContain(secret);
 }
 
@@ -115,9 +124,15 @@ describe("connection editor 2FA section: secret copies", () => {
     try {
       clipboard.expectNoRawClipboard();
       logs.expectSilentAbout(...secrets);
-      // A copy reports through the tick or one error toast, nothing else.
-      for (const level of ["success", "warning", "info", "loading"] as const)
+      // A copy reports through one success or one error toast, nothing else,
+      // and a toast never carries a copied value.
+      for (const level of ["warning", "info", "loading"] as const)
         expect(toast[level]).not.toHaveBeenCalled();
+      const said = JSON.stringify([
+        ...toast.success.mock.calls,
+        ...toast.error.mock.calls,
+      ]);
+      for (const secret of secrets) expect(said).not.toContain(secret);
     } finally {
       cleanup();
       vi.useRealTimers();
@@ -135,6 +150,7 @@ describe("connection editor 2FA section: secret copies", () => {
       field: "totpCode",
       clearAfterSecs: 20,
     });
+    expectCopiedToasts(CODE_COPIED);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -145,9 +161,11 @@ describe("connection editor 2FA section: secret copies", () => {
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
     expect(copyCodeButtons().some(hasTick)).toBe(false);
+    expectCopiedToasts();
     write.release();
     await settle();
     expect(copyCodeButtons().map(hasTick)).toEqual([true, false]);
+    expectCopiedToasts(CODE_COPIED);
     await advance(1499);
     expect(copyCodeButtons().map(hasTick)).toEqual([true, false]);
     await advance(1);
@@ -176,18 +194,21 @@ describe("connection editor 2FA section: secret copies", () => {
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
     expect(clipboard.secureCopy.mock.calls[0][0].value).toBe("111111");
+    expectCopiedToasts();
     write.release();
     await settle();
     // The outcome belongs to the one write that was made.
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
     expect(copyCodeButtons().map(hasTick)).toEqual([true, false]);
     expect(hasTick(exportButton())).toBe(false);
+    expectCopiedToasts(CODE_COPIED);
     expect(toast.error).not.toHaveBeenCalled();
     // The section accepts the next copy as soon as the first has settled.
     fireEvent.click(copyCodeButtons()[1]);
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledTimes(2);
     expect(copyCodeButtons().map(hasTick)).toEqual([false, true]);
+    expectCopiedToasts(CODE_COPIED, CODE_COPIED);
   });
 
   it("keeps a later tick for its full time when an earlier one was still showing", async () => {
@@ -203,6 +224,7 @@ describe("connection editor 2FA section: secret copies", () => {
     expect(copyCodeButtons().map(hasTick)).toEqual([false, true]);
     await advance(900);
     expect(copyCodeButtons().some(hasTick)).toBe(false);
+    expectCopiedToasts(CODE_COPIED, CODE_COPIED);
   });
 
   it("copies a code with exactly 3 s of its time step left", async () => {
@@ -215,6 +237,8 @@ describe("connection editor 2FA section: secret copies", () => {
       field: "totpCode",
       clearAfterSecs: 3,
     });
+    expectCopiedToasts(CODE_COPIED);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("does not copy a code with under 3 s of its time step left, and says so", async () => {
@@ -249,9 +273,11 @@ describe("connection editor 2FA section: secret copies", () => {
       field: "recoveryCode",
     });
     expect(hasTick(copyAllButton())).toBe(false);
+    expectCopiedToasts();
     write.release();
     await settle();
     expect(hasTick(copyAllButton())).toBe(true);
+    expectCopiedToasts(COPIED);
     expect(copyCodeButtons().some(hasTick)).toBe(false);
   });
 
@@ -277,9 +303,11 @@ describe("connection editor 2FA section: secret copies", () => {
       clearAfterSecs: 60,
     });
     expect(hasTick(exportButton())).toBe(false);
+    expectCopiedToasts();
     write.release();
     await settle();
     expect(hasTick(exportButton())).toBe(true);
+    expectCopiedToasts(COPIED);
     await advance(1500);
     expect(hasTick(exportButton())).toBe(false);
   });
@@ -307,6 +335,8 @@ describe("connection editor 2FA section: secret copies", () => {
     write.release();
     await settle();
     expect(vi.getTimerCount()).toBe(0);
+    // Only the copy that finished while the section was open is reported.
+    expectCopiedToasts(CODE_COPIED);
     expect(toast.error).not.toHaveBeenCalled();
   });
 

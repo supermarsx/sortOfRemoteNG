@@ -1,17 +1,9 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-} from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Connection } from "../../types/connection/connection";
 import { TOTPConfig } from "../../types/settings/settings";
 import { totpApi } from "../../hooks/totp/useTOTP";
 import type { TotpAlgorithm } from "../../types/totp";
 import { useSettings } from "../../contexts/SettingsContext";
-import { ToastContext } from "../../contexts/ToastContext";
 import { useConnections } from "../../contexts/useConnections";
 import { totpWindow } from "../../utils/security/totpCode";
 import { useSecretCopy } from "./useSecretCopy";
@@ -33,8 +25,6 @@ export function useTOTPOptions(
 ) {
   const { settings } = useSettings();
   const { state: connState, dispatch: connDispatch } = useConnections();
-  // Absent only where the editor is rendered without the app's providers.
-  const toast = useContext(ToastContext)?.toast;
 
   // ── Panel state ────────────────────────────────────────────────
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -216,12 +206,11 @@ export function useTOTPOptions(
 
   const copyOrReport = useCallback(
     async (...request: Parameters<typeof copy>) => {
-      const outcome = await copy(...request);
-      // The toast outlives this section, so a failure is still reported when
-      // the section was closed while the write was pending.
-      if (outcome && !outcome.ok) toast?.error(outcome.message);
+      // The copy reports its own outcome, also when the section was closed
+      // while the write was pending.
+      await copy(...request);
     },
-    [copy, toast],
+    [copy],
   );
 
   const copyCode = useCallback(

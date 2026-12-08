@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback, useContext, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { totpApi } from "../totp/useTOTP";
 import type { TotpEntry } from "../../types/totp";
-import { ToastContext } from "../../contexts/ToastContext";
 import { totpWindow } from "../../utils/security/totpCode";
 import { useSecretCopy } from "./useSecretCopy";
 
@@ -27,8 +26,6 @@ const DEFAULT_NEW_CONFIG: NewTOTPForm = {
 
 export function useTOTPManager(isOpen: boolean, _connectionId?: string) {
   void _connectionId;
-  // Absent only where the dialog is rendered without the app's providers.
-  const toast = useContext(ToastContext)?.toast;
   const { copy } = useSecretCopy();
   const [totpConfigs, setTotpConfigs] = useState<TotpEntry[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -133,12 +130,11 @@ export function useTOTPManager(isOpen: boolean, _connectionId?: string) {
 
   const copyOrReport = useCallback(
     async (...request: Parameters<typeof copy>) => {
-      const outcome = await copy(...request);
-      // The toast outlives this dialog, so a failure is still reported when
-      // the dialog was closed while the write was pending.
-      if (outcome && !outcome.ok) toast?.error(outcome.message);
+      // The copy reports its own outcome, also when the dialog was closed
+      // while the write was pending.
+      await copy(...request);
     },
-    [copy, toast],
+    [copy],
   );
 
   const copyCode = useCallback(

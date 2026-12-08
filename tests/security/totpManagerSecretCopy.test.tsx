@@ -89,8 +89,17 @@ const copyCode = (index: number) =>
   fireEvent.click(screen.getAllByTitle("Copy code")[index]);
 const copySecret = (index: number) =>
   fireEvent.click(screen.getAllByTitle("Copy secret")[index]);
+const CODE_COPIED = "One-time code copied.";
+const COPIED = "Copied to secure clipboard.";
+/** The success toasts so far: one per finished copy, in order. */
+function expectCopiedToasts(...sentences: string[]) {
+  expect(toast.success.mock.calls).toEqual(
+    sentences.map((sentence) => [sentence, 2500]),
+  );
+}
 function expectOnlyFailureToast(sentence: string) {
-  expect(toast.error).toHaveBeenCalledExactlyOnceWith(sentence);
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith(sentence, 6000);
+  expectCopiedToasts();
   for (const secret of secrets) expect(sentence).not.toContain(secret);
 }
 
@@ -116,9 +125,15 @@ describe("TOTP authenticator dialog: secret copies", () => {
     try {
       clipboard.expectNoRawClipboard();
       logs.expectSilentAbout(...secrets);
-      // A copy reports only a failure, in one error toast.
-      for (const level of ["success", "warning", "info", "loading"] as const)
+      // A copy reports through one success or one error toast, nothing else,
+      // and a toast never carries a copied value.
+      for (const level of ["warning", "info", "loading"] as const)
         expect(toast[level]).not.toHaveBeenCalled();
+      const said = JSON.stringify([
+        ...toast.success.mock.calls,
+        ...toast.error.mock.calls,
+      ]);
+      for (const secret of secrets) expect(said).not.toContain(secret);
     } finally {
       cleanup();
       vi.useRealTimers();
@@ -136,6 +151,7 @@ describe("TOTP authenticator dialog: secret copies", () => {
       field: "totpCode",
       clearAfterSecs: 20,
     });
+    expectCopiedToasts(CODE_COPIED);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -148,6 +164,8 @@ describe("TOTP authenticator dialog: secret copies", () => {
       kind: "totpCode",
       field: "totpCode",
     });
+    expectCopiedToasts(CODE_COPIED);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("copies an authenticator secret as a secret, never as a one-time code", async () => {
@@ -159,6 +177,8 @@ describe("TOTP authenticator dialog: secret copies", () => {
       kind: "genericSecret",
       field: "secret",
     });
+    // A secret is never announced as a one-time code.
+    expectCopiedToasts(COPIED);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -180,6 +200,8 @@ describe("TOTP authenticator dialog: secret copies", () => {
       kind: "genericSecret",
       field: "secret",
     });
+    expectCopiedToasts(COPIED);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("reports why a refused write failed in one error toast", async () => {
@@ -217,6 +239,8 @@ describe("TOTP authenticator dialog: secret copies", () => {
       value: COUNTER.secret,
       field: "secret",
     });
+    expectCopiedToasts(COPIED);
+    expect(toast.error).toHaveBeenCalledOnce();
   });
 
   it("copies a timed code with exactly 3 s of its time step left", async () => {
@@ -229,6 +253,8 @@ describe("TOTP authenticator dialog: secret copies", () => {
       field: "totpCode",
       clearAfterSecs: 3,
     });
+    expectCopiedToasts(CODE_COPIED);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("does not copy a timed code with under 3 s of its time step left, and says so", async () => {

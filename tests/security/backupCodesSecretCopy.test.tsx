@@ -79,6 +79,13 @@ function open(withToasts = true) {
   );
 }
 const copyButtons = () => screen.getAllByTitle("Copy all codes");
+const COPIED = "Copied to secure clipboard.";
+/** The success toasts so far: one per finished copy, in order. */
+function expectCopiedToasts(...sentences: string[]) {
+  expect(toast.success.mock.calls).toEqual(
+    sentences.map((sentence) => [sentence, 2500]),
+  );
+}
 
 describe("connection editor recovery codes: copy all", () => {
   beforeEach(() => {
@@ -91,9 +98,15 @@ describe("connection editor recovery codes: copy all", () => {
     try {
       clipboard.expectNoRawClipboard();
       logs.expectSilentAbout(...secrets);
-      // A copy reports through the tick or one error toast, nothing else.
-      for (const level of ["success", "warning", "info", "loading"] as const)
+      // A copy reports through one success or one error toast, nothing else,
+      // and a toast never carries a copied value.
+      for (const level of ["warning", "info", "loading"] as const)
         expect(toast[level]).not.toHaveBeenCalled();
+      const said = JSON.stringify([
+        ...toast.success.mock.calls,
+        ...toast.error.mock.calls,
+      ]);
+      for (const secret of secrets) expect(said).not.toContain(secret);
     } finally {
       cleanup();
       vi.useRealTimers();
@@ -110,6 +123,7 @@ describe("connection editor recovery codes: copy all", () => {
       kind: "genericSecret",
       field: "recoveryCode",
     });
+    expectCopiedToasts(COPIED);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -120,9 +134,11 @@ describe("connection editor recovery codes: copy all", () => {
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
     expect(copyButtons().some(hasTick)).toBe(false);
+    expectCopiedToasts();
     write.release();
     await settle();
     expect(copyButtons().map(hasTick)).toEqual([false, true]);
+    expectCopiedToasts(COPIED);
     await advance(1499);
     expect(copyButtons().map(hasTick)).toEqual([false, true]);
     await advance(1);
@@ -135,7 +151,8 @@ describe("connection editor recovery codes: copy all", () => {
     fireEvent.click(copyButtons()[0]);
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(lockedSentence);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(lockedSentence, 6000);
+    expectCopiedToasts();
     expect(copyButtons().some(hasTick)).toBe(false);
   });
 
@@ -148,11 +165,13 @@ describe("connection editor recovery codes: copy all", () => {
     fireEvent.click(copyButtons()[1]);
     await settle();
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
+    expectCopiedToasts();
     write.release();
     await settle();
     // The outcome belongs to the one write that was made.
     expect(clipboard.secureCopy).toHaveBeenCalledOnce();
     expect(copyButtons().map(hasTick)).toEqual([true, false]);
+    expectCopiedToasts(COPIED);
     expect(toast.error).not.toHaveBeenCalled();
     // The section accepts the next copy as soon as the first has settled.
     fireEvent.click(copyButtons()[1]);
@@ -160,6 +179,7 @@ describe("connection editor recovery codes: copy all", () => {
     expect(clipboard.secureCopy).toHaveBeenCalledTimes(2);
     expect(clipboard.secureCopy.mock.calls[1][0].value).toBe("BACK-BRAVO-1");
     expect(copyButtons().map(hasTick)).toEqual([false, true]);
+    expectCopiedToasts(COPIED, COPIED);
   });
 
   it("keeps a later tick for its full time when an earlier one was still showing", async () => {
@@ -174,6 +194,7 @@ describe("connection editor recovery codes: copy all", () => {
     expect(copyButtons().map(hasTick)).toEqual([false, true]);
     await advance(900);
     expect(copyButtons().some(hasTick)).toBe(false);
+    expectCopiedToasts(COPIED, COPIED);
   });
 
   it("leaves no tick timer or late update behind when the section closes mid-copy", async () => {
@@ -188,6 +209,9 @@ describe("connection editor recovery codes: copy all", () => {
     write.release();
     await settle();
     expect(vi.getTimerCount()).toBe(0);
+    // Only the copy that finished while the section was open is reported.
+    expectCopiedToasts(COPIED);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("still reports a failed write when the section was closed mid-copy", async () => {
@@ -198,7 +222,8 @@ describe("connection editor recovery codes: copy all", () => {
     cleanup();
     write.refuse("locked");
     await settle();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(lockedSentence);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(lockedSentence, 6000);
+    expectCopiedToasts();
     expect(vi.getTimerCount()).toBe(0);
   });
 
