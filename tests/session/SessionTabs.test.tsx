@@ -1104,6 +1104,64 @@ describe("SessionTabs context menu: close all and reconnect", () => {
     expect(onSessionsClose).toHaveBeenCalledTimes(1);
   });
 
+  describe("Close All in Group", () => {
+    const openGroupMenu = () => {
+      fireEvent.contextMenu(screen.getByText("Ops"));
+      return screen.getByTestId("group-context-menu");
+    };
+    const groupRemovals = () =>
+      mockDispatch.mock.calls.filter(
+        ([action]) => action.type === "REMOVE_TAB_GROUP",
+      );
+
+    beforeEach(() => {
+      mockTabGroups = [
+        { id: "g1", name: "Ops", color: "#22c55e", collapsed: false },
+      ];
+      mockSessions = [
+        { ...mk("a", "ca", "ssh"), tabGroupId: "g1" },
+        { ...mk("b", "cb", "ssh"), tabGroupId: "g1" },
+        mk("c", "cc", "ssh"),
+      ];
+    });
+
+    it("keeps the group when the bulk close leaves its tabs open", async () => {
+      // The owner resolves without closing anything, as on Cancel.
+      const onSessionsClose = vi.fn(() => Promise.resolve());
+      renderTabs({ onSessionsClose });
+      fireEvent.click(within(openGroupMenu()).getByText("Close All in Group"));
+      expect(onSessionsClose).toHaveBeenCalledExactlyOnceWith(["a", "b"]);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(groupRemovals()).toEqual([]);
+    });
+
+    it("removes the group once its tabs are gone", async () => {
+      const onSessionsClose = vi.fn(async () => {
+        mockSessions = mockSessions.filter((s) => s.tabGroupId !== "g1");
+      });
+      const view = renderTabs({ onSessionsClose });
+      fireEvent.click(within(openGroupMenu()).getByText("Close All in Group"));
+      // The store publishes the removal before the close promise settles.
+      view.rerender(
+        <SessionTabs
+          activeSessionId="s1"
+          onSessionSelect={onSessionSelect}
+          onSessionClose={onSessionClose}
+          onSessionDetach={onSessionDetach}
+          onSessionsClose={onSessionsClose}
+        />,
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(groupRemovals()).toEqual([
+        [{ type: "REMOVE_TAB_GROUP", payload: "g1" }],
+      ]);
+    });
+  });
+
   it("Reconnect calls the handler with the right session", () => {
     const onSessionReconnect = vi.fn();
     renderTabs({ onSessionReconnect });

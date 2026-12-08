@@ -2550,16 +2550,19 @@ export const useSessionManager = () => {
         session.status !== "disconnected" && !hasNoLiveTransport(session),
     );
     if (targets.length === 1 || !hasLiveTarget) {
-      targets.forEach((session) => void handleSessionClose(session.id));
+      await Promise.all(
+        targets.map((session) => handleSessionClose(session.id)),
+      );
       return;
     }
 
     const choice = await showBulkCloseDialog(targets);
     if (choice === "cancel") return;
     if (choice === "all") {
-      targets.forEach(
-        (session) =>
-          void handleSessionClose(session.id, undefined, undefined, "skip"),
+      await Promise.all(
+        targets.map((session) =>
+          handleSessionClose(session.id, undefined, undefined, "skip"),
+        ),
       );
       return;
     }

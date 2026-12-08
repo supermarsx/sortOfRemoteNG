@@ -265,7 +265,7 @@ interface SessionTabsProps {
    * Close several tabs as one action, so the owner can ask once for the
    * whole set. Falls back to `onSessionClose` per tab when not provided.
    */
-  onSessionsClose?: (sessionIds: string[]) => void;
+  onSessionsClose?: (sessionIds: string[]) => void | Promise<void>;
   sessionCloseStates?: SessionCloseStateById;
   onSessionRetryClose?: (sessionId: string) => void;
   onSessionForceClose?: (sessionId: string) => void;
@@ -333,6 +333,9 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     state.sessions.filter((session) => !session.layout?.isDetached),
   );
   const tabGroups = state.tabGroups;
+  // Read after an awaited bulk close, when this render's sessions are stale.
+  const latestSessionsRef = useRef(state.sessions);
+  latestSessionsRef.current = state.sessions;
   const [draggedSessionId, setDraggedSessionId] = React.useState<string | null>(
     null,
   );
@@ -746,11 +749,10 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   };
 
   /** Close a set of tabs as one action (one confirmation for the set). */
-  const closeMany = (toClose: ConnectionSession[]) => {
+  const closeMany = (toClose: ConnectionSession[]): void | Promise<void> => {
     if (toClose.length === 0) return;
     if (onSessionsClose) {
-      onSessionsClose(toClose.map((session) => session.id));
-      return;
+      return onSessionsClose(toClose.map((session) => session.id));
     }
     toClose.forEach((session) => {
       onSessionClose(session.id);
@@ -758,19 +760,19 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   };
 
   const handleCloseOtherTabs = (sessionId: string) => {
-    closeMany(sessions.filter((session) => session.id !== sessionId));
+    void closeMany(sessions.filter((session) => session.id !== sessionId));
     closeContextMenu();
   };
 
   const handleCloseAllTabs = () => {
-    closeMany(sessions);
+    void closeMany(sessions);
     closeContextMenu();
   };
 
   const handleCloseTabsToRight = (sessionId: string) => {
     const idx = sessions.findIndex((s) => s.id === sessionId);
     if (idx === -1) return;
-    closeMany(sessions.slice(idx + 1));
+    void closeMany(sessions.slice(idx + 1));
     closeContextMenu();
   };
 
@@ -800,7 +802,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   };
 
   const handleCloseSessions = (toClose: ConnectionSession[]) => {
-    closeMany(toClose);
+    void closeMany(toClose);
     closeContextMenu();
     closeBarContextMenu();
   };
@@ -1066,9 +1068,15 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
 
   const handleCloseAllInGroup = (groupId: string) => {
     const groupSessions = sessions.filter((s) => s.tabGroupId === groupId);
-    closeMany(groupSessions);
-    dispatch({ type: "REMOVE_TAB_GROUP", payload: groupId });
     closeGroupContextMenu();
+    // Remove the group only once its tabs are really gone: the user can
+    // cancel the close prompt or keep individual tabs.
+    void Promise.resolve(closeMany(groupSessions)).then(() => {
+      const remaining = latestSessionsRef.current.some(
+        (s) => s.tabGroupId === groupId && !s.layout?.isDetached,
+      );
+      if (!remaining) dispatch({ type: "REMOVE_TAB_GROUP", payload: groupId });
+    });
   };
 
   // ── Render a single tab ──
@@ -1942,7 +1950,8 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                     onClick={() => act(() => onSessionDuplicate(sessionId))}
                     className="sor-menu-item"
                   >
-                    <Copy size={14} className="mr-2" /> Duplicate connection in new tab
+                    <Copy size={14} className="mr-2" /> Duplicate connection in
+                    new tab
                   </button>
                 )}
                 <button
@@ -2237,7 +2246,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      closeMany(sessions.slice(0, sessionIndex));
+                      void closeMany(sessions.slice(0, sessionIndex));
                       closeContextMenu();
                     }}
                     className={`sor-menu-item sor-menu-item-danger ${!hasTabsToLeft ? "opacity-40 pointer-events-none" : ""}`}
@@ -2261,8 +2270,8 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                       className="sor-menu-item sor-menu-item-danger"
                       title={`Close every tab from the folder "${folder.name}"`}
                     >
-                      <FolderX size={14} className="mr-2" /> Close All in
-                      Folder ({folderSessions.length})
+                      <FolderX size={14} className="mr-2" /> Close All in Folder
+                      ({folderSessions.length})
                     </button>
                   )}
                   <button
