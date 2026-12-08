@@ -67,11 +67,21 @@ const sourceCpuSpecs = JSON.parse(
     "utf8",
   ),
 );
-// Outermost layer: the short DOS-device cwd for the cef-engine compile.
+// Next layer: the short DOS-device cwd for the cef-engine compile.
 const compileAliasSpecs = JSON.parse(
   readFileSync(
     new URL(
       "../../fixtures/cef/windows_compile_alias_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+// Outermost layer: the restore allowance for a reordered .gcs_entries.
+const gcsEntriesSpecs = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../fixtures/cef/windows_gcs_entries_history.json",
       import.meta.url,
     ),
     "utf8",
@@ -98,6 +108,7 @@ function withoutHistoricalInputs(text, file, history) {
 export function withoutHooksBudget(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
+  text = withoutHistoricalInputs(text, file, gcsEntriesSpecs);
   text = withoutHistoricalInputs(text, file, compileAliasSpecs);
   text = withoutHistoricalInputs(text, file, sourceCpuSpecs);
   text = withoutHistoricalInputs(text, file, restoreInputSpecs);

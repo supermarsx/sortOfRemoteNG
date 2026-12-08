@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import functools
 import hashlib
-from itertools import product
+from itertools import permutations, product
 import json
 import math
 import os
@@ -830,6 +830,11 @@ CEF_DATE_COMMENT = re.compile(
     rb'("comment": "(?:Next|Experimental) version last updated )([A-Z][a-z]+ [0-9]{2}, [0-9]{4})(\.")')
 MONTHS_ENGLISH = ('', 'January', 'February', 'March', 'April', 'May', 'June',
                   'July', 'August', 'September', 'October', 'November', 'December')
+# gclient bookkeeping beside .gclient, never a compile input. The pinned depot_tools GcsRoot writes
+# json.dumps(indent=2) of a dict whose checkout keys are inserted as its parallel workers finish, so a fresh
+# source run can order the same checkouts differently (run 48120550604: the only changed file of 1,100,837).
+GCS_ENTRIES = 'source-checkout/.gcs_entries'
+GCS_ENTRY_CHECKOUTS = 7
 
 
 def _matches_cef_comment_date(path, guard, signature, row):
@@ -855,6 +860,42 @@ def _matches_cef_comment_date(path, guard, signature, row):
         candidate = CEF_DATE_COMMENT.sub(lambda match: match[1] + next(values) + match[3], data)
         if len(candidate) == row['bytes'] and hashlib.sha256(candidate).hexdigest() == row['sha256']:
             return True
+    return False
+
+
+def _matches_gcs_entry_order(path, guard, signature, row):
+    # Accept only a reordering of the top-level checkouts: the fresh bytes must be the writer's exact
+    # serialization, and one permutation of the same members must reproduce the sealed size and digest.
+    limit = 1024 * 1024
+    if not (0 < row['bytes'] <= limit and signature[3] == row['bytes']):
+        return False
+    with _hash(path, guard, signature, content=False) as (stream, before, _):
+        data = stream.read(limit + 1)
+        need(len(data) == before[3] and _shared(_signature(os.fstat(stream.fileno()))) == _shared(before) and
+             _signature(path.lstat()) == before, 'CHANGED')
+
+    def pairs(rows):
+        value = {}
+        for key, item in rows:
+            if key in value:
+                raise ValueError('duplicate')
+            value[key] = item
+        return value
+    try:
+        value = json.loads(data.decode('utf-8'), object_pairs_hook=pairs)
+    except ValueError:
+        return False
+    if not (type(value) is dict and 2 <= len(value) <= GCS_ENTRY_CHECKOUTS):
+        return False
+    for newline in ('\n', '\r\n'):
+        def encode(ordered):
+            return json.dumps(ordered, indent=2).replace('\n', newline).encode('utf-8')
+        if encode(value) != data:
+            continue
+        for order in permutations(value):
+            candidate = encode({key: value[key] for key in order})
+            if len(candidate) == row['bytes'] and hashlib.sha256(candidate).hexdigest() == row['sha256']:
+                return True
     return False
 
 
@@ -907,6 +948,9 @@ def _verify(guard, header, pin, require_mtime=False, collect=True, label='verify
                     same = row['bytes'] == before_file[3] and row['sha256'] == sha
                     if (restore and not same and fresh['path'] == CEF_API_UNTRACKED and
                             _matches_cef_comment_date(guard.root / CEF_API_UNTRACKED, guard, before_file, row)):
+                        retained[fresh['path']] = before_file
+                    elif (restore and not same and fresh['path'] == GCS_ENTRIES and
+                            _matches_gcs_entry_order(guard.root / GCS_ENTRIES, guard, before_file, row)):
                         retained[fresh['path']] = before_file
                     elif restore and not same:
                         changed.append(fresh['path'])

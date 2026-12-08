@@ -10,6 +10,7 @@ ENGINE_HOST_SPECS = json.loads(Path(__file__).with_name('windows_engine_host_arc
 RUNTIME_BUDGET_SPECS = json.loads(Path(__file__).with_name('windows_runtime_budget_inverse.json').read_text())
 RESTORE_INPUT_SPECS = json.loads(Path(__file__).with_name('windows_restore_input_history.json').read_text(encoding='utf-8'))
 SOURCE_CPU_SPECS = json.loads(Path(__file__).with_name('windows_source_cpu_history.json').read_text(encoding='utf-8'))
+GCS_ENTRIES_SPECS = json.loads(Path(__file__).with_name('windows_gcs_entries_history.json').read_text(encoding='utf-8'))
 COMPILE_ALIAS_SPECS = json.loads(Path(__file__).with_name('windows_compile_alias_history.json').read_text(encoding='utf-8'))
 SPECS = json.loads(Path(__file__).with_suffix('.json').read_text())
 NAMES = {'driver':'native/windows-arm-full-sdk/full-sdk-source-driver.mjs','controller':'native/windows-arm-full-sdk/full_sdk_control.mjs','python':'native/windows-arm-full-sdk/full_sdk_source.py','producer':'native/windows-arm-full-sdk/producer.py','profile':'native/windows-arm-full-sdk/full-sdk-source-profile.json'}
@@ -29,17 +30,24 @@ def extend_hooks_specs():
 HOOKS_SPECS = extend_hooks_specs()
 
 
-def compile_alias_prefix(raw, file):
-    # Outermost layer: the short DOS-device cwd for the cef-engine compile. Exact whole current files only.
-    spec = COMPILE_ALIAS_SPECS.get(file)
+def exact_history_prefix(raw, file, specs, label):
+    # Exact whole current files only.
+    spec = specs.get(file)
     if not spec or hashlib.sha256(raw).hexdigest() != spec['sha256']: return raw
-    assert len(raw) == spec['bytes'], 'COMPILE_ALIAS_HISTORY_BYTES'
+    assert len(raw) == spec['bytes'], label + '_HISTORY_BYTES'
     for row in spec['pairs']:
         current, previous = row['current'].encode(), row['previous'].encode()
-        assert raw.count(current) == 1, 'COMPILE_ALIAS_HISTORY_COUNT'
+        assert raw.count(current) == 1, label + '_HISTORY_COUNT'
         raw = raw.replace(current, previous, 1)
-    assert len(raw) == spec['beforeBytes'] and hashlib.sha256(raw).hexdigest() == spec['beforeSha256'], 'COMPILE_ALIAS_HISTORY_OLD_WHOLE'
+    assert len(raw) == spec['beforeBytes'] and hashlib.sha256(raw).hexdigest() == spec['beforeSha256'], label + '_HISTORY_OLD_WHOLE'
     return raw
+
+
+def compile_alias_prefix(raw, file):
+    # Outermost layer: the restore allowance for a reordered .gcs_entries; then the short DOS-device
+    # cwd for the cef-engine compile.
+    raw = exact_history_prefix(raw, file, GCS_ENTRIES_SPECS, 'GCS_ENTRIES')
+    return exact_history_prefix(raw, file, COMPILE_ALIAS_SPECS, 'COMPILE_ALIAS')
 
 
 def source_cpu_prefix(raw, file):

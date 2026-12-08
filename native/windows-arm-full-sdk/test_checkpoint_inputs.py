@@ -510,6 +510,59 @@ class CheckpointInputTests(unittest.TestCase):
             self.apply(pin)
         self.assertTrue(all(path.stat().st_mtime_ns == self.ns + 10**9 for path in self.files))
 
+    def test_restore_keeps_fresh_gcs_entries_only_when_the_same_checkouts_are_reordered(self):
+        entries = self.root / subject.GCS_ENTRIES
+        sealed = {'src': {'src/third_party/node/linux': ['node-linux-x64.tar.gz']},
+                  'src/third_party/angle': {'third_party/angle/tools/x': ['a.tar', 'b.tar']},
+                  'src/v8': {'v8/tools/y': ['c.tar']}}
+        write = lambda value, newline=b'\n': entries.write_bytes(json.dumps(value, indent=2).encode().replace(b'\n', newline))
+        reordered = {key: sealed[key] for key in ('src/v8', 'src', 'src/third_party/angle')}
+        record = lambda: ((self.root / subject.SIDECAR).unlink(missing_ok=True), self.record())[1]
+        for newline in (b'\n', b'\r\n'):
+            write(sealed, newline)
+            os.utime(entries, ns=(self.ns, self.ns))
+            pin = record()
+            self.fresh_times()
+            write(reordered, newline)
+            fresh, stamp = entries.read_bytes(), entries.stat().st_mtime_ns
+            self.assertEqual(self.apply(pin)['files'], len(self.files))
+            self.assertEqual((entries.read_bytes(), entries.stat().st_mtime_ns), (fresh, stamp))
+
+            # The same bookkeeping in another spelling, a changed object, a changed inner order, a missing
+            # checkout or a duplicated key is a real difference: nothing but the top-level order is forgiven.
+            changed = dict(reordered, **{'src/v8': {'v8/tools/y': ['d.tar']}})
+            inner = dict(reordered, **{'src/third_party/angle': {'third_party/angle/tools/x': ['b.tar', 'a.tar']}})
+            for raw in (json.dumps(reordered, indent=2, sort_keys=False).encode().replace(b'\n', newline) + newline,
+                        json.dumps(reordered).encode(),
+                        json.dumps(changed, indent=2).encode().replace(b'\n', newline),
+                        json.dumps(inner, indent=2).encode().replace(b'\n', newline),
+                        json.dumps({key: reordered[key] for key in ('src/v8', 'src')}, indent=2).encode(),
+                        b'{"src": 1, "src": 1, "src/v8": 2}', b'not json'):
+                self.fresh_times()
+                entries.write_bytes(raw)
+                with self.subTest(raw=raw[:40]), self.assertRaisesRegex(ValueError, 'BYTES'):
+                    self.apply(pin)
+            write(sealed, newline)
+            os.utime(entries, ns=(self.ns, self.ns))
+        # Only this one path has the allowance, and only on restore.
+        other = self.root / 'source-checkout/src/.gcs_entries'
+        write(sealed)
+        os.utime(entries, ns=(self.ns, self.ns))
+        other.write_bytes(entries.read_bytes())
+        os.utime(other, ns=(self.ns, self.ns))
+        pin = record()
+        self.fresh_times()
+        other.write_bytes(json.dumps(reordered, indent=2).encode())
+        with self.assertRaisesRegex(ValueError, 'BYTES'):
+            self.apply(pin)
+        other.write_bytes(entries.read_bytes())
+        os.utime(other, ns=(self.ns, self.ns))
+        write(reordered)
+        header = subject._identity(self.identity)
+        guard = subject._Guard(self.root, header, self.clock, self.fence)
+        with self.assertRaisesRegex(ValueError, 'BYTES'):
+            subject._verify(guard, header, pin)
+
     def cipd_slots(self, layout, root=subject.CIPD_PKGS):
         # layout: {slot: instance id}; each slot holds its instance directory with an empty .cipdpkg and _current.txt.
         pkgs = self.root / root

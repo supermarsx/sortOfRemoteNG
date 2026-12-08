@@ -1,0 +1,38 @@
+{
+  "native/windows-arm-full-sdk/checkpoint_inputs.py": {
+    "bytes": 49685,
+    "sha256": "0a8dc310660edb723b7265473d79990ca4479bcec45a08387e61f3508b29ee8b",
+    "beforeBytes": 47471,
+    "beforeSha256": "bf82cb58901a2a1150e2e7ac9099c4af93921b49747c555cc0db8676a79d12fa",
+    "pairs": [
+      {
+        "current": "from itertools import permutations, product\n",
+        "previous": "from itertools import product\n"
+      },
+      {
+        "current": "MONTHS_ENGLISH = ('', 'January', 'February', 'March', 'April', 'May', 'June',\n                  'July', 'August', 'September', 'October', 'November', 'December')\n# gclient bookkeeping beside .gclient, never a compile input. The pinned depot_tools GcsRoot writes\n# json.dumps(indent=2) of a dict whose checkout keys are inserted as its parallel workers finish, so a fresh\n# source run can order the same checkouts differently (run 48120550604: the only changed file of 1,100,837).\nGCS_ENTRIES = 'source-checkout/.gcs_entries'\nGCS_ENTRY_CHECKOUTS = 7\n",
+        "previous": "MONTHS_ENGLISH = ('', 'January', 'February', 'March', 'April', 'May', 'June',\n                  'July', 'August', 'September', 'October', 'November', 'December')\n"
+      },
+      {
+        "current": "def _matches_gcs_entry_order(path, guard, signature, row):\n    # Accept only a reordering of the top-level checkouts: the fresh bytes must be the writer's exact\n    # serialization, and one permutation of the same members must reproduce the sealed size and digest.\n    limit = 1024 * 1024\n    if not (0 < row['bytes'] <= limit and signature[3] == row['bytes']):\n        return False\n    with _hash(path, guard, signature, content=False) as (stream, before, _):\n        data = stream.read(limit + 1)\n        need(len(data) == before[3] and _shared(_signature(os.fstat(stream.fileno()))) == _shared(before) and\n             _signature(path.lstat()) == before, 'CHANGED')\n\n    def pairs(rows):\n        value = {}\n        for key, item in rows:\n            if key in value:\n                raise ValueError('duplicate')\n            value[key] = item\n        return value\n    try:\n        value = json.loads(data.decode('utf-8'), object_pairs_hook=pairs)\n    except ValueError:\n        return False\n    if not (type(value) is dict and 2 <= len(value) <= GCS_ENTRY_CHECKOUTS):\n        return False\n    for newline in ('\\n', '\\r\\n'):\n        def encode(ordered):\n            return json.dumps(ordered, indent=2).replace('\\n', newline).encode('utf-8')\n        if encode(value) != data:\n            continue\n        for order in permutations(value):\n            candidate = encode({key: value[key] for key in order})\n            if len(candidate) == row['bytes'] and hashlib.sha256(candidate).hexdigest() == row['sha256']:\n                return True\n    return False\n\n\ndef _changed_report(changed):\n",
+        "previous": "def _changed_report(changed):\n"
+      },
+      {
+        "current": "                        retained[fresh['path']] = before_file\n                    elif (restore and not same and fresh['path'] == GCS_ENTRIES and\n                            _matches_gcs_entry_order(guard.root / GCS_ENTRIES, guard, before_file, row)):\n                        retained[fresh['path']] = before_file\n                    elif restore and not same:\n",
+        "previous": "                        retained[fresh['path']] = before_file\n                    elif restore and not same:\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "b9a57c84d9480b95355d3ca0d893e90324c25bf3e639f009a9faf0e14b838153",
+    "beforeBytes": 27528,
+    "beforeSha256": "4502e245995c640697076d50823e33c651d560f669c1136a5744e03d2dc7d750",
+    "pairs": [
+      {
+        "current": "{\"bytes\":49685,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"0a8dc310660edb723b7265473d79990ca4479bcec45a08387e61f3508b29ee8b\"}",
+        "previous": "{\"bytes\":47471,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"bf82cb58901a2a1150e2e7ac9099c4af93921b49747c555cc0db8676a79d12fa\"}"
+      }
+    ]
+  }
+}
