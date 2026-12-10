@@ -29,7 +29,7 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "51043fd641141db361995d5aa5415101916579979e2b67b00181b9236ea74818",
+    "sha256": "28bb846eb109f38168b6a88a1331c657dc008f16465c2062a02cc402e07f7c66",
     "beforeBytes": 27528,
     "beforeSha256": "b9a57c84d9480b95355d3ca0d893e90324c25bf3e639f009a9faf0e14b838153",
     "pairs": [
@@ -54,7 +54,7 @@
         "previous": "{\"bytes\":526956,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"4946a09a174bc3b74157654ff49b8b7de2118755ad0b2281b1c20b6d942771fa\"}"
       },
       {
-        "current": "{\"bytes\":864337,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"3e8730477ae753c5c23d8fd68ad4028d765964f923c6885ffb4d6195841dd4ba\"}",
+        "current": "{\"bytes\":864363,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"33c8ad12180fcdfadc20cd8855cdef82cd81b820593d9f18b52f2584f91a0b87\"}",
         "previous": "{\"bytes\":864098,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba\"}"
       },
       {
@@ -64,8 +64,8 @@
     ]
   },
   "tests/tooling/windowsArmFullSdk.node-test.mjs": {
-    "bytes": 864337,
-    "sha256": "3e8730477ae753c5c23d8fd68ad4028d765964f923c6885ffb4d6195841dd4ba",
+    "bytes": 864363,
+    "sha256": "33c8ad12180fcdfadc20cd8855cdef82cd81b820593d9f18b52f2584f91a0b87",
     "beforeBytes": 864098,
     "beforeSha256": "624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba",
     "pairs": [
@@ -84,6 +84,10 @@
       {
         "current": "    \"source-gn-result.json\",\n  ];\n  for (const leaf of newLeaves)\n    assert(\n      patterns.includes(qualificationRecordRoot + prefixPattern + leaf),\n      leaf,\n    );\n  for (const leaf of [\n    ...writers.progressFiles,\n    writers.failureFile,\n",
         "previous": "    \"source-gn-result.json\",\n  ];\n  for (const leaf of newLeaves)\n    assert(patterns.includes(prefixPattern + leaf), leaf);\n  for (const leaf of [\n    ...writers.progressFiles,\n    writers.failureFile,\n"
+      },
+      {
+        "current": "  assert(driver.includes(\"limits.bytes <= limits.cap\"));\n  for (const row of commands)\n    for (const stream of [\"stdout\", \"stderr\"]) {\n      const exact = `${qualificationRecordRoot}.artifacts/windows-arm-full-sdk-*/source-gn-logs/${row.role}.${stream}.log`;\n      assert.equal(patterns.filter((pattern) => pattern === exact).length, 1);\n    }\n  assert(\n",
+        "previous": "  assert(driver.includes(\"limits.bytes <= limits.cap\"));\n  for (const row of commands)\n    for (const stream of [\"stdout\", \"stderr\"]) {\n      const exact = `.artifacts/windows-arm-full-sdk-*/source-gn-logs/${row.role}.${stream}.log`;\n      assert.equal(patterns.filter((pattern) => pattern === exact).length, 1);\n    }\n  assert(\n"
       }
     ]
   },

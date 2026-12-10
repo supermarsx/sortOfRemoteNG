@@ -13888,7 +13888,7 @@ test("FULL actual fixed command vector writers are all retained by exact allowli
   assert(driver.includes("limits.bytes <= limits.cap"));
   for (const row of commands)
     for (const stream of ["stdout", "stderr"]) {
-      const exact = `.artifacts/windows-arm-full-sdk-*/source-gn-logs/${row.role}.${stream}.log`;
+      const exact = `${qualificationRecordRoot}.artifacts/windows-arm-full-sdk-*/source-gn-logs/${row.role}.${stream}.log`;
       assert.equal(patterns.filter((pattern) => pattern === exact).length, 1);
     }
   assert(
