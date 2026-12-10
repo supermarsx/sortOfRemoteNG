@@ -1136,68 +1136,6 @@ async function packageSdk(job) {
     ),
   };
 }
-// BEGIN SHORT COMPILE ALIAS
-// In-tree x64 host tools (dawn directx-shader-compiler clang-tblgen) embed Chromium's default manifest, which is
-// not longPathAware, so the workflow's LongPathsEnabled policy never applies to them. Below the 122-character
-// real checkout their gen/ and src/ operands pass MAX_PATH (run 47645196484: 16 failed -inc actions; every
-// failing operand resolves to >= 260 characters, every passing one to <= 259). A per-session DOS device for the
-// unchanged source-checkout directory gives the compile a short cwd. Siso's EvalSymlinks keeps a DOS device,
-// while it would resolve a junction back to the long path. No file moves, so the sealed tree and the fixed
-// role vectors are unchanged; only the cwd of the one compile child is the alias.
-const COMPILE_ALIAS = "S:";
-const COMPILE_ALIAS_DEFINE =
-  "import ctypes,sys;k=ctypes.WinDLL('kernel32',use_last_error=True);" +
-  "sys.exit(0 if k.DefineDosDeviceW(0,sys.argv[1],sys.argv[2]) else 1)";
-async function compileAlias(job) {
-  const { token, state: s } = job,
-    real = path.join(s.root, "source-checkout"),
-    alias = COMPILE_ALIAS + "\\";
-  need(
-    job.vector["cef-engine"].cwd === path.join(real, "src"),
-    "COMPILE_ALIAS",
-  );
-  const identity = async (file) => {
-    const info = await fs.stat(file, { bigint: true });
-    need(info.isDirectory(), "COMPILE_ALIAS");
-    return info.dev + ":" + info.ino;
-  };
-  let defined = true;
-  try {
-    await fs.stat(alias);
-  } catch (error) {
-    need(error?.code === "ENOENT", "COMPILE_ALIAS");
-    defined = false;
-  }
-  if (!defined) {
-    const code = await new Promise((resolve, reject) => {
-      const child = spawn(
-        job.profile.python.path,
-        ["-I", "-B", "-c", COMPILE_ALIAS_DEFINE, COMPILE_ALIAS, real],
-        {
-          cwd: s.root,
-          env: job.environment,
-          shell: false,
-          detached: false,
-          windowsHide: true,
-          stdio: ["ignore", "inherit", "inherit"],
-        },
-      );
-      child.once("error", reject);
-      child.once("close", resolve);
-    });
-    need(code === 0, "COMPILE_ALIAS");
-  }
-  // An existing S: is accepted only when it already is this exact directory.
-  need((await identity(alias)) === (await identity(real)), "COMPILE_ALIAS");
-  need(
-    (await identity(alias + "src")) ===
-      (await identity(job.vector["cef-engine"].cwd)),
-    "COMPILE_ALIAS",
-  );
-  check(token);
-  return alias + "src";
-}
-// END SHORT COMPILE ALIAS
 async function execute(job) {
   const { token, state: s } = job,
     role = s.packet.role;
@@ -1242,11 +1180,7 @@ async function execute(job) {
           TMP: path.join(s.root, "tmp"),
         }
       : job.environment;
-    const command =
-      role === "cef-engine"
-        ? { ...job.vector[role], cwd: await compileAlias(job) }
-        : job.vector[role];
-    await runFixed(token, command, environment);
+    await runFixed(token, job.vector[role], environment);
     if (role === "probe-clang" || role === "probe-link") {
       const file = path.join(
           s.root,

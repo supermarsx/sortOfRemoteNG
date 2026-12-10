@@ -5,7 +5,10 @@ import path from "node:path";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { withoutHooksBudget } from "./helpers/cefWindowsEngineHostHistory.mjs";
+import {
+  withoutHooksBudget,
+  withoutShortCheckout,
+} from "./helpers/cefWindowsEngineHostHistory.mjs";
 
 // Run 44719551671 (continuation of 44663463953) spent 4375 s before the hooks/GN
 // stage, then needed about 58 min to reach graph-inventory: dependency hooks,
@@ -203,7 +206,7 @@ test("FULL hooks5400 profile, driver, controller and Python pin move together wi
     "full_sdk_source.py",
   ]) {
     const file = dir + leaf,
-      current = await read(leaf),
+      current = withoutShortCheckout(await read(leaf), file),
       spec = specs[file],
       previous = withoutHooksBudget(current, file);
     assert.equal(sha(current), spec.sha256);

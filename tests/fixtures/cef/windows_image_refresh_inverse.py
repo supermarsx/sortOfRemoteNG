@@ -12,6 +12,7 @@ RESTORE_INPUT_SPECS = json.loads(Path(__file__).with_name('windows_restore_input
 SOURCE_CPU_SPECS = json.loads(Path(__file__).with_name('windows_source_cpu_history.json').read_text(encoding='utf-8'))
 GCS_ENTRIES_SPECS = json.loads(Path(__file__).with_name('windows_gcs_entries_history.json').read_text(encoding='utf-8'))
 COMPILE_ALIAS_SPECS = json.loads(Path(__file__).with_name('windows_compile_alias_history.json').read_text(encoding='utf-8'))
+SHORT_CHECKOUT_SPECS = json.loads(Path(__file__).with_name('windows_short_checkout_history.json').read_text(encoding='utf-8'))
 SPECS = json.loads(Path(__file__).with_suffix('.json').read_text())
 NAMES = {'driver':'native/windows-arm-full-sdk/full-sdk-source-driver.mjs','controller':'native/windows-arm-full-sdk/full_sdk_control.mjs','python':'native/windows-arm-full-sdk/full_sdk_source.py','producer':'native/windows-arm-full-sdk/producer.py','profile':'native/windows-arm-full-sdk/full-sdk-source-profile.json'}
 
@@ -44,8 +45,7 @@ def exact_history_prefix(raw, file, specs, label):
 
 
 def compile_alias_prefix(raw, file):
-    # Outermost layer: the restore allowance for a reordered .gcs_entries; then the short DOS-device
-    # cwd for the cef-engine compile.
+    raw = exact_history_prefix(raw, file, SHORT_CHECKOUT_SPECS, 'SHORT_CHECKOUT')
     raw = exact_history_prefix(raw, file, GCS_ENTRIES_SPECS, 'GCS_ENTRIES')
     return exact_history_prefix(raw, file, COMPILE_ALIAS_SPECS, 'COMPILE_ALIAS')
 

@@ -1257,12 +1257,14 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
 REVIEWED_RESTORE = dict(
     run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',
     producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',
+    workflowPin=dict(bytes=12353, sha256='885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae'),
     record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),
     artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))
 REVIEWED_RESTORE_FILES = {
     'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),
     'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),
     'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),
+    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (306889, '96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812'),
     'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),
     'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),
     'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),
@@ -1301,7 +1303,8 @@ def transport_download(client, prior_run, prior_attempt, image):
             need(prior['head_sha'] == REVIEWED_RESTORE['head'], 'PRIOR_BINDING')
             prior_inputs = _reviewed_prior_inputs(prior_inputs)
         prior_producer = producer_digest(prior_inputs)
-        _tree(client, prior['head_sha'], prior_inputs, policy['workflowPin'])
+        prior_workflow = REVIEWED_RESTORE['workflowPin'] if reviewed else policy['workflowPin']
+        _tree(client, prior['head_sha'], prior_inputs, prior_workflow)
     temp = REPO.parent.parent / '_temp'
     need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')
     inputs._directory(temp.lstat())

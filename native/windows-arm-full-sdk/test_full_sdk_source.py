@@ -1010,6 +1010,16 @@ class Interfaces(unittest.TestCase):
         with self.assertRaises(subject.Denied):
             subject.approve_source_job_command(value['worker'], root, self.context)
 
+    def test_short_checkout_projects_both_commands_on_the_physical_drive(self):
+        checkout = 'D:/a/s/r'
+        root = checkout + '/.artifacts/windows-arm-full-sdk-12345678-1234-4123-8123-123456789abc'
+        value = subject.command_projection(self.context, root, 'a' * 64, self.raw)
+        self.assertEqual(value['launcher'][3], checkout + '/' + self.p['launcher'])
+        self.assertEqual(value['worker'][3], checkout + '/' + self.p['driver'])
+        self.assertLess(len(root + '/source-checkout/src/out/Release_GN_arm64/gen/'
+                            'third_party/dawn/third_party/directx-shader-compiler/tools/clang/include/'
+                            'clang/Basic/DiagnosticSerializationKinds.inc.d'), 260)
+
     def test_original_ends_are_preserved_and_backward_wall_cannot_extend_mono(self):
         value = subject.phase_budget(21600, 21600, 7200, 7200, 100, 100)
         self.assertEqual(value['workSeconds'], 6950)

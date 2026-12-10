@@ -12738,6 +12738,9 @@ test("source child diagnostic closed code signal and byte bounds remain DATA and
   );
 });
 
+const qualificationRecordRoot =
+  "${{ steps.short_checkout.outputs.path || github.workspace }}/";
+
 test("full SDK retention includes hidden owned bounded source logs and immutable seal without broad source or environment capture", async () => {
   const workflow = (
     await read(".github/workflows/windows-arm-full-sdk.yml")
@@ -12808,7 +12811,9 @@ test("full SDK retention includes hidden owned bounded source logs and immutable
       "source-gn-logs/restore-checkpoint.stdout.log",
       "source-gn-logs/restore-checkpoint.stderr.log",
       "source-gn-logs/source-deadline.json",
-    ].map((s) => ".artifacts/windows-arm-full-sdk-*/" + s),
+    ].map(
+      (s) => qualificationRecordRoot + ".artifacts/windows-arm-full-sdk-*/" + s,
+    ),
   );
   assert(
     paths.every(
@@ -12894,8 +12899,8 @@ print(json.dumps(dict(roles=list(roles),setup=setupname,failureFile=name,failure
   const covered = (leaf) =>
     patterns.some((pattern) =>
       path.posix.matchesGlob(
-        ".artifacts/windows-arm-full-sdk-owned/" + leaf,
-        pattern,
+        "D:/a/s/r/.artifacts/windows-arm-full-sdk-owned/" + leaf,
+        pattern.replace(qualificationRecordRoot, "D:/a/s/r/"),
       ),
     );
   const newLeaves = [
@@ -12908,7 +12913,10 @@ print(json.dumps(dict(roles=list(roles),setup=setupname,failureFile=name,failure
     "source-gn-result.json",
   ];
   for (const leaf of newLeaves)
-    assert(patterns.includes(prefixPattern + leaf), leaf);
+    assert(
+      patterns.includes(qualificationRecordRoot + prefixPattern + leaf),
+      leaf,
+    );
   for (const leaf of [
     ...writers.progressFiles,
     writers.failureFile,

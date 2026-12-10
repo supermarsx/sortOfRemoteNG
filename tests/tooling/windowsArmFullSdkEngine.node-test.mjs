@@ -99,23 +99,11 @@ test("actual existing recipe and probe policy produce exact fixed engine package
       commands,
     );
   assert.deepEqual(Array.from(actual["cef-engine"].args), commands[1].args);
-  // The fixed vectors keep the real checkout; only the one compile child runs
-  // from the short DOS-device alias, after it is proven to be that directory.
+  // The compile uses the physical checkout, so realpath and argv share a drive.
   assert.equal(actual["cef-engine"].cwd, chromium);
-  assert(source.includes('const COMPILE_ALIAS = "S:";'));
   assert(
-    source.includes(
-      "        ? { ...job.vector[role], cwd: await compileAlias(job) }\n" +
-        "        : job.vector[role];\n" +
-        "    await runFixed(token, command, environment);",
-    ),
+    source.includes("await runFixed(token, job.vector[role], environment);"),
   );
-  assert(
-    source.includes(
-      'need((await identity(alias)) === (await identity(real)), "COMPILE_ALIAS");',
-    ),
-  );
-  assert(source.includes('  return alias + "src";'));
   assert.deepEqual(commands[1].args.slice(-5), [
     "-C",
     "out/Release_GN_arm64",

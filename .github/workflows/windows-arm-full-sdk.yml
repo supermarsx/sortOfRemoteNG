@@ -62,13 +62,24 @@ jobs:
           node-version-file: ".node-version"
           architecture: x64
           cache: ""
+      - name: Create a short physical checkout for the native SDK
+        id: short_checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)
+          if ($runnerRoot -cnotmatch '^[A-Z]:\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }
+          $shortParent = Join-Path $runnerRoot 's'
+          New-Item -ItemType Directory -Path $shortParent | Out-Null
+          $shortCheckout = Join-Path $shortParent 'r'
+          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "path=$shortCheckout" >> $env:GITHUB_OUTPUT
       - name: Enable Win32 long paths for the native compile
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # The Release_GN_arm64 checkout root is 144 characters, so third_party/dawn directx-shader-compiler
-          # tblgen outputs pass 260. The fixed checkout path cannot be shortened; processes started after this
-          # step honor long paths (their manifests are longPathAware).
+          # Keep long paths enabled for tools that opt in through their manifests.
           $fsKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
           Set-ItemProperty -Path $fsKey -Name LongPathsEnabled -Type DWord -Value 1
           if ((Get-ItemPropertyValue -Path $fsKey -Name LongPathsEnabled) -ne 1) { throw 'FULL_SDK_LONG_PATHS' }
@@ -88,6 +99,7 @@ jobs:
       - name: Authenticate and download exact prior successful checkpoint
         if: inputs.restore_run != '0'
         shell: pwsh
+        working-directory: ${{ steps.short_checkout.outputs.path }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -97,6 +109,7 @@ jobs:
       - name: Produce verified SDK or seal a native deadline checkpoint
         id: producer
         shell: pwsh
+        working-directory: ${{ steps.short_checkout.outputs.path }}
         run: |
           $ErrorActionPreference = 'Stop'
           node --disable-proto=throw --no-addons native/windows-arm-full-sdk/full_sdk_control.mjs --execute
@@ -104,6 +117,7 @@ jobs:
       - name: Upload and seal exact completed output
         id: transport
         shell: pwsh
+        working-directory: ${{ steps.short_checkout.outputs.path }}
         env:
           GH_TOKEN: ${{ github.token }}
           CEF_FULLSDK_OUTPUT_ROOT: ${{ steps.producer.outputs.root }}
@@ -149,45 +163,45 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
           path: |
-            .artifacts/windows-arm-full-sdk-*/full-sdk-controller-result.json
-            .artifacts/windows-arm-full-sdk-*/full-source-*.json
-            .artifacts/windows-arm-full-sdk-*/full-metadata-result.json
-            .artifacts/windows-arm-full-sdk-*/sdk-data-result.json
-            .artifacts/windows-arm-full-sdk-*/llvm-data-result.json
-            .artifacts/windows-arm-full-sdk-*/rust-archive-result.json
-            .artifacts/windows-arm-full-sdk-*/gn-archive-result.json
-            .artifacts/windows-arm-full-sdk-*/siso-archive-result.json
-            .artifacts/windows-arm-full-sdk-*/materialize-result.json
-            .artifacts/windows-arm-full-sdk-*/runtime-closure-result.json
-            .artifacts/windows-arm-full-sdk-*/runtime-progress-[0-9][0-9][0-9]-result.json
-            .artifacts/windows-arm-full-sdk-*/source-setup-verification-result.json
-            .artifacts/windows-arm-full-sdk-*/source-phase-result.json
-            .artifacts/windows-arm-full-sdk-*/source-progress-metadata-result.json
-            .artifacts/windows-arm-full-sdk-*/source-deadline-result.json
-            .artifacts/windows-arm-full-sdk-*/source-gn-result.json
-            .artifacts/windows-arm-full-sdk-*/source-launcher.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-launcher.stderr.log
-            .artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.json
-            .artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.log
-            .artifacts/windows-arm-full-sdk-*/jobs/*/receipt.json
-            .artifacts/windows-arm-full-sdk-*/jobs/*/stdout.log
-            .artifacts/windows-arm-full-sdk-*/jobs/*/stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stdout.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stderr.log
-            .artifacts/windows-arm-full-sdk-*/source-gn-logs/source-deadline.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-controller-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-source-*.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-metadata-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/sdk-data-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/llvm-data-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/rust-archive-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/gn-archive-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/siso-archive-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/materialize-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/runtime-closure-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/runtime-progress-[0-9][0-9][0-9]-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-setup-verification-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-phase-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-progress-metadata-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-deadline-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-result.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-launcher.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-launcher.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/receipt.json
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stdout.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stderr.log
+            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/source-deadline.json

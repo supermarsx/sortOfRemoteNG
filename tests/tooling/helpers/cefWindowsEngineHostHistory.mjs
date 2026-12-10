@@ -87,10 +87,19 @@ const gcsEntriesSpecs = JSON.parse(
     "utf8",
   ),
 );
+const shortCheckoutSpecs = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../fixtures/cef/windows_short_checkout_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 function withoutHistoricalInputs(text, file, history) {
   const spec = history[file];
   if (!spec) return text;
-  const normal = file.startsWith("tests/")
+  const normal = file.startsWith("tests/") || file.endsWith(".yml")
     ? text.replaceAll("\r\n", "\n")
     : text;
   if (sha(normal) !== spec.sha256) return text;
@@ -104,10 +113,14 @@ function withoutHistoricalInputs(text, file, history) {
   assert.equal(sha(text), spec.beforeSha256);
   return text;
 }
+export function withoutShortCheckout(text, file) {
+  return withoutHistoricalInputs(text, file, shortCheckoutSpecs);
+}
 // Only exact whole files enter each historical inverse.
 export function withoutHooksBudget(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
+  text = withoutShortCheckout(text, file);
   text = withoutHistoricalInputs(text, file, gcsEntriesSpecs);
   text = withoutHistoricalInputs(text, file, compileAliasSpecs);
   text = withoutHistoricalInputs(text, file, sourceCpuSpecs);

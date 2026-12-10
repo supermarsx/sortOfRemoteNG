@@ -1,0 +1,142 @@
+{
+  ".github/workflows/windows-arm-full-sdk.yml": {
+    "bytes": 15627,
+    "sha256": "3eb66722518c4311e54158bb606219fba8d63f0f5aa4fe315b3d218004757633",
+    "beforeBytes": 12353,
+    "beforeSha256": "885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae",
+    "pairs": [
+      {
+        "current": "          node-version-file: \".node-version\"\n          architecture: x64\n          cache: \"\"\n      - name: Create a short physical checkout for the native SDK\n        id: short_checkout\n        shell: pwsh\n        run: |\n          $ErrorActionPreference = 'Stop'\n          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)\n          if ($runnerRoot -cnotmatch '^[A-Z]:\\\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }\n          $shortParent = Join-Path $runnerRoot 's'\n          New-Item -ItemType Directory -Path $shortParent | Out-Null\n          $shortCheckout = Join-Path $shortParent 'r'\n          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          \"path=$shortCheckout\" >> $env:GITHUB_OUTPUT\n      - name: Enable Win32 long paths for the native compile\n        shell: pwsh\n        run: |\n          $ErrorActionPreference = 'Stop'\n          # Keep long paths enabled for tools that opt in through their manifests.\n          $fsKey = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem'\n          Set-ItemProperty -Path $fsKey -Name LongPathsEnabled -Type DWord -Value 1\n          if ((Get-ItemPropertyValue -Path $fsKey -Name LongPathsEnabled) -ne 1) { throw 'FULL_SDK_LONG_PATHS' }\n",
+        "previous": "          node-version-file: \".node-version\"\n          architecture: x64\n          cache: \"\"\n      - name: Enable Win32 long paths for the native compile\n        shell: pwsh\n        run: |\n          $ErrorActionPreference = 'Stop'\n          # The Release_GN_arm64 checkout root is 144 characters, so third_party/dawn directx-shader-compiler\n          # tblgen outputs pass 260. The fixed checkout path cannot be shortened; processes started after this\n          # step honor long paths (their manifests are longPathAware).\n          $fsKey = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem'\n          Set-ItemProperty -Path $fsKey -Name LongPathsEnabled -Type DWord -Value 1\n          if ((Get-ItemPropertyValue -Path $fsKey -Name LongPathsEnabled) -ne 1) { throw 'FULL_SDK_LONG_PATHS' }\n"
+      },
+      {
+        "current": "      - name: Authenticate and download exact prior successful checkpoint\n        if: inputs.restore_run != '0'\n        shell: pwsh\n        working-directory: ${{ steps.short_checkout.outputs.path }}\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n",
+        "previous": "      - name: Authenticate and download exact prior successful checkpoint\n        if: inputs.restore_run != '0'\n        shell: pwsh\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n"
+      },
+      {
+        "current": "      - name: Produce verified SDK or seal a native deadline checkpoint\n        id: producer\n        shell: pwsh\n        working-directory: ${{ steps.short_checkout.outputs.path }}\n        run: |\n          $ErrorActionPreference = 'Stop'\n          node --disable-proto=throw --no-addons native/windows-arm-full-sdk/full_sdk_control.mjs --execute\n",
+        "previous": "      - name: Produce verified SDK or seal a native deadline checkpoint\n        id: producer\n        shell: pwsh\n        run: |\n          $ErrorActionPreference = 'Stop'\n          node --disable-proto=throw --no-addons native/windows-arm-full-sdk/full_sdk_control.mjs --execute\n"
+      },
+      {
+        "current": "      - name: Upload and seal exact completed output\n        id: transport\n        shell: pwsh\n        working-directory: ${{ steps.short_checkout.outputs.path }}\n        env:\n          GH_TOKEN: ${{ github.token }}\n          CEF_FULLSDK_OUTPUT_ROOT: ${{ steps.producer.outputs.root }}\n",
+        "previous": "      - name: Upload and seal exact completed output\n        id: transport\n        shell: pwsh\n        env:\n          GH_TOKEN: ${{ github.token }}\n          CEF_FULLSDK_OUTPUT_ROOT: ${{ steps.producer.outputs.root }}\n"
+      },
+      {
+        "current": "          if-no-files-found: ignore\n          retention-days: 7\n          path: |\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-controller-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-source-*.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-metadata-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/sdk-data-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/llvm-data-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/rust-archive-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/gn-archive-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/siso-archive-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/materialize-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/runtime-closure-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/runtime-progress-[0-9][0-9][0-9]-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-setup-verification-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-phase-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-progress-metadata-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-deadline-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-result.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-launcher.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-launcher.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/receipt.json\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/jobs/*/stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stdout.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stderr.log\n            ${{ steps.short_checkout.outputs.path || github.workspace }}/.artifacts/windows-arm-full-sdk-*/source-gn-logs/source-deadline.json\n",
+        "previous": "          if-no-files-found: ignore\n          retention-days: 7\n          path: |\n            .artifacts/windows-arm-full-sdk-*/full-sdk-controller-result.json\n            .artifacts/windows-arm-full-sdk-*/full-source-*.json\n            .artifacts/windows-arm-full-sdk-*/full-metadata-result.json\n            .artifacts/windows-arm-full-sdk-*/sdk-data-result.json\n            .artifacts/windows-arm-full-sdk-*/llvm-data-result.json\n            .artifacts/windows-arm-full-sdk-*/rust-archive-result.json\n            .artifacts/windows-arm-full-sdk-*/gn-archive-result.json\n            .artifacts/windows-arm-full-sdk-*/siso-archive-result.json\n            .artifacts/windows-arm-full-sdk-*/materialize-result.json\n            .artifacts/windows-arm-full-sdk-*/runtime-closure-result.json\n            .artifacts/windows-arm-full-sdk-*/runtime-progress-[0-9][0-9][0-9]-result.json\n            .artifacts/windows-arm-full-sdk-*/source-setup-verification-result.json\n            .artifacts/windows-arm-full-sdk-*/source-phase-result.json\n            .artifacts/windows-arm-full-sdk-*/source-progress-metadata-result.json\n            .artifacts/windows-arm-full-sdk-*/source-deadline-result.json\n            .artifacts/windows-arm-full-sdk-*/source-gn-result.json\n            .artifacts/windows-arm-full-sdk-*/source-launcher.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-launcher.stderr.log\n            .artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.json\n            .artifacts/windows-arm-full-sdk-*/full-sdk-engine-*.log\n            .artifacts/windows-arm-full-sdk-*/jobs/*/receipt.json\n            .artifacts/windows-arm-full-sdk-*/jobs/*/stdout.log\n            .artifacts/windows-arm-full-sdk-*/jobs/*/stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/sync.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/hook-projection.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/dependency-hooks.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x86.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-x64.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/setup-arm64.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/verify-setup.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/cef-gn.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stdout.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/restore-checkpoint.stderr.log\n            .artifacts/windows-arm-full-sdk-*/source-gn-logs/source-deadline.json\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "51043fd641141db361995d5aa5415101916579979e2b67b00181b9236ea74818",
+    "beforeBytes": 27528,
+    "beforeSha256": "b9a57c84d9480b95355d3ca0d893e90324c25bf3e639f009a9faf0e14b838153",
+    "pairs": [
+      {
+        "current": "{\"bytes\":121690,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"af267e8c1db09b7ea943281b0b7a4bc151f13ac7730a90e2404d7ae4d87b62dd\"}",
+        "previous": "{\"bytes\":121351,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"c761c2f45b0ab17b74f1b8c9049696342a189fcf7758c04fc220cd827d33497c\"}"
+      },
+      {
+        "current": "{\"bytes\":42282,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c\"}",
+        "previous": "{\"bytes\":44874,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"f4e68f22e397462668a2602cea814748eeb01682b5170a1ef5ad9ff64f4bb41e\"}"
+      },
+      {
+        "current": "{\"bytes\":306898,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca\"}",
+        "previous": "{\"bytes\":306889,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812\"}"
+      },
+      {
+        "current": "{\"bytes\":36197,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"e0c552561c0805e9b2bee553b2af60ff4963797f6f07e6729b7bcf8f0eca0564\"}",
+        "previous": "{\"bytes\":36189,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"d078777703e9dac80ec27791bbdb38afe79b5d553d18cff4cd8807d46fb91d47\"}"
+      },
+      {
+        "current": "{\"bytes\":527684,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"e201d76f6d77fd2a9fbf835ae186239764598191dc6b349227aad800d5b8d34c\"}",
+        "previous": "{\"bytes\":526956,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"4946a09a174bc3b74157654ff49b8b7de2118755ad0b2281b1c20b6d942771fa\"}"
+      },
+      {
+        "current": "{\"bytes\":864337,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"3e8730477ae753c5c23d8fd68ad4028d765964f923c6885ffb4d6195841dd4ba\"}",
+        "previous": "{\"bytes\":864098,\"path\":\"tests/tooling/windowsArmFullSdk.node-test.mjs\",\"sha256\":\"624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba\"}"
+      },
+      {
+        "current": "{\"bytes\":15627,\"sha256\":\"3eb66722518c4311e54158bb606219fba8d63f0f5aa4fe315b3d218004757633\"}",
+        "previous": "{\"bytes\":12353,\"sha256\":\"885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae\"}"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmFullSdk.node-test.mjs": {
+    "bytes": 864337,
+    "sha256": "3e8730477ae753c5c23d8fd68ad4028d765964f923c6885ffb4d6195841dd4ba",
+    "beforeBytes": 864098,
+    "beforeSha256": "624afcf809d72392d29ec9c169c3a772ff8b1bb43c0f37cde05f1114fee311ba",
+    "pairs": [
+      {
+        "current": "  );\n});\n\nconst qualificationRecordRoot =\n  \"${{ steps.short_checkout.outputs.path || github.workspace }}/\";\n\ntest(\"full SDK retention includes hidden owned bounded source logs and immutable seal without broad source or environment capture\", async () => {\n  const workflow = (\n    await read(\".github/workflows/windows-arm-full-sdk.yml\")\n",
+        "previous": "  );\n});\n\ntest(\"full SDK retention includes hidden owned bounded source logs and immutable seal without broad source or environment capture\", async () => {\n  const workflow = (\n    await read(\".github/workflows/windows-arm-full-sdk.yml\")\n"
+      },
+      {
+        "current": "      \"source-gn-logs/restore-checkpoint.stdout.log\",\n      \"source-gn-logs/restore-checkpoint.stderr.log\",\n      \"source-gn-logs/source-deadline.json\",\n    ].map(\n      (s) => qualificationRecordRoot + \".artifacts/windows-arm-full-sdk-*/\" + s,\n    ),\n  );\n  assert(\n    paths.every(\n",
+        "previous": "      \"source-gn-logs/restore-checkpoint.stdout.log\",\n      \"source-gn-logs/restore-checkpoint.stderr.log\",\n      \"source-gn-logs/source-deadline.json\",\n    ].map((s) => \".artifacts/windows-arm-full-sdk-*/\" + s),\n  );\n  assert(\n    paths.every(\n"
+      },
+      {
+        "current": "  const covered = (leaf) =>\n    patterns.some((pattern) =>\n      path.posix.matchesGlob(\n        \"D:/a/s/r/.artifacts/windows-arm-full-sdk-owned/\" + leaf,\n        pattern.replace(qualificationRecordRoot, \"D:/a/s/r/\"),\n      ),\n    );\n  const newLeaves = [\n",
+        "previous": "  const covered = (leaf) =>\n    patterns.some((pattern) =>\n      path.posix.matchesGlob(\n        \".artifacts/windows-arm-full-sdk-owned/\" + leaf,\n        pattern,\n      ),\n    );\n  const newLeaves = [\n"
+      },
+      {
+        "current": "    \"source-gn-result.json\",\n  ];\n  for (const leaf of newLeaves)\n    assert(\n      patterns.includes(qualificationRecordRoot + prefixPattern + leaf),\n      leaf,\n    );\n  for (const leaf of [\n    ...writers.progressFiles,\n    writers.failureFile,\n",
+        "previous": "    \"source-gn-result.json\",\n  ];\n  for (const leaf of newLeaves)\n    assert(patterns.includes(prefixPattern + leaf), leaf);\n  for (const leaf of [\n    ...writers.progressFiles,\n    writers.failureFile,\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/compiled_checkpoint.py": {
+    "bytes": 121690,
+    "sha256": "af267e8c1db09b7ea943281b0b7a4bc151f13ac7730a90e2404d7ae4d87b62dd",
+    "beforeBytes": 121351,
+    "beforeSha256": "c761c2f45b0ab17b74f1b8c9049696342a189fcf7758c04fc220cd827d33497c",
+    "pairs": [
+      {
+        "current": "REVIEWED_RESTORE = dict(\n    run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',\n    producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',\n    workflowPin=dict(bytes=12353, sha256='885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae'),\n    record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),\n    artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (306889, '96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),\n    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),\n",
+        "previous": "REVIEWED_RESTORE = dict(\n    run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',\n    producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',\n    record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),\n    artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),\n    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),\n"
+      },
+      {
+        "current": "            need(prior['head_sha'] == REVIEWED_RESTORE['head'], 'PRIOR_BINDING')\n            prior_inputs = _reviewed_prior_inputs(prior_inputs)\n        prior_producer = producer_digest(prior_inputs)\n        prior_workflow = REVIEWED_RESTORE['workflowPin'] if reviewed else policy['workflowPin']\n        _tree(client, prior['head_sha'], prior_inputs, prior_workflow)\n    temp = REPO.parent.parent / '_temp'\n    need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')\n    inputs._directory(temp.lstat())\n",
+        "previous": "            need(prior['head_sha'] == REVIEWED_RESTORE['head'], 'PRIOR_BINDING')\n            prior_inputs = _reviewed_prior_inputs(prior_inputs)\n        prior_producer = producer_digest(prior_inputs)\n        _tree(client, prior['head_sha'], prior_inputs, policy['workflowPin'])\n    temp = REPO.parent.parent / '_temp'\n    need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')\n    inputs._directory(temp.lstat())\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full-sdk-source-driver.mjs": {
+    "bytes": 306898,
+    "sha256": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca",
+    "beforeBytes": 306889,
+    "beforeSha256": "96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812",
+    "pairs": [
+      {
+        "current": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/a\\/(?:s\\/r|sortOfRemoteNG\\/sortOfRemoteNG)\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n",
+        "previous": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/a\\/sortOfRemoteNG\\/sortOfRemoteNG\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_source.py": {
+    "bytes": 36197,
+    "sha256": "e0c552561c0805e9b2bee553b2af60ff4963797f6f07e6729b7bcf8f0eca0564",
+    "beforeBytes": 36189,
+    "beforeSha256": "d078777703e9dac80ec27791bbdb38afe79b5d553d18cff4cd8807d46fb91d47",
+    "pairs": [
+      {
+        "current": "FULL_SOURCE_ADMITTED = False\nSOURCE_QUALIFICATION_ALLOWED = True\nHEX = re.compile(r'[a-f0-9]{64}')\nROOT = re.compile(r'[A-Z]:/a/(?:s/r|sortOfRemoteNG/sortOfRemoteNG)/\\.artifacts/windows-arm-full-sdk-'\n                  r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')\nFALSE_FIELDS = ('executionAdmitted',\n                'sourceProgramCarryforwardQualified',\n",
+        "previous": "FULL_SOURCE_ADMITTED = False\nSOURCE_QUALIFICATION_ALLOWED = True\nHEX = re.compile(r'[a-f0-9]{64}')\nROOT = re.compile(r'[A-Z]:/a/sortOfRemoteNG/sortOfRemoteNG/\\.artifacts/windows-arm-full-sdk-'\n                  r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')\nFALSE_FIELDS = ('executionAdmitted',\n                'sourceProgramCarryforwardQualified',\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_full_sdk_source.py": {
+    "bytes": 527684,
+    "sha256": "e201d76f6d77fd2a9fbf835ae186239764598191dc6b349227aad800d5b8d34c",
+    "beforeBytes": 526956,
+    "beforeSha256": "4946a09a174bc3b74157654ff49b8b7de2118755ad0b2281b1c20b6d942771fa",
+    "pairs": [
+      {
+        "current": "        with self.assertRaises(subject.Denied):\n            subject.approve_source_job_command(value['worker'], root, self.context)\n\n    def test_short_checkout_projects_both_commands_on_the_physical_drive(self):\n        checkout = 'D:/a/s/r'\n        root = checkout + '/.artifacts/windows-arm-full-sdk-12345678-1234-4123-8123-123456789abc'\n        value = subject.command_projection(self.context, root, 'a' * 64, self.raw)\n        self.assertEqual(value['launcher'][3], checkout + '/' + self.p['launcher'])\n        self.assertEqual(value['worker'][3], checkout + '/' + self.p['driver'])\n        self.assertLess(len(root + '/source-checkout/src/out/Release_GN_arm64/gen/'\n                            'third_party/dawn/third_party/directx-shader-compiler/tools/clang/include/'\n                            'clang/Basic/DiagnosticSerializationKinds.inc.d'), 260)\n\n    def test_original_ends_are_preserved_and_backward_wall_cannot_extend_mono(self):\n        value = subject.phase_budget(21600, 21600, 7200, 7200, 100, 100)\n        self.assertEqual(value['workSeconds'], 6950)\n",
+        "previous": "        with self.assertRaises(subject.Denied):\n            subject.approve_source_job_command(value['worker'], root, self.context)\n\n    def test_original_ends_are_preserved_and_backward_wall_cannot_extend_mono(self):\n        value = subject.phase_budget(21600, 21600, 7200, 7200, 100, 100)\n        self.assertEqual(value['workSeconds'], 6950)\n"
+      }
+    ]
+  }
+}
