@@ -184,3 +184,77 @@ jobs:
               Start-Sleep -Seconds 15
             }
           }
+
+  native-package-smoke:
+    name: Chocolatey MSI install and uninstall
+    needs: [package-feed, verify-package-feed]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Get this run's package and release identity
+        uses: actions/download-artifact@v8
+        with:
+          name: sortofremoteng-package-feed
+          path: ./verified-feed
+
+      - name: Install the exact hosted package on the disposable x64 runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $id = 'mariana.sortofremoteng'
+          $base = 'https://supermarsx.github.io/sortOfRemoteNG/package-feed'
+          $package = @(Get-Content -Raw ./verified-feed/catalog.json | ConvertFrom-Json).packages
+          if (@($package).Count -ne 1 -or $package.id.ToLowerInvariant() -ne $id -or $package.version -notmatch '^[0-9]{2}\.[1-9][0-9]*\.0$') {
+            throw 'Unexpected release identity in the workflow artifact.'
+          }
+          $version = $package.version
+          $filename = "$id.$version.nupkg"
+          $expected = (Get-FileHash -LiteralPath "./verified-feed/nupkg/$filename").Hash
+          $local = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'sortofremoteng-own-feed')).FullName
+          $download = Join-Path $local $filename
+          for ($attempt = 1; $attempt -le 8; $attempt++) {
+            try {
+              $uri = "$base/nupkg/$($filename)?run=$env:GITHUB_RUN_ID&attempt=$attempt"
+              Invoke-WebRequest -Uri $uri -OutFile $download
+              if ((Get-FileHash -LiteralPath $download).Hash -ne $expected) {
+                throw 'Hosted package does not match this workflow artifact.'
+              }
+              break
+            } catch {
+              if ($attempt -eq 8) { throw }
+              Start-Sleep -Seconds 15
+            }
+          }
+
+          $roots = @(
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+            'HKLM:\Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+          )
+          $existing = @($roots | ForEach-Object {
+            Get-ItemProperty -Path "$_\*" -ErrorAction SilentlyContinue
+          } | Where-Object { $_.DisplayName -eq 'sortOfRemoteNG' })
+          if ($existing.Count) { throw 'Refusing to run against an existing installation.' }
+
+          choco install $id --source $local --version $version --yes --no-progress --execution-timeout=900
+          if ($LASTEXITCODE -notin @(0, 1641, 3010)) { throw "Chocolatey install failed: $LASTEXITCODE" }
+          $marker = Join-Path $env:ChocolateyInstall "lib\$id\tools\installed-msi-product-code.txt"
+          $code = (Get-Content -LiteralPath $marker -Raw).Trim()
+          if ($code -notmatch '^\{[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}\}$') {
+            throw 'Invalid installed MSI ProductCode marker.'
+          }
+          $registered = @($roots | ForEach-Object {
+            Get-ItemProperty -LiteralPath (Join-Path $_ $code) -ErrorAction SilentlyContinue
+          })
+          if ($registered.Count -ne 1 -or $registered[0].DisplayName -cne 'sortOfRemoteNG' -or
+              $registered[0].DisplayVersion -cne $version -or $registered[0].Publisher -cne 'sortofremote') {
+            throw "MSI registration did not match sortOfRemoteNG $version ($code)."
+          }
+          Write-Host "Verified installed sortOfRemoteNG $version ($code) from the exact hosted package."
+
+          choco uninstall $id --version $version --yes --no-progress --execution-timeout=900
+          if ($LASTEXITCODE -notin @(0, 1641, 3010)) { throw "Chocolatey uninstall failed: $LASTEXITCODE" }
+          if (($roots | ForEach-Object { Test-Path -LiteralPath (Join-Path $_ $code) }) -contains $true) {
+            throw 'The exact product registration remained after uninstall.'
+          }
+          if (Test-Path -LiteralPath $marker) { throw 'Chocolatey left the MSI ProductCode marker behind.' }
+          Write-Host "Verified removal of exact MSI ProductCode $code."
