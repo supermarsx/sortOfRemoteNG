@@ -6,8 +6,19 @@ on:
     paths:
       - ".github/workflows/docs-pages.yml"
       - "docs/**"
+      - "packaging/feed/**"
       - "scripts/ci/check-docs-links.mjs"
       - "scripts/ci/lib/docs-search-validation.mjs"
+  release:
+    types: [published]
+  workflow_run:
+    # GitHub's built-in token may suppress release events; also reconcile
+    # after trusted release workflows and periodically without any new key.
+    workflows: [CI, Rolling Release]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '38 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -15,11 +26,77 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  package-feed:
+    if: >-
+      github.repository == 'supermarsx/sortOfRemoteNG' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' &&
+        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: packaging/feed
+      - name: Test the WinGet protocol gateway
+        run: node --test packaging/feed/worker.test.mjs
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Collect stable package assets by GitHub digest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m unittest discover -s packaging/feed -p 'test_*.py'
+          if ($LASTEXITCODE -ne 0) { throw 'Package generation tests failed.' }
+          python packaging/feed/collect.py --out package-feed
+          if ($LASTEXITCODE -ne 0) { throw 'Release catalog generation failed.' }
+          python packaging/feed/generate_chocolatey.py package-feed/catalog.json choco-src
+          if ($LASTEXITCODE -ne 0) { throw 'Chocolatey source generation failed.' }
+      - name: Pack and index Chocolatey packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = (New-Item -ItemType Directory -Force choco-nupkg).FullName
+          $inputs = @(Get-ChildItem choco-src -Filter '*.nuspec' -File -Recurse)
+          if ($inputs.Count -ne 1) { throw 'Expected one project package.' }
+          foreach ($input in $inputs) {
+            choco pack $input.FullName --outputdirectory $packages
+            if ($LASTEXITCODE -ne 0) { throw "Chocolatey could not pack $($input.Name)." }
+          }
+          if (@(Get-ChildItem $packages -Filter '*.nupkg').Count -ne $inputs.Count) {
+            throw 'Chocolatey package count mismatch.'
+          }
+          $tool = Join-Path $env:RUNNER_TEMP 'sleet'
+          dotnet tool install Sleet --version 8.0.0 --tool-path $tool --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install pinned NuGet feed generator.' }
+          $cfg = Join-Path $env:RUNNER_TEMP 'sortofremoteng-sleet.json'
+          @{ sources = @(@{
+            name = 'sortofremoteng'; type = 'local'
+            path = Join-Path $PWD 'package-feed/chocolatey'
+            baseURI = 'https://supermarsx.github.io/sortOfRemoteNG/package-feed/chocolatey/'
+          }) } | ConvertTo-Json -Depth 5 | Set-Content -Path $cfg -Encoding utf8
+          & (Join-Path $tool 'sleet.exe') push $packages -c $cfg -s sortofremoteng
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path package-feed/chocolatey/index.json)) {
+            throw 'Could not build the static NuGet v3 feed.'
+          }
+          Copy-Item $packages package-feed/nupkg -Recurse
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sortofremoteng-package-feed
+          path: package-feed/
+          if-no-files-found: error
+
   build:
     name: Build documentation
+    needs: package-feed
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +104,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -50,6 +130,12 @@ jobs:
       - name: Validate generated Pages output
         run: node scripts/ci/check-docs-links.mjs --site _site
 
+      - name: Add only the package feed to the documentation artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: sortofremoteng-package-feed
+          path: ./_site/package-feed
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -69,3 +155,32 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  verify-package-feed:
+    name: Verify the deployed Chocolatey feed
+    needs: deploy
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - name: Verify the catalog and native Chocolatey search
+        shell: pwsh
+        run: |
+          $base = 'https://supermarsx.github.io/sortOfRemoteNG/package-feed'
+          $id = 'mariana.sortofremoteng'
+          for ($attempt = 1; $attempt -le 8; $attempt++) {
+            try {
+              $index = Invoke-RestMethod "$base/chocolatey/index.json"
+              $catalog = Invoke-RestMethod "$base/catalog.json"
+              $package = @($catalog.packages)
+              if (-not $index.resources -or $package.Count -ne 1 -or $package[0].id.ToLowerInvariant() -ne $id) {
+                throw 'Expected one sortOfRemoteNG package and NuGet v3 resources.'
+              }
+              $found = choco search $id --exact --source "$base/chocolatey/index.json" --limit-output
+              $expected = '^' + [Regex]::Escape("$id|$($package[0].version)") + '$'
+              if ($LASTEXITCODE -eq 0 -and ($found | Select-String -Quiet -Pattern $expected)) { exit 0 }
+              throw 'Chocolatey did not find the deployed package version.'
+            } catch {
+              if ($attempt -eq 8) { throw }
+              Start-Sleep -Seconds 15
+            }
+          }

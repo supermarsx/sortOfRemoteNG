@@ -14,7 +14,22 @@ Windows installers are available as EXE or MSI; the portable ZIP can be extracte
 
 Not sure about the processor? Check **Settings → System → About** on Windows, **About This Mac** on macOS, or run `uname -m` on Linux. Browser information can be incomplete, especially on Apple silicon or emulated Windows browsers; the chooser never treats it as a hardware check.
 
-Only files actually present in the latest public GitHub release appear as downloads. If the lookup is unavailable, [browse releases directly]({{ site.repository_url }}/releases). This site does not claim Winget, Scoop, Chocolatey, Homebrew, or Flathub app registrations.
+Only files actually present in the latest public GitHub release appear as downloads. If the lookup is unavailable, [browse releases directly]({{ site.repository_url }}/releases). No registration in the public Chocolatey or WinGet catalog is claimed.
+
+## Project-owned Windows package feed
+
+Use the [sortOfRemoteNG Chocolatey feed](https://supermarsx.github.io/sortOfRemoteNG/package-feed/) with Chocolatey 2.0+.
+It installs the native per-machine MSI for x64 or ARM64, pinned to the SHA-256 digest published on GitHub Releases. Run these commands in an elevated PowerShell:
+
+~~~powershell
+choco source add --name=sortofremoteng --source=https://supermarsx.github.io/sortOfRemoteNG/package-feed/chocolatey/index.json
+choco install mariana.sortofremoteng --source=https://supermarsx.github.io/sortOfRemoteNG/package-feed/chocolatey/index.json
+choco upgrade mariana.sortofremoteng --source=https://supermarsx.github.io/sortOfRemoteNG/package-feed/chocolatey/index.json
+~~~
+
+The project-owned source is refreshed after release builds and on a scheduled reconciliation. The package manager handles upgrades for this installation; it does not switch an existing EXE or portable installation to MSI automatically.
+
+**WinGet:** the [project REST gateway]({{ site.repository_url }}/tree/main/packaging/feed) is ready to deploy separately, but the static Pages catalog URL is not directly addable to WinGet. Use the MSI downloads or the Chocolatey feed until an HTTPS REST endpoint has been deployed and verified.
 
 ## Updating an existing installation
 
