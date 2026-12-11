@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from collect import ARCHES, HOME, ID, landing, normalize
+from collect import ARCHES, HOME, ID, WINDOWS_PUBLISHER, WINDOWS_UPGRADE_CODE, landing, normalize
 
 
 def release(tag="26.50"):
@@ -21,6 +21,8 @@ class CollectorTests(unittest.TestCase):
         [pkg] = catalog["packages"]
         self.assertEqual(pkg["id"], ID)
         self.assertEqual(pkg["version"], "26.50.0")
+        self.assertEqual(pkg["windowsPublisher"], WINDOWS_PUBLISHER)
+        self.assertEqual(pkg["windowsUpgradeCode"], WINDOWS_UPGRADE_CODE)
         self.assertEqual([x["architecture"] for x in pkg["installers"]], ["x64", "arm64"])
         self.assertTrue(all(x["scope"] == "machine" and x["type"] == "msi" for x in pkg["installers"]))
         self.assertEqual(pkg["installers"][1]["sha256"], "b" * 64)

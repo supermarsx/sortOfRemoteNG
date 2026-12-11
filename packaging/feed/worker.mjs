@@ -27,7 +27,9 @@ function validate(data) {
         !string(p.name, 128) || !string(p.publisher, 128) || !string(p.description, 256) ||
         !string(p.license, 128) || !https(p.homepage) || !https(p.licenseUrl) ||
         !Array.isArray(p.installers) || !p.installers.length || p.installers.length > 4 ||
-        (p.productCode !== undefined && !GUID.test(p.productCode))) throw Error('Invalid package');
+        (p.productCode !== undefined && !GUID.test(p.productCode)) ||
+        (p.windowsPublisher !== undefined && !string(p.windowsPublisher, 128)) ||
+        (p.windowsUpgradeCode !== undefined && !GUID.test(p.windowsUpgradeCode))) throw Error('Invalid package');
     const seen = new Set();
     for (const i of p.installers) {
       if (!i || !['x64', 'arm64'].includes(i.architecture) || !['msi', 'zip', 'nullsoft'].includes(i.type) ||
@@ -153,15 +155,21 @@ function search(groups, {max, all, query, inclusions, filters}) {
     Versions: versions.map(p => ({ PackageVersion: p.version, ...(codes(p).length ? { ProductCodes: codes(p) } : {}) })),
   }));
 }
-function installer(i, packageCode) {
-  const code = i.productCode || packageCode;
+function installer(i, p) {
+  const code = i.productCode || p.productCode;
   const base = {
     Architecture: i.architecture, InstallerType: i.type,
     InstallerUrl: i.url, InstallerSha256: i.sha256.toUpperCase(),
     ...(i.scope ? { Scope: i.scope } : {}),
     ...(code && i.type !== 'zip' ? { ProductCode: code } : {}),
   };
-  if (i.type !== 'zip') return { ...base, InstallModes: ['silent', 'silentWithProgress', 'interactive'], UpgradeBehavior: 'install' };
+  if (i.type !== 'zip') return {
+    ...base, InstallModes: ['silent', 'silentWithProgress', 'interactive'], UpgradeBehavior: 'install',
+    ...(i.type === 'msi' && p.windowsPublisher && p.windowsUpgradeCode ? { AppsAndFeaturesEntries: [{
+      DisplayName: p.name, Publisher: p.windowsPublisher, DisplayVersion: p.version,
+      UpgradeCode: p.windowsUpgradeCode, InstallerType: 'msi',
+    }] } : {}),
+  };
   return {
     ...base, NestedInstallerType: 'portable',
     NestedInstallerFiles: [{
@@ -178,7 +186,7 @@ function version(p) {
       ShortDescription: p.description, PackageUrl: p.homepage,
       License: p.license, LicenseUrl: p.licenseUrl, Moniker: p.id.split('.').at(-1),
     },
-    Installers: p.installers.map(i => installer(i, p.productCode)),
+    Installers: p.installers.map(i => installer(i, p)),
   };
 }
 

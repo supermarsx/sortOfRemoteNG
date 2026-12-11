@@ -72,6 +72,15 @@ test('manifest by ID carries the original MSI digest and exact requested older v
   assert.equal((await f.get('/packageManifests/Mariana.spt?Channel=beta')).status, 204);
 });
 
+test('MSI upgrade metadata matches the actual Apps & Features manufacturer and stable UpgradeCode', async () => {
+  const pkg = { ...base, windowsPublisher: 'sortofremote', windowsUpgradeCode: '{85AB83C0-18B0-5DA3-B253-08141A06EAEC}' };
+  const f = fixture([pkg]);
+  const result = await f.get('/packageManifests/Mariana.spt');
+  const actual = (await result.json()).Data.Versions[0].Installers[0].AppsAndFeaturesEntries;
+  assert.deepEqual(actual, [{ DisplayName: pkg.name, Publisher: pkg.windowsPublisher, DisplayVersion: pkg.version,
+    UpgradeCode: pkg.windowsUpgradeCode, InstallerType: 'msi' }]);
+});
+
 test('portable ZIP uses v1.4 nested installer fields; Nullsoft binds EXE', async () => {
   const nullsoft = { ...base, installers: [{ ...base.installers[0], type: 'nullsoft', url: installerUrl('exe') }] };
   const f = fixture([portable, nullsoft]);

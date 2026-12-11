@@ -16,6 +16,9 @@ ID = "Mariana.sortOfRemoteNG"
 ARCHES = (("x64", "x86_64"), ("arm64", "aarch64"))
 TAG = re.compile(r"[0-9]{2}\.[1-9][0-9]*")
 SHA = re.compile(r"sha256:([a-f0-9]{64})")
+# MSI manufacturer and stable UpgradeCode, also pinned in the Tauri WiX configuration.
+WINDOWS_PUBLISHER = "sortofremote"
+WINDOWS_UPGRADE_CODE = "{85AB83C0-18B0-5DA3-B253-08141A06EAEC}"
 
 
 def get_release():
@@ -58,6 +61,7 @@ def normalize(release):
     return {
         "packages": [{
             "id": ID, "name": "sortOfRemoteNG", "publisher": "Mariana",
+            "windowsPublisher": WINDOWS_PUBLISHER, "windowsUpgradeCode": WINDOWS_UPGRADE_CODE,
             "description": "Multi-protocol remote connection manager.",
             "version": version, "homepage": HOME,
             "license": "MIT", "licenseUrl": f"{HOME}/blob/main/license.md",
