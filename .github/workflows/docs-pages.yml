@@ -130,6 +130,12 @@ jobs:
       - name: Validate generated Pages output
         run: node scripts/ci/check-docs-links.mjs --site _site
 
+      # The Jekyll container creates _site as root; only this new subdirectory
+      # needs to be writable by the host-runner artifact download action.
+      - name: Prepare the package-feed directory
+        if: needs.package-feed.result == 'success'
+        run: sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" ./_site/package-feed
+
       - name: Add only the package feed to the documentation artifact
         uses: actions/download-artifact@v8
         with:
