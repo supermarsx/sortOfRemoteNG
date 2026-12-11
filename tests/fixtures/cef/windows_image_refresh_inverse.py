@@ -150,11 +150,11 @@ def engine_host_prefix(raw, file):
     return raw
 
 def runtime_budget_text(raw, file):
-    # Only this ordinary Git text witness may expand to CRLF on Windows.
+    # Normalize this ordinary Git text witness before matching exact history pins.
     return raw.replace(b'\r\n',b'\n') if file=='tests/tooling/windowsArmFullSdk.node-test.mjs' else raw
 
 def runtime_budget_inverse(raw, file):
-    spec=RUNTIME_BUDGET_SPECS[file];raw=runtime_budget_text(engine_host_prefix(raw,file),file)
+    spec=RUNTIME_BUDGET_SPECS[file];raw=engine_host_prefix(runtime_budget_text(raw,file),file)
     assert len(raw)==spec['bytes'] and hashlib.sha256(raw).hexdigest()==spec['sha256'], 'RUNTIME_BUDGET_WHOLE'
     for row in spec['pairs']:
         current,previous=row['current'].encode(),row['previous'].encode()
@@ -164,7 +164,7 @@ def runtime_budget_inverse(raw, file):
     return raw
 
 def runtime_budget_prefix(raw, name):
-    file=NAMES.get(name,name);spec=RUNTIME_BUDGET_SPECS.get(file);canonical=runtime_budget_text(engine_host_prefix(raw,file),file)
+    file=NAMES.get(name,name);spec=RUNTIME_BUDGET_SPECS.get(file);canonical=engine_host_prefix(runtime_budget_text(raw,file),file)
     return runtime_budget_inverse(canonical,file) if spec and hashlib.sha256(canonical).hexdigest()==spec['sha256'] else raw
 
 def inverse(raw, file):
