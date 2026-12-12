@@ -18,6 +18,7 @@ export function resolveTestWorkerCount(parallelism = availableParallelism()) {
  * jsdom worker.
  */
 export const NODE_TEST_SUITE_EXCLUDES = [
+  "packaging/feed/worker.test.mjs",
   "tests/readme-screenshot/**/*.mjs",
   "tests/e2e-http-fixtures/**/*.mjs",
   "tests/release/**/*.mjs",
