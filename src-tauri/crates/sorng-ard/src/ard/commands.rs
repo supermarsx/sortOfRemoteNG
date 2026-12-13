@@ -317,6 +317,16 @@ pub async fn set_ard_curtain_mode(
 
 // ── File Transfer ────────────────────────────────────────────────────────
 
+fn require_embedded_file_transfer() -> Result<(), String> {
+    if !session_runner::EMBEDDED_FILE_TRANSFER_VERIFIED {
+        return Err(
+            "Embedded Apple Screen Sharing file transfer is not supported. Use an authorized SFTP session."
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
 fn require_absolute_local_path(path: &Path) -> Result<(), String> {
     if !path.is_absolute() {
         return Err("selected local file path must be absolute".to_string());
@@ -385,6 +395,7 @@ pub async fn upload_ard_file(
     local_path: String,
     remote_path: String,
 ) -> Result<(), String> {
+    require_embedded_file_transfer()?;
     require_scoped_local_path(&app, Path::new(&local_path), true)?;
     let service = state.lock().await;
     let id = resolve_session_id(&service, session_id.as_deref(), connection_id.as_deref())
@@ -410,6 +421,7 @@ pub async fn download_ard_file(
     remote_path: String,
     local_path: String,
 ) -> Result<(), String> {
+    require_embedded_file_transfer()?;
     require_scoped_local_path(&app, Path::new(&local_path), false)?;
     let service = state.lock().await;
     let id = resolve_session_id(&service, session_id.as_deref(), connection_id.as_deref())
@@ -433,6 +445,7 @@ pub async fn list_ard_remote_dir(
     connection_id: Option<String>,
     path: String,
 ) -> Result<(), String> {
+    require_embedded_file_transfer()?;
     let service = state.lock().await;
     let id = resolve_session_id(&service, session_id.as_deref(), connection_id.as_deref())
         .ok_or("No matching ARD session found")?;
@@ -683,6 +696,13 @@ mod tests {
         let capabilities = ArdRuntimeCapabilities::current();
         assert!(!capabilities.embedded_rfb.accepts_apple_account_credentials);
         assert!(!capabilities.apple_account_native.accepts_password);
+    }
+
+    #[test]
+    fn embedded_file_commands_require_verified_transfer_support() {
+        let error = require_embedded_file_transfer().expect_err("native transfer is unverified");
+        assert!(error.contains("not supported"));
+        assert!(error.contains("SFTP"));
     }
 
     #[test]

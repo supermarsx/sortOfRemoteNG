@@ -104,6 +104,12 @@ Apple describes app-specific passwords for third-party applications accessing Ap
 
 Using an app-specific password in the ARD password field would therefore be both misleading and nonfunctional. Use the native Apple Account handoff when Apple identity is required.
 
+## File transfer
+
+Embedded Apple Screen Sharing does not currently support native file upload, download, or remote directory listing. Screen control and text clipboard remain available. For files, use a separate SFTP connection to a Mac with Remote Login enabled for your authorized account; this is not Screen Sharing file transfer.
+
+Thanks to the [MacVNC file-transfer research](https://github.com/ossmalaysia/macvnc/blob/6557bd4eb2791f28c1cf00989c8a028fef20e497/docs/FILE_TRANSFER_RESEARCH.md#candidate-application-sortofremoteng) for distinguishing sortOfRemoteNG’s experimental code from verified interoperability. Native transfer stays disabled until it is verified in a normally authenticated session on a fully updated Mac.
+
 ## Saved data and exports
 
 The portable profile keeps its native identity reference and embedded fallback separate:

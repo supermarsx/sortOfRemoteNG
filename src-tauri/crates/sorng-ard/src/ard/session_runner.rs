@@ -54,6 +54,10 @@ const MAX_FAILURE_REASON_BYTES: u32 = 16 * 1024;
 
 /// Per-transfer ceiling. Transfers stream in bounded chunks, but a hard
 /// total protects disk usage and rejects implausible server size claims.
+// The embedded handshake has no verified native file-transfer negotiation.
+// Replace this guard with per-session capability verification before enabling it.
+pub(super) const EMBEDDED_FILE_TRANSFER_VERIFIED: bool = false;
+
 pub const MAX_FILE_TRANSFER_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Configuration for a new ARD session.
@@ -1075,7 +1079,7 @@ pub fn build_session_snapshot(
             // These extensions are requested, but the current handshake has no
             // positive server capability acknowledgement. Do not advertise
             // them as negotiated merely because decoder/encoder code exists.
-            supports_file_transfer: false,
+            supports_file_transfer: EMBEDDED_FILE_TRANSFER_VERIFIED,
             supports_curtain_mode: false,
             supports_retina: false,
             pixel_format: pixel_format.label(),
