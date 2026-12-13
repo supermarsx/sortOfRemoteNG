@@ -53,6 +53,7 @@ describe("ordinary Vitest discovery", () => {
     };
 
     expect(NODE_TEST_SUITE_EXCLUDES).toEqual([
+      "packaging/feed/worker.test.mjs",
       "tests/readme-screenshot/**/*.mjs",
       "tests/e2e-http-fixtures/**/*.mjs",
       "tests/release/**/*.mjs",
@@ -69,6 +70,12 @@ describe("ordinary Vitest discovery", () => {
     expect(config.test?.exclude).toEqual(
       expect.arrayContaining([...NODE_TEST_SUITE_EXCLUDES]),
     );
+  });
+  it("runs the package-feed suite with Node in the Pages workflow", () => {
+    const suite = "packaging/feed/worker.test.mjs";
+    const workflow = readFileSync(".github/workflows/docs-pages.yml", "utf8");
+    expect(workflow).toContain(`run: node --test ${suite}`);
+    expect(readFileSync(suite, "utf8")).toMatch(/from ["']node:test["']/);
   });
   it("excludes every node:test module under tests/ that Vitest would otherwise discover", () => {
     const excluded = (file: string) =>

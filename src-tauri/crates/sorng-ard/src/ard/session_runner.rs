@@ -54,9 +54,10 @@ const MAX_FAILURE_REASON_BYTES: u32 = 16 * 1024;
 
 /// Per-transfer ceiling. Transfers stream in bounded chunks, but a hard
 /// total protects disk usage and rejects implausible server size claims.
-// The embedded handshake has no verified native file-transfer negotiation.
-// Replace this guard with per-session capability verification before enabling it.
-pub(super) const EMBEDDED_FILE_TRANSFER_VERIFIED: bool = false;
+/// The embedded handshake has no verified native file-transfer negotiation.
+/// Shared with the application's ARD command adapter. Replace this guard with
+/// per-session capability verification before enabling native transfer.
+pub const EMBEDDED_FILE_TRANSFER_VERIFIED: bool = false;
 
 pub const MAX_FILE_TRANSFER_BYTES: u64 = 512 * 1024 * 1024;
 
