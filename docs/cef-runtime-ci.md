@@ -158,6 +158,40 @@ The current developer downloader uses credential-free GitHub release downloads.
 Private-repository assets need a separate authenticated acquisition design; do
 not put access tokens in catalog URLs or metadata.
 
+## Resume the December 11 engineering checkpoints
+
+These are incomplete build checkpoints, not SDKs or native acceptance receipts.
+On `main`, open the [CEF engineering checkpoint workflow](https://github.com/supermarsx/sortOfRemoteNG/actions/workflows/cef-engineering-checkpoint.yml)
+and run one job per target with `mode=complete-sdk` and `slice_minutes=auto`:
+
+| Target | `restore_run` |
+| --- | --- |
+| `x86_64-apple-darwin` | [48658819424](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48658819424) |
+| `aarch64-apple-darwin` | [48656281368](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48656281368) |
+
+Both runs sealed on hosted image `20260824.0482.1`. An earlier
+[Intel restore](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48656326687)
+correctly refused a different hosted image. Do not reuse the checkpoint if the
+runner image, source or toolchain inputs no longer match, or if the sealed assets
+are unavailable. After reviewing the current inputs, use `restore_run=0` for
+a fresh build. Even a completed SDK still needs native acceptance.
+
+### Windows ARM64 checkpoint failure
+
+The [December 11 producer run](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48661332161)
+reported `FULL_SDK_CONTROL_ENGINE_CHILD_JOIN`. The retained checkpoint-seal
+stderr shows that the compile slice reached sealing, the inventory walked about
+1.2 million entries, and the archive failed at `pack` with
+`CheckpointError:source-changed`. The run did not produce a resumable checkpoint
+or a complete SDK. The generic error does not say whether path metadata, an
+opened handle, generated inputs or an inventory recheck differed.
+
+Before another long Windows producer run, qualify a Windows-only diagnostic
+that distinguishes these checks and reports only the phase and inventory index.
+Keep the existing rejection and exact pins; a change to the Windows helper needs
+its reviewed pins refreshed. Do not change the shared Mac archiver, which would
+change the identity of the still-unfinished Mac chains.
+
 ## Local validation
 
 `npm run browser:runtime:test` runs synthetic producer/download/selection
