@@ -12,6 +12,28 @@
 const asImageDataArray = (data: Uint8ClampedArray): ImageDataArray =>
   data as Uint8ClampedArray<ArrayBuffer>;
 
+/**
+ * Borrow an exact view of a locally owned RGBA frame for synchronous canvas
+ * writes. Do not retain the ImageData after putImageData returns.
+ */
+export function createRdpImageData(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+): ImageData {
+  const pixelBytes = width * height * 4;
+  const pixels =
+    rgba.byteLength === pixelBytes ? rgba : rgba.subarray(0, pixelBytes);
+  // ImageData cannot accept shared or resizable memory. Keep the fallback
+  // copy for those buffers and for foreign-realm views.
+  const canvasPixels =
+    pixels.buffer instanceof ArrayBuffer &&
+    !("resizable" in pixels.buffer && pixels.buffer.resizable)
+      ? asImageDataArray(pixels)
+      : new Uint8ClampedArray(pixels);
+  return new ImageData(canvasPixels, width, height);
+}
+
 function createFrameCache(
   width: number,
   height: number,
@@ -103,7 +125,9 @@ export class FrameBuffer {
   constructor(width: number, height: number) {
     this.offscreen = createFrameCache(width, height);
     const ctx = this.offscreen.getContext("2d") as
-      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+      | CanvasRenderingContext2D
+      | OffscreenCanvasRenderingContext2D
+      | null;
     if (!ctx) throw new Error("Failed to get OffscreenCanvas 2D context");
     this.ctx = ctx;
     // Ensure the offscreen canvas starts fully transparent (no stale content)
@@ -205,7 +229,9 @@ export class FrameBuffer {
     if (this.hasPainted) {
       const tmp = createFrameCache(this.offscreen.width, this.offscreen.height);
       const tmpCtx = tmp.getContext("2d") as
-        CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+        | CanvasRenderingContext2D
+        | OffscreenCanvasRenderingContext2D
+        | null;
       if (tmpCtx) {
         tmpCtx.drawImage(this.offscreen, 0, 0);
         // Resize then scale the old content into the new dimensions.
