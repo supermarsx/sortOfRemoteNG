@@ -2232,7 +2232,11 @@ fn deliver_pending_dirty_regions(
     accounting: &FrameDeliveryAccounting,
     sequence: &mut RgbaFrameSequence,
 ) -> Result<RgbaTileDeliveryProgress, String> {
-    merge_dirty_regions(dirty_regions);
+    // A credit-limited delivery can leave a tile tail at the front of the
+    // list. Keep that cursor in place through the existing sequence.
+    if !sequence.is_started() {
+        merge_dirty_regions(dirty_regions);
+    }
     if dirty_regions.is_empty() {
         return Ok(RgbaTileDeliveryProgress {
             sent_tiles: 0,
@@ -4902,6 +4906,20 @@ mod runner_tests {
         let frame = flush_current_framebuffer_region(&mut compositor, &pixels, 3, region).unwrap();
         assert_eq!((frame.x, frame.y, frame.width, frame.height), (0, 0, 3, 1));
         assert_eq!(&frame.rgba[8..], &pixels);
+    }
+
+    #[test]
+    fn touching_uhd_damage_strips_do_not_promote_to_full_sync() {
+        let mut dirty = vec![(0, 64, 64, 2096), (0, 0, 3840, 64)];
+        let mut pending_full = Vec::new();
+        assert!(!promote_full_dirty_marker(
+            &mut dirty,
+            &mut pending_full,
+            3840,
+            2160,
+        ));
+        assert_eq!(dirty, vec![(0, 0, 3840, 64), (0, 64, 64, 2096)]);
+        assert!(pending_full.is_empty());
     }
 
     #[test]

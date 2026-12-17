@@ -799,51 +799,56 @@ pub fn process_outputs(
     Ok(())
 }
 
-/// Merge overlapping/adjacent dirty regions to reduce Channel sends.
+/// Merge sorted dirty regions only when their union is exactly rectangular.
 ///
-/// Sorts by (y, x) then greedily merges rects whose bounding boxes overlap.
-/// If the result still has more than `MAX_REGIONS` rects, collapses everything
-/// into a single bounding rect.
+/// An L-shaped pair can touch or overlap while its bounding rectangle contains
+/// mostly clean pixels. Keep those regions separate so the packed delivery can
+/// send just the damage and cannot mistake the pair for a full desktop sync.
+/// The bounded backlog/full desktop fallback stays in `accumulate_dirty_region`.
 pub fn merge_dirty_regions(regions: &mut Vec<(u16, u16, u16, u16)>) {
     if regions.len() <= 1 {
         return;
     }
 
-    // Sort by top-left for spatial coherence.
     regions.sort_unstable_by_key(|&(x, y, _, _)| (y, x));
 
-    let mut merged: Vec<(u16, u16, u16, u16)> = Vec::with_capacity(regions.len());
-    merged.push(regions[0]);
-
-    for &(rx, ry, rw, rh) in &regions[1..] {
-        let last = merged
-            .last_mut()
-            .expect("merged initialized with first region");
-        let (lx, ly, lw, lh) = *last;
-
-        // Check overlap: two rects overlap if neither is entirely left/right/above/below.
-        let l_right = lx.saturating_add(lw);
-        let l_bottom = ly.saturating_add(lh);
-        let r_right = rx.saturating_add(rw);
-        let r_bottom = ry.saturating_add(rh);
-
-        if rx <= l_right && lx <= r_right && ry <= l_bottom && ly <= r_bottom {
-            // Merge into bounding rect.
-            let new_x = lx.min(rx);
-            let new_y = ly.min(ry);
-            let new_right = l_right.max(r_right);
-            let new_bottom = l_bottom.max(r_bottom);
-            *last = (new_x, new_y, new_right - new_x, new_bottom - new_y);
+    // Compact in place: the write cursor never passes the read cursor.
+    let mut retained = 1;
+    for read in 1..regions.len() {
+        let next = regions[read];
+        if let Some(union) = rectangular_dirty_union(regions[retained - 1], next) {
+            regions[retained - 1] = union;
         } else {
-            merged.push((rx, ry, rw, rh));
+            regions[retained] = next;
+            retained += 1;
         }
     }
+    regions.truncate(retained);
+}
 
-    // Don't collapse to a single bounding rect -- scattered small rects
-    // (e.g. 10 x 100x100 = 400 KB) would expand into one huge rect
-    // (e.g. 1920x800 = 6 MB), amplifying data by 15x.  Just send the
-    // individually merged rects; Channel overhead per rect is negligible.
-    *regions = merged;
+fn rectangular_dirty_union(
+    (ax, ay, aw, ah): (u16, u16, u16, u16),
+    (bx, by, bw, bh): (u16, u16, u16, u16),
+) -> Option<(u16, u16, u16, u16)> {
+    if aw == 0 || ah == 0 || bw == 0 || bh == 0 {
+        return None;
+    }
+    // Compute exclusive bounds before narrowing; saturating u16 endpoints
+    // would discard valid widths when a rectangle extends beyond u16::MAX.
+    let ax2 = u32::from(ax) + u32::from(aw);
+    let ay2 = u32::from(ay) + u32::from(ah);
+    let bx2 = u32::from(bx) + u32::from(bw);
+    let by2 = u32::from(by) + u32::from(bh);
+    let x = ax.min(bx);
+    let y = ay.min(by);
+    let width = u16::try_from(ax2.max(bx2) - u32::from(x)).ok()?;
+    let height = u16::try_from(ay2.max(by2) - u32::from(y)).ok()?;
+    let overlap_width = ax2.min(bx2).saturating_sub(u32::from(ax.max(bx)));
+    let overlap_height = ay2.min(by2).saturating_sub(u32::from(ay.max(by)));
+    let area = |w: u16, h: u16| u64::from(w) * u64::from(h);
+    let covered =
+        area(aw, ah) + area(bw, bh) - u64::from(overlap_width) * u64::from(overlap_height);
+    (area(width, height) == covered).then_some((x, y, width, height))
 }
 
 /// Push multiple dirty regions in a single Channel message.
