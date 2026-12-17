@@ -125,9 +125,7 @@ export class FrameBuffer {
   constructor(width: number, height: number) {
     this.offscreen = createFrameCache(width, height);
     const ctx = this.offscreen.getContext("2d") as
-      | CanvasRenderingContext2D
-      | OffscreenCanvasRenderingContext2D
-      | null;
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
     if (!ctx) throw new Error("Failed to get OffscreenCanvas 2D context");
     this.ctx = ctx;
     // Ensure the offscreen canvas starts fully transparent (no stale content)
@@ -229,9 +227,7 @@ export class FrameBuffer {
     if (this.hasPainted) {
       const tmp = createFrameCache(this.offscreen.width, this.offscreen.height);
       const tmpCtx = tmp.getContext("2d") as
-        | CanvasRenderingContext2D
-        | OffscreenCanvasRenderingContext2D
-        | null;
+        CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
       if (tmpCtx) {
         tmpCtx.drawImage(this.offscreen, 0, 0);
         // Resize then scale the old content into the new dimensions.

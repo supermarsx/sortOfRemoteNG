@@ -291,9 +291,7 @@ class Canvas2DRenderer implements FrameRenderer {
   /** Off-screen back-buffer (null when OffscreenCanvas is unavailable). */
   private backBuffer: OffscreenCanvas | HTMLCanvasElement | null = null;
   private backCtx:
-    | OffscreenCanvasRenderingContext2D
-    | CanvasRenderingContext2D
-    | null = null;
+    OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
   private dirty = false;
 
   constructor(private canvas: HTMLCanvasElement) {
