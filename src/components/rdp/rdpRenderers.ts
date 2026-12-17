@@ -28,6 +28,7 @@ import type {
   RdpH264RecoveryReason,
   RdpH264RecoveryState,
 } from "../../types/rdp/rdpEvents";
+import { createRdpImageData } from "./rdpCanvas";
 import {
   NAL_V2_MAGIC,
   parseRdpNalEnvelope,
@@ -291,10 +292,6 @@ class Canvas2DRenderer implements FrameRenderer {
   private backBuffer: OffscreenCanvas | HTMLCanvasElement | null = null;
   private backCtx:
     OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
-  /** Cached ImageData to avoid per-frame allocation. Reused when (w,h) matches. */
-  private cachedImg: ImageData | null = null;
-  private cachedW = 0;
-  private cachedH = 0;
   private dirty = false;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -336,20 +333,10 @@ class Canvas2DRenderer implements FrameRenderer {
     rgba: Uint8ClampedArray,
   ): void {
     if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return;
-    // Reuse cached ImageData when dimensions match (avoids allocation per frame).
-    if (!this.cachedImg || this.cachedW !== w || this.cachedH !== h) {
-      this.cachedImg = new ImageData(w, h);
-      this.cachedW = w;
-      this.cachedH = h;
-    }
-    this.cachedImg.data.set(rgba.subarray(0, w * h * 4));
-    if (this.backCtx) {
-      // Write to the back-buffer — not the visible canvas.
-      this.backCtx.putImageData(this.cachedImg, x, y);
-    } else {
-      // No back-buffer: write directly (no double-buffering).
-      this.visCtx.putImageData(this.cachedImg, x, y);
-    }
+    const image = createRdpImageData(rgba, w, h);
+    // Keep double-buffer and presentation behavior unchanged. The canvas
+    // consumes this source synchronously; it never becomes a queued buffer.
+    (this.backCtx ?? this.visCtx).putImageData(image, x, y);
     this.dirty = true;
   }
 

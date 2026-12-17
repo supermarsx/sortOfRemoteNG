@@ -12,6 +12,28 @@
 const asImageDataArray = (data: Uint8ClampedArray): ImageDataArray =>
   data as Uint8ClampedArray<ArrayBuffer>;
 
+/**
+ * Borrow an exact view of a locally owned RGBA frame for synchronous canvas
+ * writes. Do not retain the ImageData after putImageData returns.
+ */
+export function createRdpImageData(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+): ImageData {
+  const pixelBytes = width * height * 4;
+  const pixels =
+    rgba.byteLength === pixelBytes ? rgba : rgba.subarray(0, pixelBytes);
+  // ImageData cannot accept shared or resizable memory. Keep the fallback
+  // copy for those buffers and for foreign-realm views.
+  const canvasPixels =
+    pixels.buffer instanceof ArrayBuffer &&
+    !("resizable" in pixels.buffer && pixels.buffer.resizable)
+      ? asImageDataArray(pixels)
+      : new Uint8ClampedArray(pixels);
+  return new ImageData(canvasPixels, width, height);
+}
+
 function createFrameCache(
   width: number,
   height: number,

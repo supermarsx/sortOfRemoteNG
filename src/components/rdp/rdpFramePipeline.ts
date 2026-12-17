@@ -20,7 +20,7 @@
  * CPU is uploading dirty regions to the other.
  */
 
-import { FrameBuffer } from "./rdpCanvas";
+import { createRdpImageData, FrameBuffer } from "./rdpCanvas";
 import { parseRdpRgbaEnvelope } from "./rdpFrameProtocol";
 import {
   createFrameRenderer,
@@ -126,7 +126,6 @@ export class RdpFramePipeline {
 
   // ── Magnifier mirror (optional) ─────────────────────────────────────
   private magnifierActive = false;
-  private offImgCache: { img: ImageData; w: number; h: number } | null = null;
 
   // ── Bound callbacks (stable identity) ──────────────────────────────
   private readonly tick = () => this.renderFrames();
@@ -942,13 +941,7 @@ export class RdpFramePipeline {
             renderer.paintRegion(x, y, w, h, rgba);
             painted ||= w > 0 && h > 0;
             if (offCtx && w > 0 && h > 0) {
-              let cache = this.offImgCache;
-              if (!cache || cache.w !== w || cache.h !== h) {
-                cache = { img: new ImageData(w, h), w, h };
-                this.offImgCache = cache;
-              }
-              cache.img.data.set(rgba);
-              offCtx.putImageData(cache.img, x, y);
+              offCtx.putImageData(createRdpImageData(rgba, w, h), x, y);
               fb.hasPainted = true;
             }
             offset += 8 + pixelBytes;
