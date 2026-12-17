@@ -20,6 +20,8 @@ export class RdpInputScheduler {
   private urgent = false;
   private generation = 0;
   private pendingBytes = 0;
+  private lastPendingBytes = 0;
+  private moveDeadline: number | null = null;
   private terminal = false;
   private timeout: ReturnType<typeof setTimeout> | null = null;
   private possiblyPressed = new Map<string, RdpInputEvent>();
@@ -52,6 +54,8 @@ export class RdpInputScheduler {
     this.timeout = null;
     this.pending = [];
     this.pendingBytes = 0;
+    this.lastPendingBytes = 0;
+    this.moveDeadline = null;
     this.terminal = false;
     this.possiblyPressed.clear();
     this.pressedBytes = 0;
@@ -97,7 +101,7 @@ export class RdpInputScheduler {
       const last = this.pending[this.pending.length - 1];
       const replacesMove =
         event.type === "MouseMove" && last?.type === "MouseMove";
-      const replacedBytes = replacesMove ? JSON.stringify(last).length * 2 : 0;
+      const replacedBytes = replacesMove ? this.lastPendingBytes : 0;
       if (
         (!replacesMove &&
           this.pending.length >= RdpInputScheduler.MAX_EVENTS) ||
@@ -107,7 +111,8 @@ export class RdpInputScheduler {
         return;
       }
       this.pendingBytes += bytes - replacedBytes;
-      if (event.type === "MouseMove" && last?.type === "MouseMove") {
+      this.lastPendingBytes = bytes;
+      if (replacesMove) {
         this.pending[this.pending.length - 1] = event;
       } else {
         this.pending.push(event);
@@ -120,12 +125,25 @@ export class RdpInputScheduler {
   }
 
   private scheduleMove(): void {
-    if (this.timer !== null || this.inFlight || this.pending.length === 0)
-      return;
-    this.timer = setTimeout(() => {
-      this.timer = null;
+    if (this.pending.length === 0) return;
+    const now = performance.now();
+    const alreadyWaiting = this.moveDeadline !== null;
+    this.moveDeadline ??= now + this.moveCadenceMs;
+    if (this.timer !== null || this.inFlight) return;
+    // The coalescing window starts when the move is queued, not when a
+    // preceding IPC call completes. Reuse that window after credit returns.
+    const remaining = this.moveDeadline - now;
+    if (alreadyWaiting && remaining <= 0) {
       this.flush();
-    }, this.moveCadenceMs);
+      return;
+    }
+    this.timer = setTimeout(
+      () => {
+        this.timer = null;
+        this.flush();
+      },
+      Math.max(0, Math.ceil(remaining)),
+    );
   }
 
   private flush(): void {
@@ -142,6 +160,8 @@ export class RdpInputScheduler {
     const generation = this.generation;
     this.pending = [];
     this.pendingBytes = 0;
+    this.lastPendingBytes = 0;
+    this.moveDeadline = null;
     this.urgent = false;
     for (const event of events) {
       const key = this.pressKey(event);
@@ -228,6 +248,8 @@ export class RdpInputScheduler {
     this.settleIdle(new RdpInputBackpressureError());
     this.pending = [];
     this.pendingBytes = 0;
+    this.lastPendingBytes = 0;
+    this.moveDeadline = null;
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     this.onError(new RdpInputBackpressureError());

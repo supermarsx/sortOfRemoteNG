@@ -334,3 +334,70 @@ it("retains the final restored modifier after ACK so queue-fault cleanup can rel
   expect(sender).toHaveBeenCalledTimes(3);
   expect(sender.mock.calls[2]).toEqual(["one", [ctrl(false)]]);
 });
+
+describe("RDP delayed input acknowledgement", () => {
+  it.each([
+    [3, 8],
+    [8, 8],
+    [25, 25],
+  ])(
+    "counts coalescing from move arrival (ack at %i ms, move at %i ms)",
+    async (ackMs, expectedMs) => {
+      vi.useFakeTimers();
+      let complete!: () => void;
+      const times: number[] = [];
+      const sender = vi
+        .fn()
+        .mockImplementationOnce(() => {
+          times.push(performance.now());
+          return new Promise<void>((resolve) => {
+            complete = resolve;
+          });
+        })
+        .mockImplementation(async () => {
+          times.push(performance.now());
+        });
+      const scheduler = new RdpInputScheduler(sender);
+      scheduler.setSession("one");
+      scheduler.enqueue([button(true)], true);
+      scheduler.enqueue([move(1)]);
+      await vi.advanceTimersByTimeAsync(ackMs);
+      expect(sender).toHaveBeenCalledTimes(1);
+      scheduler.enqueue([move(2)]);
+      complete();
+      await vi.advanceTimersByTimeAsync(expectedMs - ackMs);
+      expect(sender).toHaveBeenCalledTimes(2);
+      expect(sender).toHaveBeenLastCalledWith("one", [move(2)]);
+      expect(times[1] - times[0]).toBe(expectedMs);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it("replacing large motion removes its previous charge but not queued controls", async () => {
+    vi.useFakeTimers();
+    let complete!: () => void;
+    const sender = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            complete = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    const onError = vi.fn();
+    const scheduler = new RdpInputScheduler(sender, onError);
+    scheduler.setSession("one");
+    scheduler.enqueue([button(true)], true);
+    for (let i = 0; i < 40; i++) {
+      scheduler.enqueue([{ ...move(i), extra: "x".repeat(20_000) }]);
+    }
+    scheduler.enqueue([button(false)], true);
+    scheduler.enqueue([{ ...move(41), extra: "x".repeat(20_000) }]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0]).toBeInstanceOf(RdpInputBackpressureError);
+    complete();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sender).toHaveBeenNthCalledWith(2, "one", [button(false)]);
+  });
+});
