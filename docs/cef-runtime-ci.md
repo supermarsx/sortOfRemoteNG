@@ -173,8 +173,19 @@ Both runs sealed on hosted image `20260824.0482.1`. An earlier
 [Intel restore](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48656326687)
 correctly refused a different hosted image. Do not reuse the checkpoint if the
 runner image, source or toolchain inputs no longer match, or if the sealed assets
-are unavailable. After reviewing the current inputs, use `restore_run=0` for
-a fresh build. Even a completed SDK still needs native acceptance.
+are unavailable.
+
+`restore_run=0` skips checkpoint restoration only. It does not bypass the macOS
+build host check. Both targets build on `macos-15-intel`, including the
+cross-built Apple Silicon target. The current build census also requires image
+`20260824.0482.1`, so a new runner on `20261207.0896.2` cannot start a fresh build
+with the current profile.
+
+Before a fresh build on a different image, qualify the actual assigned Intel
+host, its Xcode/SDK and Python versions, and the census start/stop behavior in a
+short, nonpublishing run. Review the new image's build profile before dispatching
+a fresh chain. Do not edit the existing seals or spoof the host image. Even a
+completed SDK still needs native acceptance on the target architecture.
 
 ### Windows ARM64 checkpoint failure
 
