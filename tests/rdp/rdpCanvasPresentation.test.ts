@@ -1,4 +1,3 @@
-/** @vitest-environment node */
 import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRdpImageData } from "../../src/components/rdp/rdpCanvas";
