@@ -416,14 +416,16 @@ export const MAC_PYTHON_PACKAGE_QUALIFICATION = Object.freeze({
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
-  imageVersion: "20260824.0482.1",
+  // The source lock retains the original runner map. The live package proof is image-specific.
+  mapImageVersion: "20260824.0482.1",
+  imageVersion: "20261215.0925.1",
   runner: "macos-15-intel",
   evidence: Object.freeze({
-    runId: 41342493469,
-    artifactId: 13097771563,
-    sha256: "4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed",
+    runId: 50553963215,
+    artifactId: 17335484254,
+    sha256: "b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88",
     snapshotSha256:
-      "2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2",
+      "d413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97",
   }),
 });
 export const MAC_PYTHON_PACKAGE_PROOF_ROOT =
@@ -501,7 +503,7 @@ export function assertMacSourceWriteAdmission(
         runner.hosted.architecture === MAC_SOURCE_POLICY.architecture &&
         runner.hosted.imageOS === MAC_SOURCE_POLICY.imageOS &&
         runner.hosted.imageVersion ===
-          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&
+          MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&
         runner.hosted.runner === "macos-15-intel",
       "MAC_SOURCE_RUNNER_SCOPE",
     );
@@ -581,7 +583,7 @@ export function assertMacIntelSourceWriteAdmission(
         runner.hosted.architecture === MAC_INTEL_SOURCE_POLICY.architecture &&
         runner.hosted.imageOS === MAC_INTEL_SOURCE_POLICY.imageOS &&
         runner.hosted.imageVersion ===
-          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&
+          MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&
         runner.hosted.runner === "macos-15-intel",
       "MAC_INTEL_SOURCE_RUNNER_SCOPE",
     );
@@ -767,9 +769,13 @@ function externalObservationPlanFor(
     "MAC_EXTERNAL_TARGET",
   );
   assert(
-    ["platform", "architecture", "imageOS", "imageVersion", "runner"].every(
-      (key) => map.hosted?.[key] === MAC_PYTHON_PACKAGE_QUALIFICATION[key],
-    ),
+    map.hosted?.imageVersion ===
+      MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&
+      MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion ===
+        MAC_SOURCE_SCOPE_QUALIFICATION.image &&
+      ["platform", "architecture", "imageOS", "runner"].every(
+        (key) => map.hosted?.[key] === MAC_PYTHON_PACKAGE_QUALIFICATION[key],
+      ),
     "MAC_EXTERNAL_PYTHON_HOST",
   );
   assert(map.python === MAC_PYTHON.slice(1), "MAC_EXTERNAL_PYTHON");

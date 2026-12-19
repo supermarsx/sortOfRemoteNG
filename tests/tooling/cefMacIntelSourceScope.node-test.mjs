@@ -146,7 +146,6 @@ test("Intel metadata plan accepts only the scoped output and closed modes", () =
     {
       assert,
       MAC_INTEL_SOURCE_POLICY: policy,
-      MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
       assertMacIntelSourceWriteAdmission: binder(),
       plainAbsolute: (file) => {
         assert(
@@ -183,7 +182,6 @@ test("Intel authoritative hook validates full scope before entering the unchange
     {
       assert,
       MAC_INTEL_SOURCE_POLICY: policy,
-      MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
       assertMacIntelSourceWriteAdmission: binder(),
       INTEL_EXTERNAL: envelope,
       prepareAuthoritativeMacGnFor: (actual, context, check) => {

@@ -11,10 +11,10 @@ const RAW = readFileSync(
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");
 const blob = (raw) =>
   createHash("sha1").update(`blob ${raw.length}\0`).update(raw).digest("hex");
-assert.equal(RAW.length, 67786);
+assert.equal(RAW.length, 72144);
 assert.equal(
   sha(RAW),
-  "0668ee91300e499277633e3ed14e1ba639b5fa7e31afbf2e91ff58dc30e0a2a8",
+  "100f32322a264f761bae3f425a5933dc332c725aa1d110b72ce16ea89a19c24f",
 );
 const DATA = JSON.parse(RAW);
 export const CURRENT_MAC_IMAGE_PRODUCER = DATA.currentProducer;

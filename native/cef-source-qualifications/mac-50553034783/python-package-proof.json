@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "kind": "sorng-mac-python-package-proof",
+  "source": "da2511e3952849de82d82301d336e8633dba643f",
+  "image": "20261215.0925.1",
+  "root": "/usr/local/Cellar/python@3.14/3.14.7",
+  "complete": true,
+  "productionUseAdmitted": false,
+  "productionInputWrites": false,
+  "sourceWriteAdmitted": false,
+  "nativeAcceptance": false,
+  "runtimeReady": false,
+  "fullNamespaceVerified": true,
+  "rawLinkClosureVerified": true,
+  "fullReadbackUnchanged": true,
+  "entries": 4430,
+  "bytes": 77738443,
+  "snapshot": {
+    "name": "external.json",
+    "bytes": 1172061,
+    "sha256": "d413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97"
+  },
+  "physicalRoots": {
+    "python": "/usr/local/Cellar/python@3.14/3.14.7"
+  }
+}

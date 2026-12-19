@@ -1,4 +1,4 @@
-import {beforeMacImageFileForHistory} from "./helpers/cefMacImageReviewedHistory.mjs";
+import { beforeMacImageFileForHistory } from "./helpers/cefMacImageReviewedHistory.mjs";
 import { beforeCompilerCompatFileForHistory } from "./helpers/cefCompilerCompatibilityReviewedHistory.mjs";
 import { withoutMacGcsPreparationRuntime } from "./helpers/cefMacGcsReviewedHistory.mjs";
 import { beforeCensusCoreForHistory } from "./helpers/cefCensusRetirementReviewedHistory.mjs";
@@ -151,7 +151,10 @@ export function withoutUploadRecovery(text) {
 // Exact inverse of the CLI changes: the bounded failure-cause line in the
 // final catch, and the optional Linux migration selection on the download route.
 export function withoutCliCause(text) {
-  text = beforeMacImageFileForHistory(Buffer.from(text), "scripts/cef-engineering-checkpoint.mjs").toString("utf8");
+  text = beforeMacImageFileForHistory(
+    Buffer.from(text),
+    "scripts/cef-engineering-checkpoint.mjs",
+  ).toString("utf8");
   text = macInverse(text, "cli");
   const catchOpen = "    .catch((error) => {\n";
   const start = text.indexOf(catchOpen);

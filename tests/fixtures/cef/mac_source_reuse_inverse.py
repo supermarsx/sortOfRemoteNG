@@ -25,7 +25,7 @@ def before_avf_compatibility(raw, filename):
     """Closed whole-file test DATA rewind of the AVFoundation source-scope layer."""
     import json as _json
     image_raw = (_HERE / 'mac_image_inverse.json').read_bytes()
-    assert len(image_raw) == 67786 and hashlib.sha256(image_raw).hexdigest() == '0668ee91300e499277633e3ed14e1ba639b5fa7e31afbf2e91ff58dc30e0a2a8'
+    assert len(image_raw) == 72144 and hashlib.sha256(image_raw).hexdigest() == '100f32322a264f761bae3f425a5933dc332c725aa1d110b72ce16ea89a19c24f'
     image = _json.loads(image_raw)
     spec = next((row for row in image['files'] if row['path'] == filename), None)
     value = raw.encode() if isinstance(raw, str) else raw

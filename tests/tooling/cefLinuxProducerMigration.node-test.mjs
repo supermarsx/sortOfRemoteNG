@@ -2528,7 +2528,7 @@ test("fixed retarget binds the actual d9e131-row producer and committed non-auth
   const inverseBytes = await fs.readFile(path.join(ROOT, inverseFixture));
   assert.equal(
     core.sha(Buffer.from(inverseBytes.toString().replaceAll("\r\n", "\n"))),
-    "7bbf8a6409a498ffb7a57410e43019d63aee729b0fbf86bb833250082e36966c",
+    "a4b953fa21fc4a27d3686ce06964afd2232a496b8ac0f2b3f42e8ff3a758aeb8",
   );
   // This retained test performs diagnostic a41 -> public3be -> native5af -> old839
   // literal inverses and asserts both COMPLETE historical helper hashes.

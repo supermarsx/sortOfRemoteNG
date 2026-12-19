@@ -11100,6 +11100,7 @@ test("Mac source admission binds the proved Intel host image and exact ARM sourc
         },
         validateMacSourceWriteScope: mac.validateMacSourceWriteScope,
         MAC_SOURCE_POLICY: mac.MAC_SOURCE_POLICY,
+        MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
         assert,
       },
     );
@@ -11110,7 +11111,7 @@ test("Mac source admission binds the proved Intel host image and exact ARM sourc
   };
   const runner = {
     target: selected.target,
-    hosted: { ...host, imageVersion: host.image, runner: "macos-15-intel" },
+    hosted: { ...host, imageVersion: "20260824.0482.1", runner: "macos-15-intel" },
   };
   admission("darwin", "x64")(selected, environment, runner);
   assert.throws(
@@ -14320,12 +14321,17 @@ test("promoted Python package scope preserves both producer envelopes and the un
     Object.isFrozen(qualification) && Object.isFrozen(qualification.evidence),
   );
   assert.equal(qualification.root, "/usr/local/Cellar/python@3.14/3.14.7");
+  const proof = JSON.parse(await readFile(path.join(ROOT, "native/cef-source-qualifications/mac-50553034783/python-package-proof.json"), "utf8"));
+  assert.equal(proof.image, qualification.imageVersion);
+  assert.equal(proof.snapshot.sha256, qualification.evidence.snapshotSha256);
+  assert.equal(proof.fullReadbackUnchanged, true);
+  assert.equal(proof.rawLinkClosureVerified, true);
   assert.deepEqual(qualification.evidence, {
-    runId: 41342493469,
-    artifactId: 13097771563,
-    sha256: "4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed",
+    runId: 50553963215,
+    artifactId: 17335484254,
+    sha256: "b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88",
     snapshotSha256:
-      "2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2",
+      "d413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97",
   });
   for (const { options, plan, mac } of [arm, intel]) {
     assert.deepEqual(Object.keys(plan.context.roots), [
@@ -14839,7 +14845,7 @@ for change in ({'ImageOS':'macos14'},{'ImageVersion':'latest'},{'GITHUB_ACTIONS'
 with patch.object(sys,'platform','darwin'),patch.object(m.platform,'machine',return_value='arm64'),patch.dict(m.os.environ,goodenv,clear=True),patch.object(m,'source_read_bytes',side_effect=AssertionError('context read before actualarchitecture qualification')):
  try:m.mac_external_context(root/'context.json',root/'external.json','mac-external-observe',m.Budget(5));raise AssertionError('unqualified architecture admitted')
  except m.CheckpointError as error:assert str(error)=='source-mac-package-host'
-assert isinstance(m._MAC_PYTHON_PACKAGE_QUALIFICATION,tuple) and m._MAC_PYTHON_PACKAGE_QUALIFICATION[5:]==(41342493469,13097771563,'4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed','2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2')
+assert isinstance(m._MAC_PYTHON_PACKAGE_QUALIFICATION,tuple) and m._MAC_PYTHON_PACKAGE_QUALIFICATION[5:]==(50553963215,17335484254,'b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88','d413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97')
 print('actual full Python context: exact Node Intel and unchanged ARM shapes; 12 cross/source/root denials PASS')
 `,
     [

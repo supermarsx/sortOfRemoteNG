@@ -19,9 +19,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 
 _MAC_PYTHON_PACKAGE_QUALIFICATION = ('/usr/local/Cellar/python@3.14/3.14.7',
-    'darwin', 'x86_64', 'macos15', '20260824.0482.1', 41342493469, 13097771563,
-    '4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed',
-    '2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2')
+    'darwin', 'x86_64', 'macos15', '20261215.0925.1', 50553963215, 17335484254,
+    'b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88',
+    'd413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97')
 _MAC_PYTHON_PACKAGE_PROOF_ROOT = _MAC_PYTHON_PACKAGE_QUALIFICATION[0]
 _MAC_PYTHON_PACKAGE_PROOF_KIND = 'sorng-mac-python-package-proof-context'
 

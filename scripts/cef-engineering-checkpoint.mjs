@@ -39,6 +39,7 @@ import {
 } from "./cef-runtime-ci.mjs";
 import { macMetalFingerprint } from "./cef-hosted-provision.mjs";
 import {
+  MAC_SOURCE_SCOPE_QUALIFICATION,
   macSdkRelation,
   macExternalObservationPlan,
   readMacExternalObservation,
@@ -499,6 +500,11 @@ async function tools(env, profile) {
     process.arch,
     profile.acceptedImages ?? [],
   );
+  if (profile.platform === "darwin")
+    fail(
+      env.ImageVersion === MAC_SOURCE_SCOPE_QUALIFICATION.image,
+      "Mac source qualification requires the current reviewed runner image",
+    );
   const toolsRoot = await realpath(env.SORNG_CEF_TOOLS_ROOT ?? "/");
   const python = path.join(toolsRoot, map.python);
   await verifyToolchainFiles({

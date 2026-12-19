@@ -883,7 +883,7 @@
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "e5f8bb5c924cc45104538f9cf5b6857e12173388",
+      "sha": "55c744e9a5d7c9c3dbe3d08a2f212f0637c657c1",
       "path": "scripts/cef-engineering-checkpoint.mjs"
     },
     {
@@ -1249,7 +1249,7 @@
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "d5ef12fc85e5ca57e75d95b9c1eb54568a5c39d8",
+      "sha": "19c196b57919ca08454a1cf6a5518f94ade8c2b2",
       "path": "scripts/lib/cef-checkpoint-archive.py"
     },
     {
@@ -1291,7 +1291,7 @@
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "5090a4a8c0b216a0aab4aa94bdc8f9f1e85156fe",
+      "sha": "8b7b872e366539f25cc648fb17ff5f9fe7ba90a7",
       "path": "scripts/lib/cef-mac-source-metadata.mjs"
     },
     {
@@ -1598,11 +1598,19 @@
         "blob": "915139c7d545668bffe1003261a2379e09e067e3"
       },
       "after": {
-        "bytes": 58567,
-        "sha256": "67eb3ffc79e8ddec651257b0d2dfe1e6543ba92f17a54f26ea70d4bdfa1c2a1b",
-        "blob": "e5f8bb5c924cc45104538f9cf5b6857e12173388"
+        "bytes": 58797,
+        "sha256": "976c4fa0cc8df100e38fc323ca1ca277562e6a44bcccf807e14f70e9a4bd24b8",
+        "blob": "55c744e9a5d7c9c3dbe3d08a2f212f0637c657c1"
       },
       "pairs": [
+        {
+          "current": "} from \"./cef-runtime-ci.mjs\";\nimport { macMetalFingerprint } from \"./cef-hosted-provision.mjs\";\nimport {\n  MAC_SOURCE_SCOPE_QUALIFICATION,\n  macSdkRelation,\n  macExternalObservationPlan,\n  readMacExternalObservation,\n",
+          "previous": "} from \"./cef-runtime-ci.mjs\";\nimport { macMetalFingerprint } from \"./cef-hosted-provision.mjs\";\nimport {\n  macSdkRelation,\n  macExternalObservationPlan,\n  readMacExternalObservation,\n"
+        },
+        {
+          "current": "    process.arch,\n    profile.acceptedImages ?? [],\n  );\n  if (profile.platform === \"darwin\")\n    fail(\n      env.ImageVersion === MAC_SOURCE_SCOPE_QUALIFICATION.image,\n      \"Mac source qualification requires the current reviewed runner image\",\n    );\n  const toolsRoot = await realpath(env.SORNG_CEF_TOOLS_ROOT ?? \"/\");\n  const python = path.join(toolsRoot, map.python);\n  await verifyToolchainFiles({\n",
+          "previous": "    process.arch,\n    profile.acceptedImages ?? [],\n  );\n  const toolsRoot = await realpath(env.SORNG_CEF_TOOLS_ROOT ?? \"/\");\n  const python = path.join(toolsRoot, map.python);\n  await verifyToolchainFiles({\n"
+        },
         {
           "current": "                  source: SOURCE_ID,\n                  producer: code,\n                  canonicalRoot: work,\n                  // Mac metadata and process ownership are qualified per physical image.\n                  image: macSource\n                    ? env.ImageVersion\n                    : verified.map.hosted.imageVersion,\n                  tools: sha(\n                    canonical(\n                      macSource\n",
           "previous": "                  source: SOURCE_ID,\n                  producer: code,\n                  canonicalRoot: work,\n                  // The reviewed pin names the image class: a checkpoint sealed on any accepted\n                  // image restores on any other accepted image. The exact observed image is logged.\n                  image: verified.map.hosted.imageVersion,\n                  tools: sha(\n                    canonical(\n                      macSource\n"
@@ -1618,10 +1626,14 @@
       },
       "after": {
         "bytes": 242586,
-        "sha256": "6bc11570b5f639b5c6af510d61570c31ae7c1a1216e83bcb9ec9536aa0bb2059",
-        "blob": "d5ef12fc85e5ca57e75d95b9c1eb54568a5c39d8"
+        "sha256": "d2fc2b2a1bc92a98367336a5c7c9aa04b0c0fa5d94bb6a285d78a1b8a75709d6",
+        "blob": "19c196b57919ca08454a1cf6a5518f94ade8c2b2"
       },
       "pairs": [
+        {
+          "current": "from contextvars import ContextVar, copy_context\n\n_MAC_PYTHON_PACKAGE_QUALIFICATION = ('/usr/local/Cellar/python@3.14/3.14.7',\n    'darwin', 'x86_64', 'macos15', '20261215.0925.1', 50553963215, 17335484254,\n    'b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88',\n    'd413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97')\n_MAC_PYTHON_PACKAGE_PROOF_ROOT = _MAC_PYTHON_PACKAGE_QUALIFICATION[0]\n_MAC_PYTHON_PACKAGE_PROOF_KIND = 'sorng-mac-python-package-proof-context'\n\n",
+          "previous": "from contextvars import ContextVar, copy_context\n\n_MAC_PYTHON_PACKAGE_QUALIFICATION = ('/usr/local/Cellar/python@3.14/3.14.7',\n    'darwin', 'x86_64', 'macos15', '20260824.0482.1', 41342493469, 13097771563,\n    '4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed',\n    '2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2')\n_MAC_PYTHON_PACKAGE_PROOF_ROOT = _MAC_PYTHON_PACKAGE_QUALIFICATION[0]\n_MAC_PYTHON_PACKAGE_PROOF_KIND = 'sorng-mac-python-package-proof-context'\n\n"
+        },
         {
           "current": "# No report, caller flag or environment toggle can broaden this identity.\nMAC_SOURCE_WRITE_ADMITTED = True\nMAC_SOURCE = 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'\nMAC_SOURCE_IMAGE = '20261215.0925.1'\nMAC_SOURCE_PROOF = (41328841230, 13092905128,\n                    'fa52dc3d113fa10929f391c196286ffb3cda52ea045b73ceb4df01649a725e90')\nMAC_INTEL_SOURCE = '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45'\nMAC_INTEL_SOURCE_METADATA_POLICY = 'sorng-macintel-owned-source-metadata-intel-20260824-v1'\nMAC_INTEL_SOURCE_IMAGE = '20261215.0925.1'\n# run, artifact, reviewed source, RAW proof bytes/SHA, then artifact ZIP SHA.\nMAC_INTEL_SOURCE_PROOF = (41348226366,13099539006,'499ade0595d3e3d90fa15aea1ffb8499e297bf3f',16278,\n    '2e56488f480ed75dc479569d5214914b4b2ed0e73732e2a1723156d85a0ca249',\n",
           "previous": "# No report, caller flag or environment toggle can broaden this identity.\nMAC_SOURCE_WRITE_ADMITTED = True\nMAC_SOURCE = 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'\nMAC_SOURCE_IMAGE = '20260824.0482.1'\nMAC_SOURCE_PROOF = (41328841230, 13092905128,\n                    'fa52dc3d113fa10929f391c196286ffb3cda52ea045b73ceb4df01649a725e90')\nMAC_INTEL_SOURCE = '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45'\nMAC_INTEL_SOURCE_METADATA_POLICY = 'sorng-macintel-owned-source-metadata-intel-20260824-v1'\nMAC_INTEL_SOURCE_IMAGE = '20260824.0482.1'\n# run, artifact, reviewed source, RAW proof bytes/SHA, then artifact ZIP SHA.\nMAC_INTEL_SOURCE_PROOF = (41348226366,13099539006,'499ade0595d3e3d90fa15aea1ffb8499e297bf3f',16278,\n    '2e56488f480ed75dc479569d5214914b4b2ed0e73732e2a1723156d85a0ca249',\n"
@@ -1698,9 +1710,9 @@
         "blob": "76e250ddc05d113180d8a1634e9d96be1daa9073"
       },
       "after": {
-        "bytes": 54890,
-        "sha256": "b986b357b8411f7bb1308215b4cf4d181e8ddb3c28cdb14f5df2474529de3e2f",
-        "blob": "5090a4a8c0b216a0aab4aa94bdc8f9f1e85156fe"
+        "bytes": 55215,
+        "sha256": "5810c47eb2f5bca051aafe9d893f0c5e723f1e46b00dd9168322ea1c12119957",
+        "blob": "8b7b872e366539f25cc648fb17ff5f9fe7ba90a7"
       },
       "pairs": [
         {
@@ -1720,15 +1732,23 @@
           "previous": "  platform: \"darwin\",\n  architecture: \"x64\",\n  imageOS: \"macos15\",\n  image: \"20260824.0482.1\",\n  kind: \"sorng-macintel-source-metadata\",\n  name: \"sorng-macintel-owned-source-metadata-intel-20260824-v3-nearby-clang-literals\",\n  schemaVersion: 3,\n"
         },
         {
-          "current": "        runner.hosted?.platform === MAC_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion ===\n          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_SOURCE_RUNNER_SCOPE\",\n    );\n",
+          "current": "  platform: \"darwin\",\n  architecture: \"x64\",\n  imageOS: \"macos15\",\n  // The source lock retains the original runner map. The live package proof is image-specific.\n  mapImageVersion: \"20260824.0482.1\",\n  imageVersion: \"20261215.0925.1\",\n  runner: \"macos-15-intel\",\n  evidence: Object.freeze({\n    runId: 50553963215,\n    artifactId: 17335484254,\n    sha256: \"b953eb496b1c3042aa90ecef075e66e04bcb06e1d05971098a3a94a1eaa7bb88\",\n    snapshotSha256:\n      \"d413b22b0fb8f324cd195ef64b97e62ca0fdc9ff7082d556e6d70f43df4e3f97\",\n  }),\n});\nexport const MAC_PYTHON_PACKAGE_PROOF_ROOT =\n",
+          "previous": "  platform: \"darwin\",\n  architecture: \"x64\",\n  imageOS: \"macos15\",\n  imageVersion: \"20260824.0482.1\",\n  runner: \"macos-15-intel\",\n  evidence: Object.freeze({\n    runId: 41342493469,\n    artifactId: 13097771563,\n    sha256: \"4ba4519035f4f650bc9cff34c95c54ab1c02573caac3a6344bab9c66aa024fed\",\n    snapshotSha256:\n      \"2087e50be429d407b2b6a217b030cf6102cf968a3b1d8bed0ba1690638cef2b2\",\n  }),\n});\nexport const MAC_PYTHON_PACKAGE_PROOF_ROOT =\n"
+        },
+        {
+          "current": "        runner.hosted?.platform === MAC_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion ===\n          MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_SOURCE_RUNNER_SCOPE\",\n    );\n",
           "previous": "        runner.hosted?.platform === MAC_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion === MAC_SOURCE_POLICY.image &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_SOURCE_RUNNER_SCOPE\",\n    );\n"
         },
         {
-          "current": "        runner.hosted?.platform === MAC_INTEL_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_INTEL_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_INTEL_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion ===\n          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_INTEL_SOURCE_RUNNER_SCOPE\",\n    );\n",
+          "current": "        runner.hosted?.platform === MAC_INTEL_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_INTEL_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_INTEL_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion ===\n          MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_INTEL_SOURCE_RUNNER_SCOPE\",\n    );\n",
           "previous": "        runner.hosted?.platform === MAC_INTEL_SOURCE_POLICY.platform &&\n        runner.hosted.architecture === MAC_INTEL_SOURCE_POLICY.architecture &&\n        runner.hosted.imageOS === MAC_INTEL_SOURCE_POLICY.imageOS &&\n        runner.hosted.imageVersion === MAC_INTEL_SOURCE_POLICY.image &&\n        runner.hosted.runner === \"macos-15-intel\",\n      \"MAC_INTEL_SOURCE_RUNNER_SCOPE\",\n    );\n"
+        },
+        {
+          "current": "    \"MAC_EXTERNAL_TARGET\",\n  );\n  assert(\n    map.hosted?.imageVersion ===\n      MAC_PYTHON_PACKAGE_QUALIFICATION.mapImageVersion &&\n      MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion ===\n        MAC_SOURCE_SCOPE_QUALIFICATION.image &&\n      [\"platform\", \"architecture\", \"imageOS\", \"runner\"].every(\n        (key) => map.hosted?.[key] === MAC_PYTHON_PACKAGE_QUALIFICATION[key],\n      ),\n    \"MAC_EXTERNAL_PYTHON_HOST\",\n  );\n  assert(map.python === MAC_PYTHON.slice(1), \"MAC_EXTERNAL_PYTHON\");\n",
+          "previous": "    \"MAC_EXTERNAL_TARGET\",\n  );\n  assert(\n    [\"platform\", \"architecture\", \"imageOS\", \"imageVersion\", \"runner\"].every(\n      (key) => map.hosted?.[key] === MAC_PYTHON_PACKAGE_QUALIFICATION[key],\n    ),\n    \"MAC_EXTERNAL_PYTHON_HOST\",\n  );\n  assert(map.python === MAC_PYTHON.slice(1), \"MAC_EXTERNAL_PYTHON\");\n"
         }
       ]
     }
   ],
-  "currentProducer": "1c0acba86a86acf09d0ec2021b2376f186164881680b837ca777684b36b3b442"
+  "currentProducer": "db62db9ccbf72a1a2644c3d8699f4f330800c1cb0c49a959ed20f322bba26cb6"
 }
