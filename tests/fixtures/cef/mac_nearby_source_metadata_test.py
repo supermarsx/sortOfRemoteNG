@@ -38,6 +38,7 @@ class PrivateNearby(unittest.TestCase):
             stack.enter_context(patch.object(sys,'platform','darwin'))
             stack.enter_context(patch.object(m.platform,'machine',return_value='x86_64'))
             stack.enter_context(patch.dict(os.environ,self.environment,clear=True))
+            stack.enter_context(patch.object(proof.base,"IMAGE",m.MAC_SOURCE_IMAGE))
             # A portable model of only the hosted temp location and Windows
             # directory-FD boundary. Sidecar creation/readback are real IO.
             stack.enter_context(patch.object(m,'_MAC_NEARBY_PROOF_TEMP',str(self.parent)))

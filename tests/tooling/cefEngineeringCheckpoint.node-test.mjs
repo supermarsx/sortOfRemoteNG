@@ -11111,7 +11111,11 @@ test("Mac source admission binds the proved Intel host image and exact ARM sourc
   };
   const runner = {
     target: selected.target,
-    hosted: { ...host, imageVersion: "20260824.0482.1", runner: "macos-15-intel" },
+    hosted: {
+      ...host,
+      imageVersion: "20260824.0482.1",
+      runner: "macos-15-intel",
+    },
   };
   admission("darwin", "x64")(selected, environment, runner);
   assert.throws(
@@ -14321,7 +14325,15 @@ test("promoted Python package scope preserves both producer envelopes and the un
     Object.isFrozen(qualification) && Object.isFrozen(qualification.evidence),
   );
   assert.equal(qualification.root, "/usr/local/Cellar/python@3.14/3.14.7");
-  const proof = JSON.parse(await readFile(path.join(ROOT, "native/cef-source-qualifications/mac-50553034783/python-package-proof.json"), "utf8"));
+  const proof = JSON.parse(
+    await readFile(
+      path.join(
+        ROOT,
+        "native/cef-source-qualifications/mac-50553034783/python-package-proof.json",
+      ),
+      "utf8",
+    ),
+  );
   assert.equal(proof.image, qualification.imageVersion);
   assert.equal(proof.snapshot.sha256, qualification.evidence.snapshotSha256);
   assert.equal(proof.fullReadbackUnchanged, true);
@@ -16306,7 +16318,10 @@ test("accepted Linux ARM runner images are an exact reviewed set bound to the re
   assert.match(evidence.restorePolicy, /restores on any other accepted image/);
   // The Mac targets keep their single reviewed pin.
   for (const mac of ["x86_64-apple-darwin", "aarch64-apple-darwin"])
-    assert.deepEqual(checkpointProfile(mac).acceptedImages, ["20260824.0482.1", "20261215.0925.1"]);
+    assert.deepEqual(checkpointProfile(mac).acceptedImages, [
+      "20260824.0482.1",
+      "20261215.0925.1",
+    ]);
 });
 
 test("hosted identity accepts only the exact reviewed images and fails closed for any other", async () => {
@@ -16403,7 +16418,10 @@ test("Mac identities bind the observed runner while Linux restores use the revie
       "utf8",
     )
   ).replaceAll("\r\n", "\n");
-  assert.match(cli, /image:\s*macSource\s*\?\s*env\.ImageVersion\s*:\s*verified\.map\.hosted\.imageVersion,/);
+  assert.match(
+    cli,
+    /image:\s*macSource\s*\?\s*env\.ImageVersion\s*:\s*verified\.map\.hosted\.imageVersion,/,
+  );
   // The accepted set reaches both the tools check and the build admission.
   assert.match(
     cli,

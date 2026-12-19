@@ -573,6 +573,7 @@ try:
   observed={'source':'process-and-runner-environment','platform':'darwin','architecture':'x86_64','imageOS':'macos15','imageVersion':m.MAC_SOURCE_IMAGE,'runnerEnvironment':'github-hosted','githubActions':True}
   # Only the host/interpreter preflight is modeled. Actual main, creator,
   # all codec operations, real FDs/cleanup and final report execute unchanged.
+  p.base.IMAGE=observed["imageVersion"]
   p.preflight=lambda args:(t.output,m,b,observed)
   os.environ.update(GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',CEF_MAC_CLANG_ATTEMPT_ID='12345678-1234-4123-8123-123456789abc',CEF_MAC_CLANG_SOURCE_WITNESS_SHA256='b'*64)
   # Replay the immutable historical inactive proof in its explicit legacy model.
