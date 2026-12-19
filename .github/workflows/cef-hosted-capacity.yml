@@ -2,32 +2,14 @@ name: CEF hosted runner capacity
 
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/browser-release-20261009]
-    paths:
-      - .github/workflows/cef-hosted-capacity.yml
-      - scripts/cef-hosted-capacity.mjs
-
 permissions:
   contents: read
 
 jobs:
   capacity:
-    name: Capacity (${{ matrix.runner }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # Standard public-repository runners only; no larger/paid runners.
-        runner:
-          [
-            ubuntu-24.04,
-            ubuntu-24.04-arm,
-            windows-2025,
-            windows-11-arm,
-            macos-15-intel,
-            macos-15,
-          ]
-    runs-on: ${{ matrix.runner }}
+    name: Mac toolchain inventory
+    if: github.repository == 'supermarsx/sortOfRemoteNG' && github.ref == 'refs/heads/ci/mac-cef-image-340-review'
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -39,3 +21,5 @@ jobs:
           package-manager-cache: false
       - name: Measure available resources without changing the runner
         run: node scripts/cef-hosted-capacity.mjs
+      - name: Compare both Darwin toolchain locks without executing candidates
+        run: node scripts/mac-image-review.mjs
