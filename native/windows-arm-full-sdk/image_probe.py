@@ -1,10 +1,10 @@
 """Read-only hosted-runner image fact probe (no source build, no SDK, no execution).
 
 Records, for the image it runs on, exactly the host facts the reviewed
-image-qualified source/GN profiles pin: the node/git host tools, the 18-file Git
+image-qualified source/GN profiles pin: the node/git host tools, the Git
 ucrt64 loader closure and its import edges (computed with the repository's own
 import-graph code), the pinned Python, and the system command presence/hash. It
-then compares them with the pinned 20261030.294.1 and 20261021.278.1 profiles.
+then compares them with the current and historical profiles.
 The output is evidence for a human image review; it admits nothing.
 """
 import hashlib
@@ -79,6 +79,7 @@ def closure():
         "missing": missing,
         "rows": rows,
         "peBytes": sum(row["bytes"] for row in rows),
+        "edges": state["edges"],
         "edgeCount": len(state["edges"]),
         "edgeSha256": producer.source_edges_digest(state["edges"]),
     }
@@ -403,6 +404,7 @@ def main():
     except Exception as error:
         result["runtimeSourcesError"] = type(error).__name__ + ": " + str(error)[:300]
     summary = json.loads(json.dumps(result))
+    summary.get("hostClosure", {}).pop("edges", None)
     for value in summary.get("consumedInputs", {}).values():
         if isinstance(value, dict):
             value.pop("rows", None)
