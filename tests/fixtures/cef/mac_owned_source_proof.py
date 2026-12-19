@@ -11,7 +11,7 @@ import sys
 import time
 
 REPOSITORY = Path(__file__).resolve().parents[3]
-IMAGE = '20260824.0482.1'
+IMAGE = '20261215.0925.1'
 SOURCE = '65ec154279f1ed2e697da5c1823e7cf0af7c30cebc33b027206c5219329aae54'
 PYTHON = '/usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/bin/python3.14'
 PYTHON_SHA = 'b08b055365df6dcd3fff0b805b688428f0f6a01839303f22c0716780155c480d'

@@ -2990,7 +2990,7 @@ function censusScope(value, proofOnly) {
     process.platform === "darwin" &&
       process.arch === "x64" &&
       process.env.ImageOS === "macos15" &&
-      process.env.ImageVersion === "20260824.0482.1" &&
+      process.env.ImageVersion === "20261215.0925.1" &&
       process.env.RUNNER_ENVIRONMENT === "github-hosted",
     "CENSUS_HOST",
   );
@@ -3185,7 +3185,7 @@ async function openCensusWorker(
       target: binding.target,
       source: binding.source,
       canonicalRoot: binding.canonicalRoot,
-      image: "20260824.0482.1",
+      image: "20261215.0925.1",
       phase,
       workMilliseconds,
       leaseMilliseconds: Math.max(1, Math.floor(deadline - performance.now())),
@@ -3209,7 +3209,7 @@ async function openCensusWorker(
       TMPDIR: sessionRoot,
       RUNNER_TEMP: process.env.RUNNER_TEMP,
       ImageOS: "macos15",
-      ImageVersion: "20260824.0482.1",
+      ImageVersion: "20261215.0925.1",
       RUNNER_ENVIRONMENT: "github-hosted",
       LC_ALL: "C",
       TZ: "UTC",

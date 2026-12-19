@@ -14,7 +14,7 @@ import time
 
 PRODUCTION_CENSUS_ADMITTED = False
 ACTIVE_NATIVE_MODE = None
-IMAGE = '20260824.0482.1'
+IMAGE = '20261215.0925.1'
 PYTHON = '/usr/local/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/bin/python3.14'
 DEVELOPER = '/Applications/Xcode_26.3.app/Contents/Developer'
 SDK = DEVELOPER + '/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'

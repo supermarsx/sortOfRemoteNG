@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { held, executeJoined } from "./mac_process_census_proof.mjs";
 import { CANDIDATE, verifyCandidateWitness, verifySelectedRows, validatePublicSourceScopes } from "./mac_source_scope_binding.mjs";
 
-export const BRANCH = "refs/heads/codex/mac-snapshot-source-proof-20261128";
+export const BRANCH = "refs/heads/codex/mac-image-source-proof-20261219";
 export const WORKFLOW =
   "supermarsx/sortOfRemoteNG/.github/workflows/cef-mac-clang-resource-proof.yml@" +
   BRANCH;
@@ -115,7 +115,7 @@ export function authority(env, platform, architecture) {
     env.GITHUB_ACTIONS === "true" &&
       env.RUNNER_ENVIRONMENT === "github-hosted" &&
       env.ImageOS === "macos15" &&
-      env.ImageVersion === "20260824.0482.1",
+      env.ImageVersion === "20261215.0925.1",
     "CLANG_PROOF_IMAGE",
   );
   assert(
@@ -248,7 +248,7 @@ export function validateReport(value, expected) {
       value.sourceWitnessSha256 === expected.sourceWitnessSha256 &&
       value.hostPlatform === "darwin" &&
       value.hostArchitecture === "x86_64" &&
-      value.image === "20260824.0482.1",
+      value.image === "20261215.0925.1",
     "CLANG_PROOF_IDENTITY",
   );
   exact(value.observedHost, [
@@ -267,7 +267,7 @@ export function validateReport(value, expected) {
       platform: "darwin",
       architecture: "x86_64",
       imageOS: "macos15",
-      imageVersion: "20260824.0482.1",
+      imageVersion: "20261215.0925.1",
       runnerEnvironment: "github-hosted",
       githubActions: true,
     },

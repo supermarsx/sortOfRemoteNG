@@ -153,7 +153,7 @@ export async function runSupervisorProof(output) {
     process.platform === "darwin" &&
       process.arch === "x64" &&
       process.env.ImageOS === "macos15" &&
-      process.env.ImageVersion === "20260824.0482.1" &&
+      process.env.ImageVersion === "20261215.0925.1" &&
       process.env.RUNNER_ENVIRONMENT === "github-hosted",
     "INTEGRATION_HOST",
   );
@@ -191,7 +191,7 @@ export async function runSupervisorProof(output) {
     runtimeReady: false,
     hostPlatform: "darwin",
     hostArchitecture: "x86_64",
-    image: "20260824.0482.1",
+    image: "20261215.0925.1",
     evidence: MAC_CENSUS_EVIDENCE.sha256,
     requestDeadlineMs: 2000,
     cadenceMs: 250,
@@ -230,7 +230,7 @@ export async function runSupervisorProof(output) {
         PATH: "/usr/bin:/bin",
         RUNNER_TEMP: temp,
         ImageOS: "macos15",
-        ImageVersion: "20260824.0482.1",
+        ImageVersion: "20261215.0925.1",
         RUNNER_ENVIRONMENT: "github-hosted",
         LC_ALL: "C",
         TZ: "UTC",

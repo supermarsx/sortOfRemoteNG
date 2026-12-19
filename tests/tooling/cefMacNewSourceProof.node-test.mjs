@@ -53,14 +53,14 @@ test('metadata source refusal report cannot drop negatives or claim a promoted g
   assert.throws(()=>validatePublicSourceScopes({before:cases,after:cases,complete:true}));
 });
 test('private workflow authority is fixed to one branch source and actual host identity',()=>{
-  const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',ImageOS:'macos15',ImageVersion:'20260824.0482.1',GITHUB_REF:BRANCH,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:'supermarsx/sortOfRemoteNG',GITHUB_REPOSITORY_ID:'1010282954',GITHUB_REPOSITORY_VISIBILITY:'public',GITHUB_SHA:'a'.repeat(40),GITHUB_WORKFLOW_SHA:'a'.repeat(40),GITHUB_WORKFLOW_REF:WORKFLOW,GITHUB_RUN_ID:'1',GITHUB_RUN_ATTEMPT:'1'};
+  const env={GITHUB_ACTIONS:'true',RUNNER_ENVIRONMENT:'github-hosted',ImageOS:'macos15',ImageVersion:'20261215.0925.1',GITHUB_REF:BRANCH,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:'supermarsx/sortOfRemoteNG',GITHUB_REPOSITORY_ID:'1010282954',GITHUB_REPOSITORY_VISIBILITY:'public',GITHUB_SHA:'a'.repeat(40),GITHUB_WORKFLOW_SHA:'a'.repeat(40),GITHUB_WORKFLOW_REF:WORKFLOW,GITHUB_RUN_ID:'1',GITHUB_RUN_ATTEMPT:'1'};
   authority(env,'darwin','x64');
   for(const change of [{GITHUB_REF:'refs/heads/main'},{GITHUB_WORKFLOW_SHA:'b'.repeat(40)},{ImageVersion:'latest'},{GITHUB_REPOSITORY_VISIBILITY:'private'}])assert.throws(()=>authority({...env,...change},'darwin','x64'));
   assert.throws(()=>authority(env,'linux','x64'));
 });
 test('workflow uses only exact private scratch jobs with read-only permissions and no compiler pipeline',()=>{
   const body=readFileSync('.github/workflows/cef-mac-clang-resource-proof.yml','utf8');
-  assert.equal((body.match(/github.ref == 'refs\/heads\/codex\/mac-snapshot-source-proof-20261128'/g)||[]).length,2);
+  assert.equal((body.match(/github.ref == 'refs\/heads\/codex\/mac-image-source-proof-20261219'/g)||[]).length,2);
   assert(body.includes('contents: read'));assert(!body.includes('contents: write'));assert(!body.includes('restore_run'));assert(!body.includes('cef-engineering-checkpoint.mjs'));
   assert(body.includes('mac_clang_resource_carrier.mjs'));assert(body.includes('mac_source_scope_supervisor_carrier.mjs'));
 });
@@ -79,6 +79,8 @@ test('metadata report validator binds each candidate target instead of accepting
  for(const row of report.cases)row.source=CANDIDATE.sources[row.target];
  report.publicSourceScopes={before:publicSourceScopeCases(),after:publicSourceScopeCases()};
  const expected=Object.fromEntries(['head','runId','runAttempt','attemptId','sourceWitnessSha256'].map(k=>[k,report[k]]));
+ assert.throws(()=>validateReport(report,expected),/CLANG_PROOF_IDENTITY/);
+ report.image=report.observedHost.imageVersion='20261215.0925.1';
  assert.equal(validateReport(report,expected),report);
  for(const row of report.cases){const candidate=row.source;row.source=({
  'aarch64-apple-darwin':'cb334e9c4146dfe82c9be3f5a4ec043ea56986c66d69c5a84486ac8db43d5fd5',

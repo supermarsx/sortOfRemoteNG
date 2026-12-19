@@ -252,7 +252,7 @@ export async function runProof(output) {
     process.platform === "darwin" &&
       process.arch === "x64" &&
       process.env.ImageOS === "macos15" &&
-      process.env.ImageVersion === "20260824.0482.1",
+      process.env.ImageVersion === "20261215.0925.1",
     "PROOF_HOST",
   );
   const pinnedPython = await held(PYTHON, 13592);
@@ -285,7 +285,7 @@ export async function runProof(output) {
     PATH: "/usr/bin:/bin",
     RUNNER_TEMP: temp,
     ImageOS: "macos15",
-    ImageVersion: "20260824.0482.1",
+    ImageVersion: "20261215.0925.1",
     GITHUB_ACTIONS: "true",
     RUNNER_ENVIRONMENT: "github-hosted",
     GITHUB_REPOSITORY_VISIBILITY: "public",
@@ -331,7 +331,7 @@ export async function runProof(output) {
     runtimeReady: false,
     hostPlatform: "darwin",
     hostArchitecture: "x86_64",
-    image: "20260824.0482.1",
+    image: "20261215.0925.1",
     requestDeadlineMs: 2000,
     cadenceMs: 250,
     censusWorkerProcesses: 1,

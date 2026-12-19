@@ -3,10 +3,10 @@ const freeze = v => {if(v && typeof v === "object"){for(const c of Object.values
 export const CANDIDATE = freeze({
   "kind": "held-unqualified-mac-source-scope-candidate",
   "schemaVersion": 1,
-  "base": "873585f9e",
+  "base": "0316114d9",
   "ancestorProof": "136c2fd55af5c105ca0b0d98be7e995085811a12",
   "productionAdmitted": false,
-  "producer": "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31",
+  "producer": "60b042ff2c57306bef2c31f268ac41f319d0cb96b506ca7487fe2b0e98caeef8",
   "producerRows": 132,
   "sourceFiles": [
     {
@@ -26,16 +26,16 @@ export const CANDIDATE = freeze({
     {
       "path": "scripts/lib/cef-checkpoint-archive.py",
       "mode": "100644",
-      "bytes": 242587,
-      "sha256": "3546a291b28b9e750573cc4ef5ffc66a0416ba873e7390cc0abaf2717fb182bc",
-      "blob": "9d2197af464820d75870807acd5434315d12cced"
+      "bytes": 242584,
+      "sha256": "bb5e0080919413c25f76ddbfd351838a476059038e38196d14c7b9a3a1f064a2",
+      "blob": "958ae089800d84a59ee724d2fca9ca68fb7ce62a"
     },
     {
       "path": "scripts/lib/cef-engineering-checkpoint.mjs",
       "mode": "100644",
       "bytes": 282162,
-      "sha256": "97b019732954eea96537c67533e59e3feb9855a45bee3a30d20e43f7950f002b",
-      "blob": "599bfdb4c4c617744ad1485ea960c98b65e976ae"
+      "sha256": "ecc97824c528eeb1049cc469594397d8fe9eef43940fcf5b0d87a0bb84c550e9",
+      "blob": "dc35dea87ccf7438733a432c7ec1e1f7121aa887"
     },
     {
       "path": "scripts/lib/cef-mac-gcs-normalize.py",
@@ -48,15 +48,15 @@ export const CANDIDATE = freeze({
       "path": "scripts/lib/cef-mac-process-census.py",
       "mode": "100644",
       "bytes": 26958,
-      "sha256": "37d6ec1a868232e956d7f4de653b7b8570cd6f971f1488814c4d1e19a1044e08",
-      "blob": "97d0f7f4349273ff53881b4bab323578b2fc4d50"
+      "sha256": "1dc14eef6a7591a80a4725099cf8b8fa0dfc75ce723f3cfd298956c96690429c",
+      "blob": "ffd271c3f1d8695035fd9dbe32834c38e88c9dea"
     },
     {
       "path": "scripts/lib/cef-mac-source-metadata.mjs",
       "mode": "100644",
       "bytes": 54796,
-      "sha256": "111a24c1b7f27ea8a663ddfe9ec7b9b9fe5a0e73ad876903ee737dd5b21def53",
-      "blob": "cb39e9c9cf2ce8c07ba0d41016f83715adaea733"
+      "sha256": "9ff4b9db9845ff876cd33140fb08887d09e64692797202abdab644e224a6eb6e",
+      "blob": "342d8857ce8d7ca913ab0a0fb4c5b77117f77730"
     }
   ],
   "nativeInputFiles": [
@@ -963,13 +963,13 @@ export const CANDIDATE = freeze({
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "9d2197af464820d75870807acd5434315d12cced",
+      "sha": "958ae089800d84a59ee724d2fca9ca68fb7ce62a",
       "path": "scripts/lib/cef-checkpoint-archive.py"
     },
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "599bfdb4c4c617744ad1485ea960c98b65e976ae",
+      "sha": "dc35dea87ccf7438733a432c7ec1e1f7121aa887",
       "path": "scripts/lib/cef-engineering-checkpoint.mjs"
     },
     {
@@ -993,7 +993,7 @@ export const CANDIDATE = freeze({
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "97d0f7f4349273ff53881b4bab323578b2fc4d50",
+      "sha": "ffd271c3f1d8695035fd9dbe32834c38e88c9dea",
       "path": "scripts/lib/cef-mac-process-census.py"
     },
     {
@@ -1005,7 +1005,7 @@ export const CANDIDATE = freeze({
     {
       "mode": "100644",
       "type": "blob",
-      "sha": "cb39e9c9cf2ce8c07ba0d41016f83715adaea733",
+      "sha": "342d8857ce8d7ca913ab0a0fb4c5b77117f77730",
       "path": "scripts/lib/cef-mac-source-metadata.mjs"
     },
     {
@@ -1307,5 +1307,5 @@ export const CANDIDATE = freeze({
     "x86_64-apple-darwin": "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
     "aarch64-apple-darwin": "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a"
   },
-  "originalFreezeSha256": "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0"
+  "originalFreezeSha256": "febf28ce0a1c9e0e4324f78a8708a94da5678fdba96cf93f1a6719c10dc3b0bc"
 });

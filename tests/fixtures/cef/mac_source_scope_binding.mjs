@@ -12,8 +12,8 @@ const sha = b => createHash("sha256").update(b).digest("hex");
 const blob = b => createHash("sha1").update(Buffer.from(`blob ${b.length}\0`)).update(b).digest("hex");
 export function verifyCandidateWitness(rows) {
   assert.equal(CANDIDATE.kind, "held-unqualified-mac-source-scope-candidate");
-  assert.equal(CANDIDATE.originalFreezeSha256, "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0");
-  assert.equal(CANDIDATE.producer, "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31");
+  assert.equal(CANDIDATE.originalFreezeSha256, "febf28ce0a1c9e0e4324f78a8708a94da5678fdba96cf93f1a6719c10dc3b0bc");
+  assert.equal(CANDIDATE.producer, "60b042ff2c57306bef2c31f268ac41f319d0cb96b506ca7487fe2b0e98caeef8");
   assert.equal(CANDIDATE.productionAdmitted, false);
   assert.equal(CANDIDATE.sourceFiles.length, 7);
   assert.equal(CANDIDATE.nativeInputFiles.length, 64);

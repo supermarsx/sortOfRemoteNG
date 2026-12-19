@@ -40,7 +40,7 @@ const valid = (info) =>
 export function authority(env, platform, architecture) {
   assert(platform === "darwin" && architecture === "x64", "PYTHON_LINK_HOST");
   assert(
-    env.ImageOS === "macos15" && env.ImageVersion === "20260824.0482.1",
+    env.ImageOS === "macos15" && env.ImageVersion === "20261215.0925.1",
     "PYTHON_LINK_IMAGE",
   );
   assert(

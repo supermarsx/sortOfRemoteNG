@@ -127,7 +127,7 @@ export function validateReport(report) {
   assert(
     report.hostPlatform === "darwin" &&
       report.hostArchitecture === "x86_64" &&
-      report.image === "20260824.0482.1",
+      report.image === "20261215.0925.1",
     "CENSUS_REPORT_HOST",
   );
   for (const key of truths)
@@ -228,7 +228,7 @@ export function validateSupervisorReport(report) {
       report.kind === "mac-census-supervisor-integration-proof" &&
       report.hostPlatform === "darwin" &&
       report.hostArchitecture === "x86_64" &&
-      report.image === "20260824.0482.1" &&
+      report.image === "20261215.0925.1" &&
       report.evidence ===
         "ec38df12b8469456d353614e2cb54e486ecc163b5ab15ddcb908b296d6fc1855",
     "CENSUS_SUPERVISOR_IDENTITY",

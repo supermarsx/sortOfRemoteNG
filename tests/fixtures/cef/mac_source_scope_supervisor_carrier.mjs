@@ -20,7 +20,7 @@ export async function productionRefusals(){
   const host={platform:process.platform,architecture:process.arch,imageOS:process.env.ImageOS,image:process.env.ImageVersion,githubActions:process.env.GITHUB_ACTIONS,runnerEnvironment:process.env.RUNNER_ENVIRONMENT,repositoryVisibility:process.env.GITHUB_REPOSITORY_VISIBILITY};
   const rows=[];
   for(const value of publicSourceScopeCases()){
-    const identity={target:value.target,source:value.source,image:'20260824.0482.1',canonicalRoot:`/Users/runner/work/_temp/sorng-cef-engineering/${value.target}/${value.source}`};
+    const identity={target:value.target,source:value.source,image:'20261215.0925.1',canonicalRoot:`/Users/runner/work/_temp/sorng-cef-engineering/${value.target}/${value.source}`};
     const gate=value.target==='aarch64-apple-darwin'?validateMacSourceWriteScope:validateMacIntelSourceWriteScope;
     assert.throws(()=>gate(identity,host),/HOST_SCOPE/);
     await assert.rejects(createMacProcessCensusFactory({...identity,scratch:'/never-created-by-source-scope-proof',python:PYTHON,deadline:performance.now()+1000}),{message:'CENSUS_UNADMITTED'});

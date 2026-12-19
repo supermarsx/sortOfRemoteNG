@@ -1454,7 +1454,7 @@ def _mac_clang_proof_current(record):
 def _mac_clang_owned_proof_tree(output,budget):
     """Exclusive proof root only; never an issuer for production source paths."""
     import sys
-    branch='refs/heads/codex/mac-snapshot-source-proof-20261128'
+    branch='refs/heads/codex/mac-image-source-proof-20261219'
     require(sys.platform=='darwin' and platform.machine()=='x86_64' and
             os.environ.get('ImageOS')=='macos15' and os.environ.get('ImageVersion')==MAC_SOURCE_IMAGE and
             os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and
@@ -1896,12 +1896,12 @@ MAC_SOURCE_METADATA_POLICY = 'sorng-macarm-owned-source-metadata-intel-20260824-
 # No report, caller flag or environment toggle can broaden this identity.
 MAC_SOURCE_WRITE_ADMITTED = False
 MAC_SOURCE = 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'
-MAC_SOURCE_IMAGE = '20260824.0482.1'
+MAC_SOURCE_IMAGE = '20261215.0925.1'
 MAC_SOURCE_PROOF = (41328841230, 13092905128,
                     'fa52dc3d113fa10929f391c196286ffb3cda52ea045b73ceb4df01649a725e90')
 MAC_INTEL_SOURCE = '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45'
 MAC_INTEL_SOURCE_METADATA_POLICY = 'sorng-macintel-owned-source-metadata-intel-20260824-v1'
-MAC_INTEL_SOURCE_IMAGE = '20260824.0482.1'
+MAC_INTEL_SOURCE_IMAGE = '20261215.0925.1'
 # run, artifact, reviewed source, RAW proof bytes/SHA, then artifact ZIP SHA.
 MAC_INTEL_SOURCE_PROOF = (41348226366,13099539006,'499ade0595d3e3d90fa15aea1ffb8499e297bf3f',16278,
     '2e56488f480ed75dc479569d5214914b4b2ed0e73732e2a1723156d85a0ca249',
