@@ -87,6 +87,15 @@ const gcsEntriesSpecs = JSON.parse(
     "utf8",
   ),
 );
+const packCheckSpecs = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../fixtures/cef/windows_pack_check_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const shortCheckoutSpecs = JSON.parse(
   readFileSync(
     new URL(
@@ -99,9 +108,10 @@ const shortCheckoutSpecs = JSON.parse(
 function withoutHistoricalInputs(text, file, history) {
   const spec = history[file];
   if (!spec) return text;
-  const normal = file.startsWith("tests/") || file.endsWith(".yml")
-    ? text.replaceAll("\r\n", "\n")
-    : text;
+  const normal =
+    file.startsWith("tests/") || file.endsWith(".yml")
+      ? text.replaceAll("\r\n", "\n")
+      : text;
   if (sha(normal) !== spec.sha256) return text;
   assert.equal(Buffer.byteLength(normal), spec.bytes);
   text = normal;
@@ -114,6 +124,7 @@ function withoutHistoricalInputs(text, file, history) {
   return text;
 }
 export function withoutShortCheckout(text, file) {
+  text = withoutHistoricalInputs(text, file, packCheckSpecs);
   return withoutHistoricalInputs(text, file, shortCheckoutSpecs);
 }
 // Only exact whole files enter each historical inverse.

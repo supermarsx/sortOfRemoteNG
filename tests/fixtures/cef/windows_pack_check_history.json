@@ -1,0 +1,38 @@
+{
+  "native/windows-arm-full-sdk/compiled_checkpoint.py": {
+    "bytes": 123788,
+    "sha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
+    "beforeBytes": 121690,
+    "beforeSha256": "af267e8c1db09b7ea943281b0b7a4bc151f13ac7730a90e2404d7ae4d87b62dd",
+    "pairs": [
+      {
+        "current": "def _pack_change(helper, error):\n    \"\"\"Classify only the exact pinned pack predicates, without recording paths or file data.\"\"\"\n    # The helper is hash checked before execution. Do not patch its shared codec\n    # or repeat any reads after a mismatch. Unknown sites remain unclassified.\n    sites = {1103: 'path-stat', 1112: 'opened-before', 1115: 'opened-after',\n             1119: 'generated-state', 1120: 'inventory'}\n    trace = error.__traceback__\n    while trace is not None:\n        if trace.tb_frame.f_code is helper.pack.__code__:\n            phase = sites.get(trace.tb_lineno)\n            if not phase:\n                return None\n            values = trace.tb_frame.f_locals\n            before = values['before']\n            if phase == 'inventory':\n                after = values['after']\n                index = next((i for i, pair in enumerate(zip(before, after)) if pair[0] != pair[1]),\n                             min(len(before), len(after)))\n                if before == after:\n                    return 'raw-bytes' if values['raw'] != values['after_raw'] else 'root-stat'\n            elif phase == 'generated-state':\n                return phase\n            else:\n                row = values['row']\n                index = next(i for i, candidate in enumerate(before) if candidate is row)\n            return phase + ':' + str(index)\n        trace = trace.tb_next\n    return None\n\n\n",
+        "previous": ""
+      },
+      {
+        "current": "            if name == 'pack' and str(error) == 'source-changed':\n                try:\n                    detail = _pack_change(helper, error)\n                    if detail:\n                        error.pack_change = detail\n                except Exception:\n                    pass  # Diagnostics must never replace the failed integrity check.\n",
+        "previous": ""
+      },
+      {
+        "current": "                change = vars(error).get('pack_change')\n                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):\n                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)\n                else:\n                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n",
+        "previous": "                inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
+    "beforeBytes": 27528,
+    "beforeSha256": "28bb846eb109f38168b6a88a1331c657dc008f16465c2062a02cc402e07f7c66",
+    "pairs": [
+      {
+        "current": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
+        "previous": "af267e8c1db09b7ea943281b0b7a4bc151f13ac7730a90e2404d7ae4d87b62dd"
+      },
+      {
+        "current": "\"bytes\":123788,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\"",
+        "previous": "\"bytes\":121690,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\""
+      }
+    ]
+  }
+}

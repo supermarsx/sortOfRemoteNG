@@ -342,6 +342,51 @@ class CodecTests(unittest.TestCase):
             with self.assertRaises(ValueError): subject.strict_json(raw)
         with self.assertRaises(ValueError): subject.identity_header(dict(self.identity, grant=True))
 
+    def test_pack_change_distinguishes_pinned_handle_checks_without_disclosing_paths(self):
+        helper = subject._helper(self.guard())
+        for ordinal, phase in [(1, 'opened-before'), (2, 'opened-after')]:
+            with tempfile.TemporaryDirectory() as tmp:
+                source = Path(tmp) / 'input'
+                source.mkdir()
+                (source / 'private-file-name').write_bytes(b'test')
+                with patch.object(helper, 'opened_identity_matches', side_effect=[True] * (ordinal - 1) + [False]):
+                    with self.assertRaisesRegex(helper.CheckpointError, '^source-changed$') as caught:
+                        with subject.archive_stage(helper, 'pack'):
+                            helper.pack(source, Path(tmp) / 'output')
+                self.assertEqual(caught.exception.pack_change, phase + ':0')
+                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')
+
+    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):
+        helper = subject._helper(self.guard())
+        inventory = helper.inventory
+        for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:
+                source = Path(tmp) / 'input'
+                source.mkdir()
+                (source / 'private-file-name').write_bytes(b'test')
+                calls = 0
+
+                def observe(*args):
+                    nonlocal calls
+                    rows, raw = inventory(*args)
+                    calls += 1
+                    if (calls, phase) in ((1, 'path-stat:0'), (2, 'inventory:0')):
+                        rows[0]['stamp'][1] += 1
+                    if calls == 2 and phase == 'raw-bytes':
+                        raw += 1
+                    if calls == 2 and phase == 'root-stat':
+                        (source / 'new-entry').mkdir()
+                        import os
+                        os.utime(source, (1000000000, 1000000000))
+                    return rows, raw
+
+                with patch.object(helper, 'inventory', side_effect=observe), patch.object(
+                        helper, 'generated_state', side_effect=[({}, {})] * 3 + [({'changed': True}, {}) if phase == 'generated-state' else ({}, {})]):
+                    with self.assertRaisesRegex(helper.CheckpointError, '^source-changed$') as caught:
+                        with subject.archive_stage(helper, 'pack'):
+                            helper.pack(source, Path(tmp) / 'output')
+                self.assertEqual(caught.exception.pack_change, phase)
+
     def test_original_whole_end_clips_pack_before_any_helper_can_get_new_lease(self):
         guard = self.guard()
         self.source['wallWholeEnd'] = subject.time.time() + 149

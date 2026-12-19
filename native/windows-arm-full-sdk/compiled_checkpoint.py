@@ -160,6 +160,36 @@ def failure_context(error):
     return dict(stage='identity', code='UNKNOWN')
 
 
+def _pack_change(helper, error):
+    """Classify only the exact pinned pack predicates, without recording paths or file data."""
+    # The helper is hash checked before execution. Do not patch its shared codec
+    # or repeat any reads after a mismatch. Unknown sites remain unclassified.
+    sites = {1103: 'path-stat', 1112: 'opened-before', 1115: 'opened-after',
+             1119: 'generated-state', 1120: 'inventory'}
+    trace = error.__traceback__
+    while trace is not None:
+        if trace.tb_frame.f_code is helper.pack.__code__:
+            phase = sites.get(trace.tb_lineno)
+            if not phase:
+                return None
+            values = trace.tb_frame.f_locals
+            before = values['before']
+            if phase == 'inventory':
+                after = values['after']
+                index = next((i for i, pair in enumerate(zip(before, after)) if pair[0] != pair[1]),
+                             min(len(before), len(after)))
+                if before == after:
+                    return 'raw-bytes' if values['raw'] != values['after_raw'] else 'root-stat'
+            elif phase == 'generated-state':
+                return phase
+            else:
+                row = values['row']
+                index = next(i for i, candidate in enumerate(before) if candidate is row)
+            return phase + ':' + str(index)
+        trace = trace.tb_next
+    return None
+
+
 @contextmanager
 def archive_stage(helper, name, **counts):
     try:
@@ -169,6 +199,13 @@ def archive_stage(helper, name, **counts):
         if type(error) is helper.CheckpointError and str(error) in ARCHIVE_CODES:
             context = failure_context(error)
             context['code'] = ARCHIVE_CODES[str(error)]
+            if name == 'pack' and str(error) == 'source-changed':
+                try:
+                    detail = _pack_change(helper, error)
+                    if detail:
+                        error.pack_change = detail
+                except Exception:
+                    pass  # Diagnostics must never replace the failed integrity check.
             object.__setattr__(error, 'checkpoint_context', context)
         raise
 
@@ -1616,7 +1653,11 @@ def main(argv=None):
             try:
                 result = seal_checkpoint(root, identity, Original(), lambda: None)
             except BaseException as error:
-                inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])
+                change = vars(error).get('pack_change')
+                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):
+                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)
+                else:
+                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])
                 raise
             inputs.PROGRESS.final('sealed')
             report = dict(schemaVersion=1, kind='windows-arm-full-sdk-checkpoint-seal-result', sourceContextSha256=argv[2],
