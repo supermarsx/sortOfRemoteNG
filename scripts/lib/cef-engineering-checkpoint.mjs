@@ -80,6 +80,7 @@ const PROFILES = Object.freeze({
     platform: "darwin",
     architecture: "x64",
     runner: "macos-15-intel",
+    acceptedImages: Object.freeze(["20260824.0482.1", "20261215.0925.1"]),
     provisionTarget: TARGET,
     outConfig: "Release_GN_x64",
     linkKind: "mac-sdk",
@@ -94,6 +95,7 @@ const PROFILES = Object.freeze({
     platform: "darwin",
     architecture: "x64",
     runner: "macos-15-intel",
+    acceptedImages: Object.freeze(["20260824.0482.1", "20261215.0925.1"]),
     provisionTarget: TARGET,
     outConfig: "Release_GN_arm64",
     linkKind: "mac-sdk",
@@ -2990,7 +2992,8 @@ function censusScope(value, proofOnly) {
     process.platform === "darwin" &&
       process.arch === "x64" &&
       process.env.ImageOS === "macos15" &&
-      process.env.ImageVersion === "20260824.0482.1" &&
+      process.env.ImageVersion ===
+        MAC_CENSUS_SOURCE_SCOPE_QUALIFICATION.image &&
       process.env.RUNNER_ENVIRONMENT === "github-hosted",
     "CENSUS_HOST",
   );
@@ -3185,7 +3188,7 @@ async function openCensusWorker(
       target: binding.target,
       source: binding.source,
       canonicalRoot: binding.canonicalRoot,
-      image: "20260824.0482.1",
+      image: MAC_CENSUS_SOURCE_SCOPE_QUALIFICATION.image,
       phase,
       workMilliseconds,
       leaseMilliseconds: Math.max(1, Math.floor(deadline - performance.now())),
@@ -3209,7 +3212,7 @@ async function openCensusWorker(
       TMPDIR: sessionRoot,
       RUNNER_TEMP: process.env.RUNNER_TEMP,
       ImageOS: "macos15",
-      ImageVersion: "20260824.0482.1",
+      ImageVersion: MAC_CENSUS_SOURCE_SCOPE_QUALIFICATION.image,
       RUNNER_ENVIRONMENT: "github-hosted",
       LC_ALL: "C",
       TZ: "UTC",

@@ -921,9 +921,10 @@ async function checkpointMain(argv, env, observer) {
                   source: SOURCE_ID,
                   producer: code,
                   canonicalRoot: work,
-                  // The reviewed pin names the image class: a checkpoint sealed on any accepted
-                  // image restores on any other accepted image. The exact observed image is logged.
-                  image: verified.map.hosted.imageVersion,
+                  // Mac metadata and process ownership are qualified per physical image.
+                  image: macSource
+                    ? env.ImageVersion
+                    : verified.map.hosted.imageVersion,
                   tools: sha(
                     canonical(
                       macSource

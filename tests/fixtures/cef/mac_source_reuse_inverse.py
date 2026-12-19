@@ -24,6 +24,21 @@ _REUSE = json.loads((_HERE / 'mac_source_reuse_inverse.json').read_text(encoding
 def before_avf_compatibility(raw, filename):
     """Closed whole-file test DATA rewind of the AVFoundation source-scope layer."""
     import json as _json
+    image_raw = (_HERE / 'mac_image_inverse.json').read_bytes()
+    assert len(image_raw) == 67786 and hashlib.sha256(image_raw).hexdigest() == '0668ee91300e499277633e3ed14e1ba639b5fa7e31afbf2e91ff58dc30e0a2a8'
+    image = _json.loads(image_raw)
+    spec = next((row for row in image['files'] if row['path'] == filename), None)
+    value = raw.encode() if isinstance(raw, str) else raw
+    if spec is not None and len(value) == spec['after']['bytes'] and hashlib.sha256(value).hexdigest() == spec['after']['sha256']:
+        assert hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest() == spec['after']['blob']
+        text = value.decode()
+        for pair in reversed(spec['pairs']):
+            assert text.count(pair['current']) == 1
+            text = text.replace(pair['current'], pair['previous'], 1)
+        value = text.encode()
+        assert len(value) == spec['before']['bytes'] and hashlib.sha256(value).hexdigest() == spec['before']['sha256']
+        assert hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest() == spec['before']['blob']
+        raw = value.decode() if isinstance(raw, str) else value
     gcs_raw = (_HERE / 'mac_gcs_snapshot_binding_inverse.json').read_bytes()
     assert len(gcs_raw) == 45673 and hashlib.sha256(gcs_raw).hexdigest() == 'bc07435712d9de1ac4389583b110469a33c852b3c6bb1a7988729ef29810d3c6'
     gcs = _json.loads(gcs_raw)

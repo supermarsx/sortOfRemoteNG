@@ -1,3 +1,4 @@
+import { beforeMacImageFileForHistory } from "./helpers/cefMacImageReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
@@ -49,18 +50,23 @@ for (const row of data.beforeRows) {
   assert.equal(batch[offset++], 10);
 }
 assert.equal(offset, batch.length);
-for (const spec of data.files) files.set(spec.path, readFileSync(spec.path));
+for (const spec of data.files)
+  files.set(
+    spec.path,
+    beforeMacImageFileForHistory(readFileSync(spec.path), spec.path),
+  );
 
 test("new Mac qualification pins actual authenticated native reports without claiming SDK or runtime readiness", () => {
-  assert.equal(q.runId, 46178459220);
-  assert.equal(q.head, "0316114d90a6712e3eb916d6d635b78012f79e75");
+  assert.equal(q.image, "20261215.0925.1");
+  assert.equal(q.runId, 50553034783);
+  assert.equal(q.head, "794bdcba39585cda5e265228849da8a6df690f71");
   const raw = readFileSync(q.evidencePath);
   assert.equal(sha(raw), q.evidenceSha256);
   const packet = JSON.parse(raw);
   assert.deepEqual(packet.sources, q.sources);
   assert.equal(
     packet.sourceWitnessSha256,
-    "9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775",
+    "86870bba043be6f048c66c1d85dedc6397f84865b6267f9cbbd5af40552ac411",
   );
   assert.equal(packet.nativeARMRuntimeAcceptance, false);
   assert.equal(packet.compilerSDKOrRuntimeQualification, false);
@@ -125,6 +131,10 @@ test("snapshot inverse rejects third producers, extra or missing rows, changed m
 test("production retains original source-bound predicates and admission flags without either private proof exemption", () => {
   assert.equal(MAC_NATIVE_CENSUS_ADMITTED, true);
   for (const policy of [MAC_SOURCE_POLICY, MAC_INTEL_SOURCE_POLICY]) {
+    assert.equal(
+      macSourceScopeQualified({ ...policy, image: "20260824.0482.1" }),
+      false,
+    );
     assert.equal(policy.darwinWriteAdmitted, true);
     assert.equal(macSourceScopeQualified(policy), true);
     assert.equal(

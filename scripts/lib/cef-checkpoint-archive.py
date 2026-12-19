@@ -1896,12 +1896,12 @@ MAC_SOURCE_METADATA_POLICY = 'sorng-macarm-owned-source-metadata-intel-20260824-
 # No report, caller flag or environment toggle can broaden this identity.
 MAC_SOURCE_WRITE_ADMITTED = True
 MAC_SOURCE = 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'
-MAC_SOURCE_IMAGE = '20260824.0482.1'
+MAC_SOURCE_IMAGE = '20261215.0925.1'
 MAC_SOURCE_PROOF = (41328841230, 13092905128,
                     'fa52dc3d113fa10929f391c196286ffb3cda52ea045b73ceb4df01649a725e90')
 MAC_INTEL_SOURCE = '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45'
 MAC_INTEL_SOURCE_METADATA_POLICY = 'sorng-macintel-owned-source-metadata-intel-20260824-v1'
-MAC_INTEL_SOURCE_IMAGE = '20260824.0482.1'
+MAC_INTEL_SOURCE_IMAGE = '20261215.0925.1'
 # run, artifact, reviewed source, RAW proof bytes/SHA, then artifact ZIP SHA.
 MAC_INTEL_SOURCE_PROOF = (41348226366,13099539006,'499ade0595d3e3d90fa15aea1ffb8499e297bf3f',16278,
     '2e56488f480ed75dc479569d5214914b4b2ed0e73732e2a1723156d85a0ca249',
@@ -3368,28 +3368,28 @@ def _source_mac_owned_snapshot_inventory(root, budget, guards, policy, external,
 # Tuple identity is code-owned; no JSON, environment or caller flag may replace it.
 _MAC_SOURCE_SCOPE_QUALIFICATION_PIN = (
     'sorng-native-mac-source-scope-qualification-v1',  # kind
-    46178459220,  # runId
+    50553034783,  # runId
     1,  # attempt
-    '0316114d90a6712e3eb916d6d635b78012f79e75',  # head
-    '9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775',  # sourceWitnessSha256
-    'native/cef-source-qualifications/mac-46178459220/qualification.json',  # evidencePath
-    '1f271895a5854cf7ffad2761e20aeffeec50865c3536952a628afef88e109620',  # evidenceSha256
-    15276672640,  # metadataArtifactId
-    1925,  # metadataZipBytes
-    '854a7967cf48bcdbc6470839ef51d374282567766e8de09a6cf11b3c4eed1cb9',  # metadataZipSha256
+    '794bdcba39585cda5e265228849da8a6df690f71',  # head
+    '86870bba043be6f048c66c1d85dedc6397f84865b6267f9cbbd5af40552ac411',  # sourceWitnessSha256
+    'native/cef-source-qualifications/mac-50553034783/qualification.json',  # evidencePath
+    'e80ffe1c79e847a87de121098ff938964b4d5126cc55ad4793c9c099063e79ce',  # evidenceSha256
+    17335713307,  # metadataArtifactId
+    1929,  # metadataZipBytes
+    'e79377277d039cf1dd862dafb4619b804e053d9127f8ed1f001928502cd695dd',  # metadataZipSha256
     5137,  # metadataRawProofBytes
-    '04c5a9f8ae8aeae390bee5eeea5c5ab6c982207e5bd9f90682af4cbc122846c3',  # metadataRawProofSha256
+    'f75133eea0c11dc5e46c429f45fae3db49abea7b3cd2eca84af92b6dea68d4f3',  # metadataRawProofSha256
     708,  # metadataRawCarrierBytes
-    'bbf34593bf953324e9bbd3dc01d393d030319442d6930b770f629bc748d1e67e',  # metadataRawCarrierSha256
-    15275894189,  # supervisorArtifactId
-    6092,  # supervisorZipBytes
-    '48648b51fff5760df1b7620f1b83e7c74063e1452e3fc0e129b7d004cab7c334',  # supervisorZipSha256
+    '66f3a5cea054c2d724b35f3a6c0b2fa916b5cecb6b3a1a9d03497eb749906e8a',  # metadataRawCarrierSha256
+    17336395774,  # supervisorArtifactId
+    6087,  # supervisorZipBytes
+    '658863137c789333b3e4122ef7db24b26d8b44883847c4709b606a5283399427',  # supervisorZipSha256
     26260,  # supervisorScopeBytes
-    '0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174',  # supervisorScopeSha256
-    '20260824.0482.1',  # image
+    '29f498e5d7bfd7ac387028146dfe98594d54eee2f6079a800629cee0769469f0',  # supervisorScopeSha256
+    '20261215.0925.1',  # image
     (('aarch64-apple-darwin', 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a'), ('x86_64-apple-darwin', '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45')),  # sources
-    '8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0',  # candidateSourceFreezeSha256
-    '5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31',  # candidateProducerAtProof
+    'febf28ce0a1c9e0e4324f78a8708a94da5678fdba96cf93f1a6719c10dc3b0bc',  # candidateSourceFreezeSha256
+    '60b042ff2c57306bef2c31f268ac41f319d0cb96b506ca7487fe2b0e98caeef8',  # candidateProducerAtProof
 )
 MAC_SOURCE_SCOPE_QUALIFICATION = _MAC_SOURCE_SCOPE_QUALIFICATION_PIN
 def source_mac_scope_qualified(target, source, image):

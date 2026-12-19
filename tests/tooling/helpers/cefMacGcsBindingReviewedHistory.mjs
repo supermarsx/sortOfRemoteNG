@@ -1,3 +1,8 @@
+import {
+  beforeMacImageFileForHistory,
+  beforeMacImageDataForHistory,
+  beforeMacImageRowsForHistory,
+} from "./cefMacImageReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -48,6 +53,7 @@ export function inverseMacGcsBindingFile(raw, file) {
   return previous;
 }
 export function beforeMacGcsBindingFileForHistory(raw, file) {
+  raw = beforeMacImageFileForHistory(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -86,6 +92,7 @@ function rewindRows(rows) {
   return previous;
 }
 export function beforeMacGcsBindingDataForHistory(rows, files) {
+  ({ rows, files } = beforeMacImageDataForHistory(rows, files));
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return { rows, files };
   return inverseMacGcsBindingData(rows, files);
 }
@@ -106,6 +113,7 @@ export function inverseMacGcsBindingData(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeMacGcsBindingRowsForHistory(rows, root) {
+  rows = beforeMacImageRowsForHistory(rows, root);
   if (digest(rows) !== CURRENT_MAC_GCS_BINDING_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,

@@ -1,0 +1,205 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 155986174244,
+      "run_id": 50553034783,
+      "workflow_name": "CEF private Mac Clang resource metadata proof",
+      "head_branch": "codex/mac-image-source-proof-20261219",
+      "run_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/runs/50553034783",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOPDexys8AAAAkUYAhJA",
+      "head_sha": "794bdcba39585cda5e265228849da8a6df690f71",
+      "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/jobs/155986174244",
+      "html_url": "https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50553034783/job/155986174244",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T23:20:13Z",
+      "started_at": "2026-12-19T23:20:34Z",
+      "completed_at": "2026-12-19T23:21:34Z",
+      "name": "proof",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T23:20:35Z",
+          "completed_at": "2026-12-19T23:20:38Z"
+        },
+        {
+          "name": "Start the original whole-job proof clock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T23:20:38Z",
+          "completed_at": "2026-12-19T23:20:38Z"
+        },
+        {
+          "name": "Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T23:20:38Z",
+          "completed_at": "2026-12-19T23:20:52Z"
+        },
+        {
+          "name": "Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T23:20:52Z",
+          "completed_at": "2026-12-19T23:21:10Z"
+        },
+        {
+          "name": "Prove only creation-owned Clang resource metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T23:21:10Z",
+          "completed_at": "2026-12-19T23:21:27Z"
+        },
+        {
+          "name": "Retain only the closed proof reports",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T23:21:27Z",
+          "completed_at": "2026-12-19T23:21:29Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T23:21:29Z",
+          "completed_at": "2026-12-19T23:21:29Z"
+        },
+        {
+          "name": "Post Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-19T23:21:29Z",
+          "completed_at": "2026-12-19T23:21:30Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-19T23:21:30Z",
+          "completed_at": "2026-12-19T23:21:31Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/check-runs/155986174244",
+      "labels": [
+        "macos-15-intel"
+      ],
+      "runner_id": 1000148864,
+      "runner_name": "GitHub Actions 1000148864",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 155986174488,
+      "run_id": 50553034783,
+      "workflow_name": "CEF private Mac Clang resource metadata proof",
+      "head_branch": "codex/mac-image-source-proof-20261219",
+      "run_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/runs/50553034783",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOPDexys8AAAAkUYAiGA",
+      "head_sha": "794bdcba39585cda5e265228849da8a6df690f71",
+      "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/jobs/155986174488",
+      "html_url": "https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50553034783/job/155986174488",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-19T23:20:13Z",
+      "started_at": "2026-12-19T23:21:11Z",
+      "completed_at": "2026-12-19T23:22:06Z",
+      "name": "supervisor-scope",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-19T23:21:12Z",
+          "completed_at": "2026-12-19T23:21:14Z"
+        },
+        {
+          "name": "Start the original whole-job proof clock",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-19T23:21:14Z",
+          "completed_at": "2026-12-19T23:21:14Z"
+        },
+        {
+          "name": "Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-19T23:21:14Z",
+          "completed_at": "2026-12-19T23:21:25Z"
+        },
+        {
+          "name": "Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-19T23:21:25Z",
+          "completed_at": "2026-12-19T23:21:41Z"
+        },
+        {
+          "name": "Prove only current-source integration and production refusals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-19T23:21:41Z",
+          "completed_at": "2026-12-19T23:21:58Z"
+        },
+        {
+          "name": "Retain only the bounded current-source scratch evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-19T23:21:58Z",
+          "completed_at": "2026-12-19T23:22:00Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-19T23:22:00Z",
+          "completed_at": "2026-12-19T23:22:01Z"
+        },
+        {
+          "name": "Post Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-19T23:22:01Z",
+          "completed_at": "2026-12-19T23:22:02Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-19T23:22:02Z",
+          "completed_at": "2026-12-19T23:22:02Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/check-runs/155986174488",
+      "labels": [
+        "macos-15-intel"
+      ],
+      "runner_id": 1000148867,
+      "runner_name": "GitHub Actions 1000148867",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}

@@ -30,8 +30,8 @@ class Qualification(unittest.TestCase):
         census.MAC_SOURCE_SCOPE_QUALIFICATION=census._MAC_SOURCE_SCOPE_QUALIFICATION_PIN
     def test_actual_archive_and_census_records_are_identical_and_use_fresh_outer(self):
         self.assertEqual(PIN,census.MAC_SOURCE_SCOPE_QUALIFICATION)
-        self.assertEqual(len(PIN),23);self.assertEqual(PIN[1:4],(46178459220,1,'0316114d90a6712e3eb916d6d635b78012f79e75'))
-        self.assertEqual(PIN[18],'0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174')
+        self.assertEqual(len(PIN),23);self.assertEqual(PIN[1:4],(50553034783,1,'794bdcba39585cda5e265228849da8a6df690f71'))
+        self.assertEqual(PIN[18],'29f498e5d7bfd7ac387028146dfe98594d54eee2f6079a800629cee0769469f0')
         self.assertNotEqual(PIN[18],census.NATIVE_SUPERVISOR_QUALIFICATION['sha256'])
     def test_only_the_two_fresh_exact_source_image_pairs_qualify(self):
         for target,source in SOURCES.items():

@@ -287,33 +287,33 @@ export const MAC_CLANG_LITERAL_EVIDENCE = Object.freeze({
 // This record is code-owned. Caller JSON, environment and reports never select it.
 export const MAC_SOURCE_SCOPE_QUALIFICATION = Object.freeze({
   kind: "sorng-native-mac-source-scope-qualification-v1",
-  runId: 46178459220,
+  runId: 50553034783,
   attempt: 1,
-  head: "0316114d90a6712e3eb916d6d635b78012f79e75",
+  head: "794bdcba39585cda5e265228849da8a6df690f71",
   sourceWitnessSha256:
-    "9542442b1d9b2b26499ddbafe049538c6840724a4c2ed7485ef4a045c54b8775",
+    "86870bba043be6f048c66c1d85dedc6397f84865b6267f9cbbd5af40552ac411",
   evidencePath:
-    "native/cef-source-qualifications/mac-46178459220/qualification.json",
+    "native/cef-source-qualifications/mac-50553034783/qualification.json",
   evidenceSha256:
-    "1f271895a5854cf7ffad2761e20aeffeec50865c3536952a628afef88e109620",
-  metadataArtifactId: 15276672640,
-  metadataZipBytes: 1925,
+    "e80ffe1c79e847a87de121098ff938964b4d5126cc55ad4793c9c099063e79ce",
+  metadataArtifactId: 17335713307,
+  metadataZipBytes: 1929,
   metadataZipSha256:
-    "854a7967cf48bcdbc6470839ef51d374282567766e8de09a6cf11b3c4eed1cb9",
+    "e79377277d039cf1dd862dafb4619b804e053d9127f8ed1f001928502cd695dd",
   metadataRawProofBytes: 5137,
   metadataRawProofSha256:
-    "04c5a9f8ae8aeae390bee5eeea5c5ab6c982207e5bd9f90682af4cbc122846c3",
+    "f75133eea0c11dc5e46c429f45fae3db49abea7b3cd2eca84af92b6dea68d4f3",
   metadataRawCarrierBytes: 708,
   metadataRawCarrierSha256:
-    "bbf34593bf953324e9bbd3dc01d393d030319442d6930b770f629bc748d1e67e",
-  supervisorArtifactId: 15275894189,
-  supervisorZipBytes: 6092,
+    "66f3a5cea054c2d724b35f3a6c0b2fa916b5cecb6b3a1a9d03497eb749906e8a",
+  supervisorArtifactId: 17336395774,
+  supervisorZipBytes: 6087,
   supervisorZipSha256:
-    "48648b51fff5760df1b7620f1b83e7c74063e1452e3fc0e129b7d004cab7c334",
+    "658863137c789333b3e4122ef7db24b26d8b44883847c4709b606a5283399427",
   supervisorScopeBytes: 26260,
   supervisorScopeSha256:
-    "0126be22c788e58a71017890072f02b6a2f92232b20ae018d94e36a0d820f174",
-  image: "20260824.0482.1",
+    "29f498e5d7bfd7ac387028146dfe98594d54eee2f6079a800629cee0769469f0",
+  image: "20261215.0925.1",
   sources: Object.freeze({
     "aarch64-apple-darwin":
       "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
@@ -321,9 +321,9 @@ export const MAC_SOURCE_SCOPE_QUALIFICATION = Object.freeze({
       "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
   }),
   candidateSourceFreezeSha256:
-    "8255e333ceb9941c6f3f9cc701d4f36558a5c6b5e877f8e73fea381391d82ab0",
+    "febf28ce0a1c9e0e4324f78a8708a94da5678fdba96cf93f1a6719c10dc3b0bc",
   candidateProducerAtProof:
-    "5e3bcb881813eab77f2128f421f339c40f55852e4c48e6028ad86e4b9041ca31",
+    "60b042ff2c57306bef2c31f268ac41f319d0cb96b506ca7487fe2b0e98caeef8",
 });
 export function macSourceScopeQualified(policy) {
   return (
@@ -341,7 +341,7 @@ export const MAC_SOURCE_POLICY = Object.freeze({
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
-  image: "20260824.0482.1",
+  image: MAC_SOURCE_SCOPE_QUALIFICATION.image,
   kind: "sorng-macarm-source-metadata",
   name: "sorng-macarm-owned-source-metadata-intel-20260824-v3-nearby-clang-literals",
   schemaVersion: 3,
@@ -362,7 +362,7 @@ export const MAC_INTEL_SOURCE_POLICY = Object.freeze({
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
-  image: "20260824.0482.1",
+  image: MAC_SOURCE_SCOPE_QUALIFICATION.image,
   kind: "sorng-macintel-source-metadata",
   name: "sorng-macintel-owned-source-metadata-intel-20260824-v3-nearby-clang-literals",
   schemaVersion: 3,
@@ -500,7 +500,8 @@ export function assertMacSourceWriteAdmission(
         runner.hosted?.platform === MAC_SOURCE_POLICY.platform &&
         runner.hosted.architecture === MAC_SOURCE_POLICY.architecture &&
         runner.hosted.imageOS === MAC_SOURCE_POLICY.imageOS &&
-        runner.hosted.imageVersion === MAC_SOURCE_POLICY.image &&
+        runner.hosted.imageVersion ===
+          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&
         runner.hosted.runner === "macos-15-intel",
       "MAC_SOURCE_RUNNER_SCOPE",
     );
@@ -579,7 +580,8 @@ export function assertMacIntelSourceWriteAdmission(
         runner.hosted?.platform === MAC_INTEL_SOURCE_POLICY.platform &&
         runner.hosted.architecture === MAC_INTEL_SOURCE_POLICY.architecture &&
         runner.hosted.imageOS === MAC_INTEL_SOURCE_POLICY.imageOS &&
-        runner.hosted.imageVersion === MAC_INTEL_SOURCE_POLICY.image &&
+        runner.hosted.imageVersion ===
+          MAC_PYTHON_PACKAGE_QUALIFICATION.imageVersion &&
         runner.hosted.runner === "macos-15-intel",
       "MAC_INTEL_SOURCE_RUNNER_SCOPE",
     );

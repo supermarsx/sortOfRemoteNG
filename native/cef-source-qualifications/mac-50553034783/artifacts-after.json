@@ -1,0 +1,45 @@
+{
+  "total_count": 2,
+  "artifacts": [
+    {
+      "id": 17336395774,
+      "node_id": "MDg6QXJ0aWZhY3QxNzMzNjM5NTc3NA==",
+      "name": "cef-mac-new-source-supervisor-proof-50553034783-1",
+      "size_in_bytes": 6087,
+      "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/17336395774",
+      "archive_download_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/17336395774/zip",
+      "expired": false,
+      "digest": "sha256:658863137c789333b3e4122ef7db24b26d8b44883847c4709b606a5283399427",
+      "created_at": "2026-12-19T23:22:01Z",
+      "updated_at": "2026-12-19T23:22:01Z",
+      "expires_at": "2027-01-02T23:21:59Z",
+      "workflow_run": {
+        "id": 50553034783,
+        "repository_id": 1010282954,
+        "head_repository_id": 1010282954,
+        "head_branch": "codex/mac-image-source-proof-20261219",
+        "head_sha": "794bdcba39585cda5e265228849da8a6df690f71"
+      }
+    },
+    {
+      "id": 17335713307,
+      "node_id": "MDg6QXJ0aWZhY3QxNzMzNTcxMzMwNw==",
+      "name": "cef-mac-clang-resource-proof-50553034783-1",
+      "size_in_bytes": 1929,
+      "url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/17335713307",
+      "archive_download_url": "https://api.github.com/repos/supermarsx/sortOfRemoteNG/actions/artifacts/17335713307/zip",
+      "expired": false,
+      "digest": "sha256:e79377277d039cf1dd862dafb4619b804e053d9127f8ed1f001928502cd695dd",
+      "created_at": "2026-12-19T23:21:29Z",
+      "updated_at": "2026-12-19T23:21:29Z",
+      "expires_at": "2027-01-02T23:21:27Z",
+      "workflow_run": {
+        "id": 50553034783,
+        "repository_id": 1010282954,
+        "head_repository_id": 1010282954,
+        "head_branch": "codex/mac-image-source-proof-20261219",
+        "head_sha": "794bdcba39585cda5e265228849da8a6df690f71"
+      }
+    }
+  ]
+}
