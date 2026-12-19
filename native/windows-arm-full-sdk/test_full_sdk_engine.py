@@ -48,6 +48,12 @@ def reviewed_engine_file_previous(name, raw):
     def pin(value):
         return dict(bytes=len(value), sha256=hashlib.sha256(value).hexdigest())
 
+    refresh = json.loads(fixture.with_name('windows_image_340_history.json').read_bytes())['native/windows-arm-full-sdk/' + name]
+    assert pin(raw) == dict(bytes=refresh['bytes'], sha256=refresh['sha256'])
+    for pair in refresh['pairs']:
+        current = pair['current'].encode()
+        assert raw.count(current) == 1
+        raw = raw.replace(current, pair['previous'].encode(), 1)
     assert pin(raw) == spec['current']
     for row in reversed(spec['changes']):
         current, previous = (row[key].encode('utf-8') for key in ('current', 'previous'))
@@ -74,7 +80,7 @@ def prior_engine_assembly_inverse(raw):
 
 
 def packet(role='probe-clang'):
-    image = '20261129.326.1'
+    image = '20261213.340.1'
     source = dict(kind='windows-arm-full-sdk-context', mode='full-sdk-source-gn',
                   workflow='.github/workflows/windows-arm-full-sdk.yml', ref='refs/heads/main',
                   event='workflow_dispatch', visibility='public', repositoryId='1010282954',
@@ -174,8 +180,8 @@ class EngineTests(unittest.TestCase):
             engine.validate_packet(changed, changed['role'], source)
 
     def test_canonical_root_matches_frozen_golden_names(self):
-        self.assertEqual(engine.canonical_root_name('20261129.326.1', engine.SOURCES['20261129.326.1']),
-                         'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')
+        self.assertEqual(engine.canonical_root_name('20261213.340.1', engine.SOURCES['20261213.340.1']),
+                         'windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad')
         self.assertEqual(engine.canonical_root_name('20261021.278.1', engine.SOURCES['20261021.278.1']),
                          'windows-arm-full-sdk-adaa4b45-ea3f-4a01-b88f-10a988c6b0ac')
 

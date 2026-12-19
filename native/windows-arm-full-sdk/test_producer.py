@@ -478,7 +478,7 @@ class FullInputTests(unittest.TestCase):
 
     def runtime_fixture(self):
         root=self.temp();sources=root/'sources';sources.mkdir();output=root/'output';output.mkdir()
-        p=copy.deepcopy(PROFILE);remaining=21709328
+        p=copy.deepcopy(PROFILE);remaining=21709448
         for i,row in enumerate(p['runtime17']['rows']):
             size=remaining if i==16 else 1250000;remaining-=size
             raw=pe(row['machine'])+bytes(size-len(pe(row['machine'])))
@@ -490,7 +490,7 @@ class FullInputTests(unittest.TestCase):
     def test_actual_pe_parser_and_seventeen_independent_runtime_copies(self):
         root,output,p=self.runtime_fixture()
         result=material.runtime_projection(output,p,clock())
-        self.assertEqual(len(result['files']),17);self.assertEqual(sum(r['bytes']for r in result['files']),21709328)
+        self.assertEqual(len(result['files']),17);self.assertEqual(sum(r['bytes']for r in result['files']),21709448)
         self.assertFalse(result['executed']);self.assertFalse(result['sdk28000DebuggerClaim'])
         for before,after in zip(p['runtime17']['rows'],result['files']):
             source=Path(before['source']);destination=output/after['path']
@@ -1450,7 +1450,14 @@ class InventoryClockTests(unittest.TestCase):
         with patch.object(sys,'addaudithook'),patch.object(producer,'verified_sources',side_effect=post),patch.object(producer,'RuntimeProgress',ObservedProgress),patch.object(acquire,'Clock',side_effect=constructed),patch.object(producer.time,'time',side_effect=lambda:state['wall']),patch.object(producer.time,'monotonic',side_effect=lambda:state['mono']),patch.object(environment,'installed_inventory',side_effect=inventory),patch.object(material,'runtime_projection',side_effect=projection),patch.object(Path,'open',new=opened):
             worker=producer.data_worker
             if old:
-                function=copy.deepcopy(next(n for n in ast.parse((HERE/'producer.py').read_bytes()).body if isinstance(n,ast.FunctionDef)and n.name=='data_worker'))
+                import re
+                # Restore the pre-source-environment worker before comparing its exact AST.
+                text = (HERE/'producer.py').read_text(encoding='utf-8')
+                text, count = re.subn(r'(?ms)^ +# BEGIN (OWNED FULL SOURCE ENVIRONMENT [^\n]+)\n.*?^ +# END \1\n', '', text)
+                self.assertEqual(count, 4)
+                text = text.replace('if progress is not None and environment_retention_allowed:', 'if progress is not None:')
+                text = text.replace('        if environment_retention_allowed:\n            retain(root, role', '        retain(root, role')
+                function=copy.deepcopy(next(n for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)and n.name=='data_worker'))
                 first=next(n for n in function.body if isinstance(n,ast.Try)).body[0]
                 self.assertEqual(ast.unparse(first.test),"role == 'command-inventory'")
                 self.assertEqual(len(first.body),1)

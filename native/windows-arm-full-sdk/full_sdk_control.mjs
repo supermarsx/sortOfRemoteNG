@@ -31,13 +31,13 @@ const sourceSessions = new WeakMap(); // Sole writer: actual runSourcePhase crea
 const leases = new WeakMap();
 const controls = new WeakMap();
 const sources = Object.freeze({
-  "20261129.326.1": Object.freeze({
-    id: "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    profile: "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+  "20261213.340.1": Object.freeze({
+    id: "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+    profile: "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
   }),
   "20261021.278.1": Object.freeze({
     id: "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
-    profile: "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b",
+    profile: "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
   }),
 });
 function need(value, code) {
@@ -673,7 +673,7 @@ async function retireControl(token) {
 const CONTROLLER_ADMITTED = false; // Native acceptance is established by later actual evidence.
 const SOURCE_QUALIFICATION_ALLOWED = true;
 const FULL_SOURCE_PROFILE_SHA256 =
-  "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d";
+  "1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195";
 const MODULE_URL = import.meta.url;
 const CONTROLLER_HERE = path.dirname(fileURLToPath(MODULE_URL));
 const CONTROLLER_REPO = path.resolve(CONTROLLER_HERE, "../..");
@@ -1080,10 +1080,10 @@ const EXPECTED_DEFAULTS_PATH =
   "native/windows-arm-full-sdk/expected-defaults.mjs";
 const EXPECTED_DEFAULTS_PIN = Object.freeze({
   bytes: 36630,
-  sha256: "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434",
+  sha256: "8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5",
 });
 const EXPECTED_DEFAULTS_POLICY_SHA256 =
-  "05b807bfb68f089bfd99076da6d25cd2441a49326c237d94ff28a89193a18d04";
+  "3062072692b8476622f0f19bff528e9ef5f00c7d7f8798537c8de391e479be85";
 async function heldExpectedDefaultsLive(token, joinedAllowed = false) {
   const relative = EXPECTED_DEFAULTS_PATH,
     maximum = 65536,
@@ -1320,7 +1320,7 @@ function expectedDefaultsFact(state, projected, binding) {
 
 // Strict DATA readers only. These cannot register a source, create a child or open admission.
 const parentMetadata_PRIVATE_PROFILE_SHA256 =
-  "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef";
+  "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d";
 
 const parentMetadata_PRIVATE_MODE = "private-compiler-input-qualification";
 
@@ -3101,7 +3101,7 @@ async function verifySourceToolProof(token) {
   need(
     input >= 0 &&
       state.plan.producerInputs[input].sha256 ===
-        "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+        "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
     "TOOL_PROOF_BASE_PIN",
   );
   const baseRelative = "source-inputs/" + input,
@@ -4118,11 +4118,14 @@ async function readRestoreHandoff(bootstrap, rows, image, sourceId) {
     source.image === "20261129.326.1" &&
     ready.head === "c62dbb0cd8df362f3923848b29cf36037e441699" &&
     ready.record?.bytes === 29094 &&
-    ready.record?.sha256 === "cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944" &&
+    ready.record?.sha256 ===
+      "cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944" &&
     ready.sealArtifact.id === 15957391451 &&
     ready.sealArtifact.bytes === 1232 &&
-    ready.sealArtifact.sha256 === "4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00" &&
-    source.producerSha256 === "bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be";
+    ready.sealArtifact.sha256 ===
+      "4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00" &&
+    source.producerSha256 ===
+      "bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be";
   need(
     source.image === image &&
       source.sourceId === sourceId &&
@@ -4686,7 +4689,7 @@ async function createSourceOperation(bootstrap) {
       {
         bytes: 1895,
         sha256:
-          "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932",
+          "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2",
       },
     )
   ).raw;
@@ -4694,7 +4697,7 @@ async function createSourceOperation(bootstrap) {
   need(
     rootCode.length === 1895 &&
       hashBytes(rootCode) ===
-        "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932",
+        "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2",
     "SOURCE_ROOT_MODULE_PIN",
   );
   need(

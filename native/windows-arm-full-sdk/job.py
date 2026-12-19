@@ -345,7 +345,7 @@ def run_job(argv, cwd, output, seconds, *, cancel=None, _test_fault=None, cap=64
 
 
 # Explicit derivative: original ABI/kernel/lifecycle code above; closed tools admission below.
-PROFILE_SHA = "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+PROFILE_SHA = "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30"
 def load_profile():
     p=Path(__file__).with_name('profile.json')
     for item in (p,*p.parents):

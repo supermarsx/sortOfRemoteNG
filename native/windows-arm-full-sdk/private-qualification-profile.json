@@ -15,17 +15,17 @@
   "sdkAllowed": false,
   "nativeAcceptance": false,
   "runtimeReady": false,
-  "baseCandidatePolicySha256": "3ceac514da98e105d1696b2c7e1657675cc639c38061d6c5233db341b4c5a1d6",
+  "baseCandidatePolicySha256": "75b02af3d2eaf2e927876ccd4c2f9adc59f2dd9520631c2af88004ed2ba37c84",
   "images": {
-    "20261129.326.1": {
+    "20261213.340.1": {
       "profile": "image-qualified-current-profile.json",
-      "profileSha256": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
-      "sourceId": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+      "profileSha256": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+      "sourceId": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
       "namespace": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/"
     },
     "20261021.278.1": {
       "profile": "image-qualified-20261021-profile.json",
-      "profileSha256": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b",
+      "profileSha256": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
       "sourceId": "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
       "namespace": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-reviewed-20261021-source-gn/"
     }
@@ -255,7 +255,7 @@
     "platform": "win32",
     "architecture": "x64",
     "runner": "windows-2025-vs2026",
-    "images": ["20261129.326.1", "20261021.278.1"],
+    "images": ["20261213.340.1", "20261021.278.1"],
     "reusedSourceToolRoles": ["python", "gn", "siso", "node", "git"],
     "sourceToolContract": "exact-selected-source-gn-profile-and-host-closure",
     "llvmArchive": {

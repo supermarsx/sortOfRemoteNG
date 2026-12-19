@@ -1,5 +1,6 @@
 import {
   requalForward,
+  withoutShortCheckout,
   sisoMetadataCachePrefix,
   withoutHooksBudget,
 } from "./helpers/cefWindowsEngineHostHistory.mjs";
@@ -3042,7 +3043,7 @@ test("full phase map admits source GN while engine and compiled checkpoint autho
   assert.equal(profile.runtime17.rows.length, 17);
   assert.equal(
     profile.runtime17.rows.reduce((sum, row) => sum + row.bytes, 0),
-    21709328,
+    21709448,
   );
   assert.equal(profile.sdk.version, "10.0.28000.2270");
   assert(
@@ -4385,8 +4386,10 @@ test("longpaths adoption changes only its reviewed helper row in the strict prof
     bytes: 68713,
     sha256: "c55c1e013564cdc0f106decbb96dd22ae9a2e690749ecb709c2714246b79a13d",
   });
-  const original = profileRaw
-    .toString("utf8")
+  const original = withoutShortCheckout(
+    profileRaw.toString("utf8"),
+    "native/windows-arm-full-sdk/profile.json",
+  )
     .replace(
       helper.sha256,
       "dd788379941028ef9a5b2c9318605d26ea9abe2663253b5b59d57504c4aa60af",
@@ -4398,7 +4401,7 @@ test("longpaths adoption changes only its reviewed helper row in the strict prof
   );
   assert.equal(
     sha(profileRaw),
-    "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+    "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
   );
 });
 
@@ -7995,12 +7998,12 @@ async function controlFixture(t, overrides = {}) {
     stage: "joined-success",
     pendingWriters: 0,
     creationJoined: true,
-    image: "20261129.326.1",
+    image: "20261213.340.1",
     target: "aarch64-pc-windows-msvc",
     sourceId:
-      "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+      "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     profileSha256:
-      "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+      "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
     root: base,
     rootIdentity: api.directoryId(await fs.lstat(base, { bigint: true })),
   };
@@ -8541,11 +8544,11 @@ async function parentMetadataFixtureData() {
     const script = String.raw`import sys,json,base64
 sys.path.insert(0,${JSON.stringify(path.join(root, prefix))})
 import test_private_qualification as t,private_qualification as p
-context,observed=t.output_fixture('20261129.326.1')
+context,observed=t.output_fixture('20261213.340.1')
 ${await realisticExpectedDefaultsFixtureScript()}
 value=p.inspect_private_outputs(context,t.RAW,t.BASE_RAW,observed,wall_now=200,monotonic_now=200)
 report={key:value[key]for key in ('metadata','literalArguments','partitionAllocMacros','cefHeader','policyMinimumsMet','completeMacroInventoryMatches','fullArm64DefaultsQualified','executionAdmitted')}
-report.update(kind='windows-arm-full-source-metadata',compilerExecuted=False,cohortQuietProven=False,sourceId=t.POLICY['images']['20261129.326.1']['sourceId'],roleCount=4)
+report.update(kind='windows-arm-full-source-metadata',compilerExecuted=False,cohortQuietProven=False,sourceId=t.POLICY['images']['20261213.340.1']['sourceId'],roleCount=4)
 def encode(value):
  if type(value)is bytes:return {'__bytes':base64.b64encode(value).decode()}
  if type(value)is dict:return {k:encode(v)for k,v in value.items()}
@@ -8638,7 +8641,7 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
     JSON.stringify(graphSnapshot),
   );
   const sourceId =
-    "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d";
+    "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd";
   const roles = [
     "sdk-data",
     "llvm-data",
@@ -8934,10 +8937,10 @@ async function createdSourceFixture(t, mode = "normal", overrides = {}) {
           ? path.join(process.env.SystemRoot, "System32")
           : "/usr/bin",
       }),
-      image: mode === "wrong-image" ? "20261021.278.1" : "20261129.326.1",
+      image: mode === "wrong-image" ? "20261021.278.1" : "20261213.340.1",
       sourceId,
       profileSha256:
-        "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+        "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
       parentCreationFiletime: "777777",
       producerInputs: Object.freeze(
         producerInputs.map((row) => Object.freeze(row)),
@@ -9369,7 +9372,7 @@ test("inactive full SDK bootstrap requires privately bound full profile root con
     runId: "1",
     attempt: "1",
     inputs: {},
-    image: "20261129.326.1",
+    image: "20261213.340.1",
   };
   const recipe = {
     image: context.image,
@@ -9752,7 +9755,7 @@ def encode(value):
  if type(value)is dict:return {k:encode(v)for k,v in value.items()}
  if type(value)is list or type(value)is tuple:return [encode(v)for v in value]
  return value
-context,observed=t.output_fixture('20261129.326.1')
+context,observed=t.output_fixture('20261213.340.1')
 ${await realisticExpectedDefaultsFixtureScript()}
 print(json.dumps(encode({'context':context,'observed':observed})))
 `;
@@ -9801,7 +9804,7 @@ print(json.dumps(encode({'context':context,'observed':observed})))
     runId: "1",
     attempt: "1",
     inputs: { restore_run: "0" },
-    image: "20261129.326.1",
+    image: "20261213.340.1",
     sources: [],
     wallWorkEnd: Date.now() / 1000 + 1000,
     monotonicWorkEnd: 1000,
@@ -11238,7 +11241,7 @@ async function parentEngineFixture(t, mode = "normal", overrides = {}) {
       env: {
         ...process.env,
         CEF_FULLSDK_RESTORE_RUN: "0",
-        ImageVersion: "20261129.326.1",
+        ImageVersion: "20261213.340.1",
         GITHUB_SHA: "a".repeat(40),
         GITHUB_WORKFLOW_SHA: "a".repeat(40),
         GITHUB_RUN_ID: "30",
@@ -11756,7 +11759,7 @@ file=pathlib.Path(sys.argv[1]);spec=importlib.util.spec_from_file_location('code
 tree=ast.parse(file.read_text());function=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='transport_download')
 start=next(i for i,n in enumerate(function.body)if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='ready'for t in n.targets))
 statements=function.body[start:-1]
-rows=json.loads(sys.argv[3]);image='20261129.326.1';source=codec.inputs.SOURCES[image]
+rows=json.loads(sys.argv[3]);image='20261213.340.1';source=codec.inputs.SOURCES[image]
 identity=dict(image=image,sourceId=source,producerSha256=codec.producer_digest(rows),sourceDateEpoch=dict(present=False,value=None),canonicalRoot=codec.inputs.root_name(image,source),toolProofPin=dict(bytes=1,sha256='4'*64),graphPin=dict(bytes=1,sha256='5'*64))
 scope=dict(codec.__dict__);scope.update(record_pin=dict(bytes=1,sha256='1'*64),prior_run='20',prior_attempt='1',current=dict(id=30,run_attempt=1),prior=dict(head_sha='c'*40),record=dict(identity=identity),artifact_pin=dict(id=901,bytes=31,sha256='2'*64),destination=pathlib.Path(sys.argv[2]))
 exec(compile(ast.Module(body=statements,type_ignores=[]),str(file),'exec'),scope)
@@ -11804,7 +11807,7 @@ print('actual-ready-writer-complete')`;
   const result = await api.readRestoreHandoff(
     bootstrap,
     rows,
-    "20261129.326.1",
+    "20261213.340.1",
     codecReady.identity.sourceId,
   );
   assert.equal(result.runId, "20");
@@ -11822,7 +11825,7 @@ print('actual-ready-writer-complete')`;
     api.readRestoreHandoff(
       bootstrap,
       rows,
-      "20261129.326.1",
+      "20261213.340.1",
       codecReady.identity.sourceId,
     ),
     /RESTORE_ARTIFACT_PIN/,
@@ -11831,34 +11834,83 @@ print('actual-ready-writer-complete')`;
     ...codecReady,
     priorRunId: "46180452586",
     head: "b86d17b0fd931b201af90a2480c225c441ce55f7",
-    record: { bytes: 29094, sha256: "4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0" },
-    sealArtifact: { id: 15288702638, bytes: 1256, sha256: "53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df" },
-    identity: { ...codecReady.identity, producerSha256: "357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939" },
+    record: {
+      bytes: 29094,
+      sha256:
+        "4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0",
+    },
+    sealArtifact: {
+      id: 15288702638,
+      bytes: 1256,
+      sha256:
+        "53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df",
+    },
+    identity: {
+      ...codecReady.identity,
+      producerSha256:
+        "357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939",
+    },
   };
   env.CEF_FULLSDK_RESTORE_RUN = reviewed.priorRunId;
   const handoff = path.join(directory, "ready.json");
   await fs.writeFile(handoff, JSON.stringify(reviewed));
-  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, "20261129.326.1",
-    reviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);
+  await assert.rejects(
+    api.readRestoreHandoff(
+      bootstrap,
+      rows,
+      "20261213.340.1",
+      reviewed.identity.sourceId,
+    ),
+    /RESTORE_SOURCE_IDENTITY/,
+  );
   const currentReviewed = {
     ...codecReady,
     priorRunId: "47545037919",
     head: "c62dbb0cd8df362f3923848b29cf36037e441699",
-    record: { bytes: 29094, sha256: "cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944" },
-    sealArtifact: { id: 15957391451, bytes: 1232, sha256: "4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00" },
-    identity: { ...codecReady.identity, producerSha256: "bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be" },
+    record: {
+      bytes: 29094,
+      sha256:
+        "cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944",
+    },
+    sealArtifact: {
+      id: 15957391451,
+      bytes: 1232,
+      sha256:
+        "4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00",
+    },
+    identity: {
+      ...codecReady.identity,
+      producerSha256:
+        "bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be",
+    },
   };
   env.CEF_FULLSDK_RESTORE_RUN = currentReviewed.priorRunId;
   await fs.writeFile(handoff, JSON.stringify(currentReviewed));
-  const currentHandoff = await api.readRestoreHandoff(
-    bootstrap, rows, "20261129.326.1", currentReviewed.identity.sourceId,
+  await assert.rejects(
+    api.readRestoreHandoff(
+      bootstrap,
+      rows,
+      "20261213.340.1",
+      currentReviewed.identity.sourceId,
+    ),
+    /RESTORE_SOURCE_IDENTITY/,
   );
-  assert.equal(currentHandoff.runId, currentReviewed.priorRunId);
-  await fs.writeFile(handoff, JSON.stringify({
-    ...currentReviewed, sealArtifact: { ...currentReviewed.sealArtifact, id: 1 },
-  }));
-  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, "20261129.326.1",
-    currentReviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);
+  await fs.writeFile(
+    handoff,
+    JSON.stringify({
+      ...currentReviewed,
+      sealArtifact: { ...currentReviewed.sealArtifact, id: 1 },
+    }),
+  );
+  await assert.rejects(
+    api.readRestoreHandoff(
+      bootstrap,
+      rows,
+      "20261213.340.1",
+      currentReviewed.identity.sourceId,
+    ),
+    /RESTORE_SOURCE_IDENTITY/,
+  );
 });
 
 test("bounded bootstrap reader denies actual growth replacement and falsy read faults before oversized allocation", async (t) => {
@@ -12370,11 +12422,11 @@ async function sourceParentBootstrapFixture(t, mode) {
   const { fullSdkSourceRootName } =
     await import("../../native/windows-arm-full-sdk/source-root.mjs");
   const sourceId = JSON.parse(await read(prefix + "sdk-origin-review.json"))
-    .sources["20261129.326.1"].sourceLockIdentity;
+    .sources["20261213.340.1"].sourceLockIdentity;
   // Source identity is fixed by the actual pure naming implementation.
   const sourceRoot = path.join(
     parent,
-    fullSdkSourceRootName("20261129.326.1", sourceId),
+    fullSdkSourceRootName("20261213.340.1", sourceId),
   );
   const leaf = new Error("MODELED_NO_SOURCE_ACTOR");
   let owner,
@@ -12420,7 +12472,7 @@ async function sourceParentBootstrapFixture(t, mode) {
     GITHUB_JOB: "sdk",
     GITHUB_WORKFLOW_REF:
       "supermarsx/sortOfRemoteNG/.github/workflows/windows-arm-full-sdk.yml@refs/heads/main",
-    ImageVersion: "20261129.326.1",
+    ImageVersion: "20261213.340.1",
   };
   env.SORNG_FULLSDK_FIRST_CLOCK = JSON.stringify({
     schemaVersion: 1,
@@ -12984,9 +13036,9 @@ test("FULL environment fixture producer inverse restores the complete old source
 });
 async function fullSourceImageFixture(
   t,
-  { image = "20261129.326.1", previous = false, late = false } = {},
+  { image = "20261213.340.1", previous = false, late = false } = {},
 ) {
-  if (previous && image === "20261129.326.1") image = "20261030.294.1";
+  if (previous && image === "20261213.340.1") image = "20261030.294.1";
   const imageView = (raw, file) =>
     previous ? reviewedWindowsImagePrefix(raw.toString(), file) : raw;
   const firstWall = Date.now(),
@@ -13324,7 +13376,7 @@ test("actual full profile loader old PRIVATE_IMAGE denies and registered image d
   const old = await fullSourceImageFixture(t, { previous: true });
   await assert.rejects(old.load(), /^Error: PRIVATE_IMAGE$/);
   assert.equal(old.actors(), 0);
-  for (const image of ["20261129.326.1", "20261021.278.1"]) {
+  for (const image of ["20261213.340.1", "20261021.278.1"]) {
     const f = await fullSourceImageFixture(t, { image }),
       loaded = await f.load(),
       { p } = loaded;
@@ -13336,7 +13388,7 @@ test("actual full profile loader old PRIVATE_IMAGE denies and registered image d
     assert.equal(files.workspace, path.join(f.root, "source-checkout"));
     assert.equal(files.inputs, path.join(f.repo, p.sourceGn.namespace));
     assert.equal(closure.image, image);
-    assert.equal(closure.rows.length, 18);
+    assert.equal(closure.rows.length, image === "20261213.340.1" ? 17 : 18);
     const hooks = cefHookArguments(files.cef, files.depot),
       commands = f.api.fullSourceCommands(f.root, p, hooks, f.contextPin);
     assert.deepEqual(
@@ -13459,7 +13511,7 @@ test("actual full loader rejects wrong image profile namespace and late falsy cl
     privatePolicy: policy,
     privateSelectedSha256: f.full.images[f.context.image].profileSha256,
   };
-  assert.equal(f.api.reviewedHostClosure(legacy, legacy.image).rows.length, 18);
+  assert.equal(f.api.reviewedHostClosure(legacy, legacy.image).rows.length, 17);
   assert.equal(
     f.api.sourcePaths(f.root, legacy).inputs,
     path.join(f.repo, selected.sourceGn.namespace),
@@ -14339,7 +14391,7 @@ const PINNED_DEPOT_GITIGNORE = {
 };
 
 test("FULL bootstrap cache uses only the genuine held profile and preserves legacy setup bytes with the reviewed exact image list", async (t) => {
-  for (const image of ["20261129.326.1", "20261021.278.1"]) {
+  for (const image of ["20261213.340.1", "20261021.278.1"]) {
     const f = await fullSourceImageFixture(t, { image }),
       loaded = await f.load();
     const current = f.api.bootstrapProgram(f.root, loaded.p, f.contextPin),
@@ -14347,7 +14399,7 @@ test("FULL bootstrap cache uses only the genuine held profile and preserves lega
     const reviewedPrevious = (bytes) => {
       const text = bytes.toString();
       const before = "('20261030.294.1','20261021.278.1')";
-      const after = "('20261129.326.1','20261021.278.1')";
+      const after = "('20261213.340.1','20261021.278.1')";
       assert.equal(text.split(before).length, 2);
       return text.replace(before, after);
     };
@@ -16885,7 +16937,7 @@ test("FULL engine worker profile object satisfies the reused source environment 
   const profile = await json("full-sdk-source-profile.json"),
     base = await json("profile.json"),
     privatePolicy = await json("private-qualification-profile.json");
-  for (const image of ["20261129.326.1", "20261021.278.1"]) {
+  for (const image of ["20261213.340.1", "20261021.278.1"]) {
     const selected = profile.images[image],
       imageJson = await json(selected.profile);
     const p = {
@@ -16968,8 +17020,8 @@ test("FULL-only runtime inventory budget retains exact whole history and unchang
   assert.deepEqual({ ...full.limits, hooksSeconds: 3600 }, previous.limits);
   assert.equal(base.limits.installedSeconds, 600);
   assert.equal(
-    full.images["20261129.326.1"].profileSha256,
-    "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+    full.images["20261213.340.1"].profileSha256,
+    "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
   );
   // The origin reader's reviewed pre-requalification bytes are the exact whole-file inverse of the current file.
   assert.equal(

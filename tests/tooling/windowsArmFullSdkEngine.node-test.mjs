@@ -19,6 +19,15 @@ import {
 import * as custom from "../../native/windows-arm-full-sdk/current-source-helpers/scripts/lib/browser-custom-runtime.mjs";
 import { boundedBuildCommands } from "../../native/windows-arm-full-sdk/current-source-helpers/scripts/cef-runtime-ci.mjs";
 
+const workerHistory = JSON.parse(
+  await fs.readFile(
+    new URL(
+      "../fixtures/cef/windows_worker_diagnostics_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const source = (
   await fs.readFile(
@@ -692,8 +701,23 @@ const ENGINE_ASSEMBLY = {
   bytes: 33021,
   sha256: "33b1b63c9ceac9b60dd6b5a29d92ba1709917085d2c465947c458601ac8391e3",
 };
-function engineAssemblyInverse(text) {
+function beforeWorkerDiagnostics(text) {
   text = engineHostArchitecturePrefix(text);
+  // Undo the subsequent bounded denial diagnostics and worker policy binding.
+  const worker = "native/windows-arm-full-sdk/full-sdk-engine-worker.mjs";
+  const history = workerHistory[worker];
+  assert.equal(hash(text), history.sha256);
+  for (const pair of history.pairs) {
+    assert.equal(text.split(pair.current).length, 2);
+    text = text.replace(pair.current, () => pair.previous);
+  }
+  assert.equal(hash(text), history.beforeSha256);
+  return text;
+}
+function engineAssemblyInverse(text) {
+  return assemblyBeforeWorkerChanges(beforeWorkerDiagnostics(text));
+}
+function assemblyBeforeWorkerChanges(text) {
   for (const row of [...ENGINE_ASSEMBLY.rows].reverse()) {
     assert.equal(hash(row.newRaw), row.newSha256);
     assert.equal(hash(row.oldRaw), row.oldSha256);
@@ -723,12 +747,15 @@ test("the inventory continuation fence is the sole change to the complete review
 });
 
 test("finite engine assembly inverse rejects modified and duplicate branch bytes", () => {
+  const reviewed = beforeWorkerDiagnostics(source);
+  assert.throws(() => engineAssemblyInverse(source + "/*tamper*/"));
   for (const row of ENGINE_ASSEMBLY.rows) {
+    assert.equal(reviewed.split(row.newRaw).length, 2);
     assert.throws(() =>
-      engineAssemblyInverse(
-        source.replace(row.newRaw, row.newRaw + "/*tamper*/"),
+      assemblyBeforeWorkerChanges(
+        reviewed.replace(row.newRaw, row.newRaw + "/*tamper*/"),
       ),
     );
-    assert.throws(() => engineAssemblyInverse(source + row.newRaw));
+    assert.throws(() => assemblyBeforeWorkerChanges(reviewed + row.newRaw));
   }
 });

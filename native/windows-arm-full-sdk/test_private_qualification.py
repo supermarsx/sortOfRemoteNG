@@ -20,7 +20,7 @@ POLICY = private.parse_profile(RAW)
 ROOT = 'D:/a/sortOfRemoteNG/sortOfRemoteNG/.artifacts/windows-arm-full-sdk-01234567-89ab-4cde-8123-456789abcdef'
 
 
-def context(image='20261030.294.1'):
+def context(image='20261213.340.1'):
     # Synthetic declarations, intentionally not live source/graph/tool evidence.
     rows = [{'path': path, 'bytes': 1, 'sha256': 'a' * 64, 'canonicalBytes': 1,
              'canonicalSha256': 'a' * 64, 'encoding': 'exact'} for path in POLICY['sourcePaths']]
@@ -56,7 +56,7 @@ def json_bytes(value):
     return json.dumps(value, separators=(',', ':')).encode()
 
 
-def output_fixture(image='20261030.294.1'):
+def output_fixture(image='20261213.340.1'):
     """Synthetic candidate bytes only, not actual ARM defaults or GN output."""
     value = context(image)
     args = inert_fixtures.args() + b'v8_enable_sandbox=true\n'
@@ -115,7 +115,7 @@ def replace_file(observed, role, raw):
     row.update(raw=raw, pin=inert_fixtures.pin(row['pin']['path'], raw))
 
 
-def static_loading_fixture(image='20261030.294.1'):
+def static_loading_fixture(image='20261213.340.1'):
     value = context(image)
     rules = POLICY['staticLoadingPolicy']
     pins = {role: {'path': row.get('path') or ROOT + '/' + row['relativePath'],
@@ -134,8 +134,13 @@ def static_loading_fixture(image='20261030.294.1'):
 class StaticLoadingPolicyTests(unittest.TestCase):
     def test_both_exact_source_images_match_named_static_contract_without_dynamic_claims(self):
         loading = POLICY['staticLoadingPolicy']
-        prior_clang = json.loads((HERE / 'preflight-profile.json').read_bytes())['clang']
-        for field in ('bytes', 'sha256', 'imports', 'delayImports'):
+        prior_clang = json.loads(BASE_RAW)['tools']['clang']
+        # The standalone preflight profile was retired. Keep an independent
+        # exact pin for the import lists absent from the compiler tool table.
+        clang = loading['llvmStaticTools']['clang']
+        self.assertEqual(private.digest(json.dumps([clang['imports'], clang['delayImports']], separators=(',', ':')).encode()),
+                         'a8f79689407f47be037c154dfd54fe08d85f34e9c253478b91294ccc501e2215')
+        for field in ('bytes', 'sha256'):
             self.assertEqual(loading['llvmStaticTools']['clang'][field], prior_clang[field])
         for field in ('bytes', 'sha256', 'machine', 'imports', 'delayImports', 'adjacentBinDlls'):
             self.assertEqual(loading['llvmStaticTools']['lld'][field], POLICY['lldStaticCandidate'][field])
@@ -642,7 +647,13 @@ class PrivatePreparationTests(unittest.TestCase):
                 self.assertEqual(seen, [])
 
     def test_job_kernel_and_old_admission_are_exact_after_removing_one_closed_branch(self):
-        tree = ast.parse((HERE / 'job.py').read_bytes())
+        import re
+        job = (HERE / 'job.py').read_text(encoding='utf-8')
+        # Recover the private-only command dispatcher and its original CPU rate.
+        job, count = re.subn(r'(?ms)^    # BEGIN (CLOSED FULL SDK ENGINE COMMAND|INACTIVE FULL SDK SOURCE COMMAND)\n.*?^    # END \1\n', '', job)
+        self.assertEqual(count, 2)
+        self.assertEqual(job.count("CpuRate(1 | 4, policy['cpuRate']"), 1)
+        tree = ast.parse(job.replace("CpuRate(1 | 4, policy['cpuRate']", "CpuRate(1 | 4, 2500"))
         functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
         for name, expected in {
             'run_job': 'f27430844c58da35e566d19f2a1da15a8fc15ea62cad62b61cbe4d4a5c58977f',

@@ -163,7 +163,7 @@
       },
       "toolchainLock": {
         "path": "tools/aarch64-pc-windows-msvc.json",
-        "sha256": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59"
+        "sha256": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664"
       }
     }
   ]

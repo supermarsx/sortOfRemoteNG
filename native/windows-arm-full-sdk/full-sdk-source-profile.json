@@ -55,14 +55,14 @@
     "jobSeconds": 1920
   },
   "images": {
-    "20261129.326.1": {
-      "sourceId": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-      "profileSha256": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+    "20261213.340.1": {
+      "sourceId": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+      "profileSha256": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
       "profile": "image-qualified-current-profile.json"
     },
     "20261021.278.1": {
       "sourceId": "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
-      "profileSha256": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b",
+      "profileSha256": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
       "profile": "image-qualified-20261021-profile.json"
     }
   },
@@ -87,7 +87,7 @@
   ],
   "firstWorkflowClockImplemented": true,
   "nativeSourceEntryQualified": false,
-  "baseProfileSha256": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+  "baseProfileSha256": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
   "requiredProducerPaths": [
     "native/windows-arm-full-sdk/full_sdk_source.py",
     "native/windows-arm-full-sdk/full-sdk-source-driver.mjs",
@@ -152,7 +152,7 @@
   },
   "metadataAdapterImplemented": true,
   "metadataNativeQualified": false,
-  "metadataRecipeSha256": "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef",
+  "metadataRecipeSha256": "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d",
   "metadataRoles": [
     "qual-gn-desc-pa",
     "qual-gn-desc-cef",
@@ -195,16 +195,16 @@
   "expectedDefaultsModulePin": {
     "path": "native/windows-arm-full-sdk/expected-defaults.mjs",
     "bytes": 36630,
-    "sha256": "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434"
+    "sha256": "8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5"
   },
-  "expectedDefaultsPolicySha256": "05b807bfb68f089bfd99076da6d25cd2441a49326c237d94ff28a89193a18d04",
+  "expectedDefaultsPolicySha256": "3062072692b8476622f0f19bff528e9ef5f00c7d7f8798537c8de391e479be85",
   "parentExpectedDefaultsImplemented": true,
   "sourceMetadataCompletionImplemented": true,
   "sourceQualificationAllowed": true,
   "sourceRootModulePin": {
     "path": "native/windows-arm-full-sdk/source-root.mjs",
     "bytes": 1895,
-    "sha256": "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932"
+    "sha256": "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2"
   },
   "sourceRestoreAdapterImplemented": true,
   "sourceRestoreNativeQualified": false,

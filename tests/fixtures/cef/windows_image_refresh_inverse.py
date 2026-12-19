@@ -12,6 +12,7 @@ RESTORE_INPUT_SPECS = json.loads(Path(__file__).with_name('windows_restore_input
 SOURCE_CPU_SPECS = json.loads(Path(__file__).with_name('windows_source_cpu_history.json').read_text(encoding='utf-8'))
 GCS_ENTRIES_SPECS = json.loads(Path(__file__).with_name('windows_gcs_entries_history.json').read_text(encoding='utf-8'))
 COMPILE_ALIAS_SPECS = json.loads(Path(__file__).with_name('windows_compile_alias_history.json').read_text(encoding='utf-8'))
+IMAGE_340_SPECS = json.loads(Path(__file__).with_name('windows_image_340_history.json').read_text(encoding='utf-8'))
 PACK_CHECK_SPECS = json.loads(Path(__file__).with_name('windows_pack_check_history.json').read_text(encoding='utf-8'))
 SHORT_CHECKOUT_SPECS = json.loads(Path(__file__).with_name('windows_short_checkout_history.json').read_text(encoding='utf-8'))
 SPECS = json.loads(Path(__file__).with_suffix('.json').read_text())
@@ -46,6 +47,7 @@ def exact_history_prefix(raw, file, specs, label):
 
 
 def compile_alias_prefix(raw, file):
+    raw = exact_history_prefix(raw, file, IMAGE_340_SPECS, 'IMAGE_340')
     raw = exact_history_prefix(raw, file, PACK_CHECK_SPECS, 'PACK_CHECK')
     raw = exact_history_prefix(raw, file, SHORT_CHECKOUT_SPECS, 'SHORT_CHECKOUT')
     raw = exact_history_prefix(raw, file, GCS_ENTRIES_SPECS, 'GCS_ENTRIES')

@@ -4,8 +4,8 @@
   "mode": "image-qualified-source-gn",
   "ref": "refs/heads/codex/windows-arm-image-qualified-source-gn-20261101",
   "workflow": ".github/workflows/windows-arm-source-preflight.yml",
-  "image": "20261129.326.1",
-  "baseProfileSha256": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+  "image": "20261213.340.1",
+  "baseProfileSha256": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
   "helperSourceCommit": "0fd6ebc70f110ff80909fe996fb4abf5499c9468",
   "helperMirror": "native/windows-arm-full-sdk/current-source-helpers/",
   "sourcePaths": [
@@ -108,7 +108,7 @@
     "schemaVersion": 1,
     "mode": "image-qualified-source-gn",
     "namespace": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/",
-    "sourceId": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+    "sourceId": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     "limits": {
       "wholeSeconds": 7200,
       "cleanupSeconds": 30,
@@ -131,8 +131,8 @@
       },
       "git": {
         "path": "C:/Program Files/Git/cmd/git.exe",
-        "bytes": 44872,
-        "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48",
+        "bytes": 43864,
+        "sha256": "eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696",
         "nlink": 2
       }
     },
@@ -338,17 +338,17 @@
       {
         "path": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/review-receipt.json",
         "bytes": 836,
-        "sha256": "c327ea8d9d31b168344951509d479d329f194601d1fffd2b230cea7445397022"
+        "sha256": "a90edf0a66a1897d8145060c574487df3549003ab528d5af460f7030b19451fd"
       },
       {
         "path": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/source-lock.json",
         "bytes": 6153,
-        "sha256": "3cc2c34d33b3069be090599ba0255b93003667ed217a5a5201ecf963f4df2274"
+        "sha256": "4335ac5318bd3c45471773baf95a50b6b4c37966805595745a40f4dc206a3630"
       },
       {
         "path": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/tools/aarch64-pc-windows-msvc.json",
-        "bytes": 10425,
-        "sha256": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59"
+        "bytes": 10233,
+        "sha256": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664"
       },
       {
         "path": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/upstream-sha256.json",
@@ -381,138 +381,131 @@
       "source-caches/vpython"
     ],
     "hostClosure": {
-      "image": "20261129.326.1",
+      "image": "20261213.340.1",
       "rows": [
         {
-          "path": "C:/hostedtoolcache/windows/node/24.19.0/x64/node.exe",
           "bytes": 92825416,
-          "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+          "machine": 34404,
           "nlink": 1,
-          "machine": 34404
+          "path": "C:/hostedtoolcache/windows/node/24.19.0/x64/node.exe",
+          "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237"
         },
         {
+          "bytes": 43864,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/cmd/git.exe",
-          "bytes": 44872,
-          "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/git.exe",
-          "bytes": 4414792,
-          "sha256": "9bf8ee81d79f38a11eaf7799499a634c46a718e009a4a9b2b20b115804643302",
+          "bytes": 5374808,
+          "machine": 34404,
           "nlink": 4,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/git.exe",
+          "sha256": "e7a4965b06aa75ac8f1ed6799e19567c30a268e4f12412e748d162c04414d0f0"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/libexec/git-core/git-remote-https.exe",
-          "bytes": 2615640,
-          "sha256": "b7b9a5953a451211fa892118bd4d33fd913bd227a7c50eabf28db4cbf48a846b",
+          "bytes": 3575656,
+          "machine": 34404,
           "nlink": 1,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/libexec/git-core/git-remote-https.exe",
+          "sha256": "173f2e7c1811319773541d53120dd0db6363c6c57f6bc38f98b327606962befd"
         },
         {
+          "bytes": 1023660,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/libcurl-4.dll",
-          "bytes": 1024172,
-          "sha256": "3e4d1b80a3479ca518a5d7f2e4fecc00f5ec22932ac22fb6d23d6eb20ef8885a",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "8fcf3322392eccc237b2a3a65cb8ca2a7b93f9a306ee2d91a93c940827fcf6a9"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll",
-          "bytes": 5399196,
-          "sha256": "f8839fd7d5b5e7b1763c88705538c5762a2f97df17f37092e37de3c663f30b1e",
-          "nlink": 2,
-          "machine": 34404
-        },
-        {
-          "path": "C:/Program Files/Git/ucrt64/bin/libssl-3-x64.dll",
-          "bytes": 966300,
-          "sha256": "6af55a4d522e2cc29ff0833cad4f6f7560f8ba2d107b97990d9415c590a4224a",
-          "nlink": 2,
-          "machine": 34404
-        },
-        {
-          "path": "C:/Program Files/Git/ucrt64/bin/libintl-8.dll",
           "bytes": 298164,
-          "sha256": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libintl-8.dll",
+          "sha256": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582"
         },
         {
+          "bytes": 1139262,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/libiconv-2.dll",
-          "bytes": 1141951,
-          "sha256": "94ec68fb8d342b6c91b6b48a8d95092819cdcd006a7166e0b68062f946afd08a",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libpcre2-8-0.dll",
           "bytes": 706022,
-          "sha256": "1f609cde2ce432efb7d2b0c7b84a14a6dbfc9622d1ac1a3cbadf51c5b0b4dada",
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libpcre2-8-0.dll",
+          "sha256": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80"
         },
         {
+          "bytes": 190835,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/zlib1.dll",
-          "bytes": 121530,
-          "sha256": "8ae7aeb0467763a1e271cd831ca8e2f7fd101602adb9923100ea26c6be2a559b",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libbrotlidec.dll",
+          "bytes": 148154,
+          "machine": 34404,
+          "nlink": 2,
+          "path": "C:/Program Files/Git/ucrt64/bin/libz-1.dll",
+          "sha256": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f"
+        },
+        {
           "bytes": 60224,
-          "sha256": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libbrotlidec.dll",
+          "sha256": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8"
         },
         {
+          "bytes": 244380,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/libidn2-0.dll",
-          "bytes": 246525,
-          "sha256": "a054a6bb69aaf4666157f968740412e9697085cbc1e48a78f8dd9622169c5aaf",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "1103631c9f063083407d05d6baeacd564c774f6803ba54421ee53dfb3e25c1b9"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libpsl-5.dll",
           "bytes": 105846,
-          "sha256": "a531e72de3c64d43fb83cbfb6fa63e5ee982a970292ec51314e29d0acabf1dd5",
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libpsl-5.dll",
+          "sha256": "a531e72de3c64d43fb83cbfb6fa63e5ee982a970292ec51314e29d0acabf1dd5"
         },
         {
+          "bytes": 296264,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/libssh2-1.dll",
-          "bytes": 270863,
-          "sha256": "a0e7eea75814708ce5c9b2a83998b14ac1268b70cccc2c22686f4ab585a3aac1",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "8830effd69f3e758ab992e7139495454e44a70720144578acc7f0e16020bec5b"
         },
         {
+          "bytes": 914722,
+          "machine": 34404,
+          "nlink": 2,
           "path": "C:/Program Files/Git/ucrt64/bin/libzstd.dll",
-          "bytes": 1217412,
-          "sha256": "48368ab0ca622d0ec12f41ce85d91f22866bf5da92c77a69a06483564c93816c",
-          "nlink": 2,
-          "machine": 34404
+          "sha256": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libbrotlicommon.dll",
           "bytes": 140697,
-          "sha256": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libbrotlicommon.dll",
+          "sha256": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436"
         },
         {
-          "path": "C:/Program Files/Git/ucrt64/bin/libunistring-5.dll",
-          "bytes": 2256134,
-          "sha256": "ee39258fa1086269674a8179d3cfaf7c4e380ada14441b5dd9ed53d82d15c4e3",
+          "bytes": 2291262,
+          "machine": 34404,
           "nlink": 2,
-          "machine": 34404
+          "path": "C:/Program Files/Git/ucrt64/bin/libunistring-5.dll",
+          "sha256": "dfa746de2174d9471be54dd64c8ac478f981abf434d3c95c0e6b500ef78e63e7"
         }
       ],
-      "peBytes": 113855756,
-      "edgeCount": 242,
-      "edgeSha256": "78537ac08d4dddabd50a5c83cdbd676114fdf03cf9abe670359c4ffd20ba5d9a"
+      "peBytes": 109379236,
+      "edgeCount": 228,
+      "edgeSha256": "9145304d8d09240dd777aa1aaea4ed6222b4442e18fd4a7ea5408a38201d1809"
     }
   },
   "admission": {
@@ -640,42 +633,44 @@
     "mode": "current-source-gn",
     "ref": "refs/heads/codex/windows-arm-current-source-gn-20261101",
     "image": "20261030.294.1",
-    "sourceId": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+    "sourceId": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     "namespace": "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/"
   },
   "imageRefreshEvidence": {
-    "kind": "reviewed-declared-host-pin-image-refresh",
-    "fromImage": "20261123.321.1",
-    "image": "20261129.326.1",
+    "kind": "reviewed-host-and-toolchain-refresh",
+    "fromImage": "20261129.326.1",
+    "image": "20261213.340.1",
     "historicalProfile": {
-      "path": "native/windows-arm-full-sdk/historical-image-profiles/20261123.321.1.json",
+      "path": "native/windows-arm-full-sdk/historical-image-profiles/20261129.326.1.json",
       "bytes": 36151,
-      "sha256": "d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c"
+      "sha256": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26"
     },
     "probe": {
-      "runId": 47532747722,
+      "runId": 50545355766,
       "attempt": 1,
-      "head": "a136d79d07863da3f686c9a9b3957c65883e0238",
-      "artifactId": 15937398906,
-      "artifactBytes": 976311,
-      "artifactSha256": "4b2d2a8af2f2a74dd189611f957fecc1c0b5d8ab6834742d48722b4e064be973",
-      "reportBytes": 4288608,
-      "reportSha256": "f677f8f1ebc01c6c7fbc3c0fe91f750b3803463416af388a56fa81a6c6dbb2fb",
+      "head": "fee6a38855df378d8a50669c96c18fb77fe43543",
+      "artifactId": 17332089934,
+      "artifactBytes": 974355,
+      "artifactSha256": "496687759cad14a0635b57aaea00d17c29622904526a6c4d6a4e8d06e516e6c2",
+      "reportBytes": 4331696,
+      "reportSha256": "e548143af003ef332b09af5eb354ab7ca675119471242ce47cf195d241fccf52",
       "admits": false,
       "executed": false
     },
-    "hostClosureRowsEqual": 18,
-    "hostClosureEdgesEqual": 242,
-    "installedMsvcPinsEqual": 14,
-    "runtimeSourcePinsEqual": 17,
-    "pythonPinEqual": true,
-    "systemCommandPinsEqual": true,
-    "sourceLockUnchanged": true,
-    "sourceLockIdentity": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
+    "sourceLockUnchanged": false,
+    "sourceLockIdentity": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     "unlistedHistoricalTreeEqualityProven": false,
     "historicalNativeEvidenceRetained": true,
     "sdkBuilt": false,
     "nativeAcceptance": false,
-    "runtimeReady": false
+    "runtimeReady": false,
+    "compilerProbeRun": 50544721445,
+    "compilerProbeHead": "fb2b0472194fcbd15ade4971a38d13842fee4148",
+    "compilerReportSha256": "c3f2de2529469e8f3dd7d3129f7347c2b4400e5b8e98dd8bd071c54958769e0e",
+    "hostClosureRows": 17,
+    "hostClosureEdges": 228,
+    "installedMsvcPins": 14,
+    "runtimeSourcePins": 17,
+    "pythonPinEqual": true
   }
 }

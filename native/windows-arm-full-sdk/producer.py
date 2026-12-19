@@ -16,7 +16,7 @@ import checkpoint
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PROFILE_SHA = "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+PROFILE_SHA = "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30"
 CONTEXT_SHA = None
 COMMAND_INVENTORY_REPORTING_FAILURE = False
 ROLES = ("sdk-data", "llvm-data", "rust-archive", "gn-archive", "siso-archive", "materialize", "runtime-closure")
@@ -38,15 +38,15 @@ REVIEWED_NAMESPACE = 'native/cef-build-inputs/20261101-r5-windows-arm64-cross-x6
 
 IMAGE_MODE = 'image-qualified-source-gn'
 IMAGE_REF = 'refs/heads/codex/windows-arm-image-qualified-source-gn-20261101'
-IMAGE_TUPLES = {'20261129.326.1': {'image': '20261129.326.1',
+IMAGE_TUPLES = {'20261213.340.1': {'image': '20261213.340.1',
                     'profile': 'image-qualified-current-profile.json',
-                    'sha256': 'e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26',
+                    'sha256': 'dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253',
                     'driver': 'image-qualified-current-driver.mjs',
-                    'sourceId': 'e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d',
+                    'sourceId': 'c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd',
                     'namespace': 'native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/'},
  '20261021.278.1': {'image': '20261021.278.1',
                     'profile': 'image-qualified-20261021-profile.json',
-                    'sha256': '67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b',
+                    'sha256': 'eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1',
                     'driver': 'image-qualified-20261021-driver.mjs',
                     'sourceId': 'fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa',
                     'namespace': 'native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-reviewed-20261021-source-gn/'}}
@@ -94,7 +94,13 @@ def command_dll_name(name):
     return name.lower()
 
 
-def command_import_graph(candidates, clock, read, state):
+def host_seeds(image):
+    # The 340 Git inventory no longer includes the two legacy OpenSSL seeds.
+    return [row for row in COMMAND_CANDIDATES if row['kind'] == 'pe' and
+            not (image == '20261213.340.1' and row['path'].endswith(('libcrypto-3-x64.dll', 'libssl-3-x64.dll')))]
+
+
+def command_import_graph(candidates, clock, read, state, *, image=None):
     # A finite work queue, never a directory scan or loader search. System names
     # are labels only: their bytes and actual loader resolution are not proved.
     queue = list(candidates);known = {row['path'].lower():row['path'] for row in queue}
@@ -109,7 +115,8 @@ def command_import_graph(candidates, clock, read, state):
                 clock.remaining();key = command_dll_name(name)
                 data.need(len(state['edges']) < 256, 'FULL_IMPORT_EDGES')
                 edge = {'from':candidate['path'],'kind':kind,'name':name}
-                if key in COMMAND_SYSTEM_NAMES:
+                if key in COMMAND_SYSTEM_NAMES or (image == '20261213.340.1' and key in (
+                        'api-ms-win-core-synch-l1-2-0.dll', 'bcryptprimitives.dll')):
                     edge['classification'] = 'system-name-only'
                 else:
                     target = COMMAND_DLL_ROOT+name;folded = target.lower()
@@ -294,7 +301,7 @@ def source_host_closure_rows(p, image, *, reviewed_image='20261021.278.1'):
     data.need(type(value) is dict and set(value) == {'image','rows','peBytes','edgeCount','edgeSha256'} and
               image == value['image'] == p['image'] == reviewed_image, 'FULL_HOST_IMAGE')
     rows = value['rows']
-    data.need(type(rows) is list and len(rows) == 18, 'FULL_HOST_CLOSURE_ROWS')
+    data.need(type(rows) is list and len(rows) == (17 if image == '20261213.340.1' else 18), 'FULL_HOST_CLOSURE_ROWS')
     found = {}; total = 0
     for row in rows:
         data.need(type(row) is dict and set(row) == {'path','bytes','sha256','nlink','machine'}, 'FULL_HOST_CLOSURE_FIELDS')
@@ -313,7 +320,7 @@ def source_host_closure_rows(p, image, *, reviewed_image='20261021.278.1'):
     for pin in tools.values():
         data.need(found.get(pin['path'].lower()) is not None and
                   all(found[pin['path'].lower()][key] == pin[key] for key in pin), 'FULL_HOST_CLOSURE_TOOL')
-    seeds = [row for row in COMMAND_CANDIDATES if row['kind'] == 'pe']
+    seeds = host_seeds(image)
     data.need(all(row['path'].lower() in found for row in seeds), 'FULL_HOST_CLOSURE_SEEDS')
     data.need(type(value['peBytes']) is int and total == value['peBytes'] <= 512*1024**2 and
               type(value['edgeCount']) is int and 0 < value['edgeCount'] <= 256 and
@@ -355,7 +362,7 @@ def verify_source_host_closure(p, clock, image, *, reader=None, reviewed_image='
         data.need(pe['machine'] == pin['machine'] and pe['machineKind'] == 'x64','FULL_HOST_CLOSURE_MACHINE')
         clock.remaining()
         return {'imports':pe['imports'],'delayImports':pe['delayImports']}
-    command_import_graph([row for row in COMMAND_CANDIDATES if row['kind']=='pe'],clock,read,state)
+    command_import_graph(host_seeds(image),clock,read,state,image=image)
     edge_sha=source_edges_digest(state['edges']);value=p['sourceGn']['hostClosure']
     data.need(set(seen) == set(expected) and total == value['peBytes'] and
               len(state['edges']) == value['edgeCount'] and edge_sha == value['edgeSha256'], 'FULL_HOST_CLOSURE_GRAPH')

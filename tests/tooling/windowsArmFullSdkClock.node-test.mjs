@@ -3053,7 +3053,7 @@ function fixture() {
     GITHUB_RUN_ATTEMPT: "2",
     GITHUB_SHA: "1".repeat(40),
     GITHUB_WORKFLOW_SHA: "1".repeat(40),
-    ImageVersion: "20261129.326.1",
+    ImageVersion: "20261213.340.1",
   };
   const value = {
     schemaVersion: 1,
@@ -3359,7 +3359,7 @@ test("actual failed-run carrier needs the workflow's bound public visibility wit
   const currentClock = (await readFile(file, "utf8")).replaceAll("\r\n", "\n");
   assert.equal(
     createHash("sha256").update(currentClock).digest("hex"),
-    "d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8",
+    "079f62d8005c71a9d011b76c2f644023797d0808ec917e85325d5cd785062006",
   );
   const historicalClock = withoutReviewedWindowsImage(currentClock, file);
   const { readWorkflowClock: historicalReadWorkflowClock } = await import(

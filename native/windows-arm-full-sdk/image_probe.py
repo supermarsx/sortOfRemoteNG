@@ -73,8 +73,9 @@ def closure():
         )
         return {"imports": pe["imports"], "delayImports": pe["delayImports"]}
 
-    seeds = [row for row in producer.COMMAND_CANDIDATES if row["kind"] == "pe"]
-    producer.command_import_graph(seeds, clock, read, state)
+    image = os.environ.get("ImageVersion")
+    seeds = producer.host_seeds(image)
+    producer.command_import_graph(seeds, clock, read, state, image=image)
     return {
         "missing": missing,
         "rows": rows,

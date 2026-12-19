@@ -297,7 +297,8 @@ export function reviewedHostClosure(p, image) {
     "FULL_HOST_IMAGE",
   );
   need(
-    Array.isArray(value.rows) && value.rows.length === 18,
+    Array.isArray(value.rows) &&
+      value.rows.length === (image === "20261213.340.1" ? 17 : 18),
     "FULL_HOST_CLOSURE_ROWS",
   );
   const names = new Map();
@@ -343,11 +344,20 @@ export function reviewedHostClosure(p, image) {
         ),
       "FULL_HOST_CLOSURE_TOOL",
     );
+  const currentGit = image === "20261213.340.1";
   const seeds = p.commandInventory.candidates.filter(
-    (row) => row.kind === "pe",
+    (row) =>
+      row.kind === "pe" &&
+      !(
+        currentGit &&
+        [
+          "C:/Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll",
+          "C:/Program Files/Git/ucrt64/bin/libssl-3-x64.dll",
+        ].includes(row.path)
+      ),
   );
   need(
-    seeds.length === 11 &&
+    seeds.length === (currentGit ? 9 : 11) &&
       seeds.every((row) => names.has(row.path.toLowerCase())),
     "FULL_HOST_CLOSURE_SEEDS",
   );
@@ -602,7 +612,7 @@ def context():
  short=data.Clock(time.time()+5,time.monotonic()+5)
  _,raw=extract.held(ROOT/'context.json',short,sha256=P['contextSha'],retain=True,maximum=131072,bounded_reads=True)
  value=json.loads(raw)
- data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261129.326.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')
+ data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261213.340.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')
  clock=data.Clock(value['wallWorkEnd'],value['monotonicWorkEnd'])
  for key,relative in (('CIPD_CACHE_DIR','cipd'),('VPYTHON_VIRTUALENV_ROOT','vpython'),('LOCALAPPDATA','local'),('APPDATA','roaming'),('XDG_CACHE_HOME','xdg')):
   data.need(Path(os.environ.get(key,''))==ROOT/'source-caches'/relative,'FULL_BOOTSTRAP_ENV');data.plain(ROOT/'source-caches'/relative)
@@ -2412,7 +2422,7 @@ export async function loadSealedProfile(
   need(
     sha(baseRaw) === selected.baseProfileSha256 &&
       selected.baseProfileSha256 ===
-        "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+        "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
     "FULL_BASE_PROFILE",
   );
   need(
@@ -3021,7 +3031,7 @@ async function privateSourceBody(argv) {
 function privateImage(p) {
   const value = p.privatePolicy?.images?.[p.image];
   need(
-    value && ["20261129.326.1", "20261021.278.1"].includes(p.image),
+    value && ["20261213.340.1", "20261021.278.1"].includes(p.image),
     "PRIVATE_IMAGE",
   );
   return value;
@@ -3133,7 +3143,7 @@ async function privateQualificationHandoff({
 
 export const PRIVATE_DRIVER_ADMITTED = false;
 const PRIVATE_PROFILE_SHA256 =
-  "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef";
+  "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d";
 const PRIVATE_MODE = "private-compiler-input-qualification";
 const PRIVATE_REF =
   "refs/heads/codex/windows-arm-engine-qualification-20261101";

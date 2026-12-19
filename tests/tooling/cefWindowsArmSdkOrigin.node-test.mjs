@@ -2368,17 +2368,17 @@ test("reviewed current image refresh preserves whole historical inputs and admit
   ).replaceAll("\r\n", "\n");
   const current = JSON.parse(text),
     previous = JSON.parse(withoutReviewedWindowsImage(text, file));
-  assert.equal(current.image, "20261129.326.1");
+  assert.equal(current.image, "20261213.340.1");
   assert.equal(current.sourceGn.hostClosure.image, current.image);
-  // The 326 host retained the exact declared 321 tool and runtime source pins.
+  // The 340 host changed Git, the compiler and DIA runtime inputs.
   const evidence = current.imageRefreshEvidence;
-  assert.equal(evidence.fromImage, "20261123.321.1");
+  assert.equal(evidence.fromImage, "20261129.326.1");
   assert.equal(evidence.probe.admits, false);
   assert.equal(evidence.probe.executed, false);
-  assert.equal(evidence.hostClosureRowsEqual, 18);
-  assert.equal(evidence.hostClosureEdgesEqual, 242);
-  assert.equal(evidence.installedMsvcPinsEqual, 14);
-  assert.equal(evidence.runtimeSourcePinsEqual, 17);
+  assert.equal(evidence.hostClosureRows, 17);
+  assert.equal(evidence.hostClosureEdges, 228);
+  assert.equal(evidence.installedMsvcPins, 14);
+  assert.equal(evidence.runtimeSourcePins, 17);
   assert.equal(evidence.unlistedHistoricalTreeEqualityProven, false);
   assert.equal(evidence.runtimeReady, false);
   const historicalRaw = await fs.readFile(
@@ -2388,12 +2388,21 @@ test("reviewed current image refresh preserves whole historical inputs and admit
   assert.equal(digest(historicalRaw), evidence.historicalProfile.sha256);
   const historical = JSON.parse(historicalRaw);
   assert.equal(historical.image, evidence.fromImage);
-  const unchanged = structuredClone(current);
-  unchanged.image = historical.image;
-  unchanged.sourceGn.hostClosure.image = historical.sourceGn.hostClosure.image;
-  delete unchanged.imageRefreshEvidence;
-  delete historical.imageRefreshEvidence;
-  assert.deepEqual(unchanged, historical);
+  assert.notEqual(current.sourceGn.sourceId, historical.sourceGn.sourceId);
+  assert.equal(current.sourceGn.sourceId, evidence.sourceLockIdentity);
+  assert.deepEqual(current.sourceGn.helpers, historical.sourceGn.helpers);
+  assert.deepEqual(
+    current.sourceGn.hostTools.node,
+    historical.sourceGn.hostTools.node,
+  );
+  assert.equal(
+    current.sourceGn.hostClosure.edgeCount,
+    evidence.hostClosureEdges,
+  );
+  assert.equal(
+    current.sourceGn.hostClosure.rows.length,
+    evidence.hostClosureRows,
+  );
   // The previous (20261103.298.1) profile differs from its predecessor only in the image fields and evidence.
   const reviewed = JSON.parse(withoutHooksBudget(text, file));
   assert.equal(reviewed.image, "20261103.298.1");

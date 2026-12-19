@@ -1,0 +1,1378 @@
+{
+  "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/review-receipt.json": {
+    "bytes": 836,
+    "sha256": "a90edf0a66a1897d8145060c574487df3549003ab528d5af460f7030b19451fd",
+    "beforeBytes": 836,
+    "beforeSha256": "c327ea8d9d31b168344951509d479d329f194601d1fffd2b230cea7445397022",
+    "pairs": [
+      {
+        "current": "340",
+        "previous": "315"
+      },
+      {
+        "current": "20261213",
+        "previous": "20261116"
+      },
+      {
+        "current": "4335ac5318bd3c45471773baf95a50b6b4c37966805595745a40f4dc206a3630",
+        "previous": "3cc2c34d33b3069be090599ba0255b93003667ed217a5a5201ecf963f4df2274"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      }
+    ]
+  },
+  "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/source-lock.json": {
+    "bytes": 6153,
+    "sha256": "4335ac5318bd3c45471773baf95a50b6b4c37966805595745a40f4dc206a3630",
+    "beforeBytes": 6153,
+    "beforeSha256": "3cc2c34d33b3069be090599ba0255b93003667ed217a5a5201ecf963f4df2274",
+    "pairs": [
+      {
+        "current": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664",
+        "previous": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59"
+      }
+    ]
+  },
+  "native/cef-build-inputs/20261101-r5-windows-arm64-cross-x64-current-source-gn/tools/aarch64-pc-windows-msvc.json": {
+    "bytes": 10233,
+    "sha256": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664",
+    "beforeBytes": 10425,
+    "beforeSha256": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59",
+    "pairs": [
+      {
+        "current": "2291262,\n      \"sha256\": \"dfa746de2174d9471be54dd64c8ac478f981abf434d3c95c0e6b500ef78e63e7\"\n    },\n    {\n      \"path\": \"Program Files/Git/ucrt64/bin/libz-1.dll\",\n      \"size\": 148154,\n      \"sha256\": \"934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f",
+        "previous": "2256134,\n      \"sha256\": \"ee39258fa1086269674a8179d3cfaf7c4e380ada14441b5dd9ed53d82d15c4e3"
+      },
+      {
+        "current": "914722,\n      \"sha256\": \"c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "previous": "1217412,\n      \"sha256\": \"48368ab0ca622d0ec12f41ce85d91f22866bf5da92c77a69a06483564c93816c"
+      },
+      {
+        "current": "296264,\n      \"sha256\": \"8830effd69f3e758ab992e7139495454e44a70720144578acc7f0e16020bec5b",
+        "previous": "270863,\n      \"sha256\": \"a0e7eea75814708ce5c9b2a83998b14ac1268b70cccc2c22686f4ab585a3aac1"
+      },
+      {
+        "current": "244380,\n      \"sha256\": \"1103631c9f063083407d05d6baeacd564c774f6803ba54421ee53dfb3e25c1b9",
+        "previous": "246525,\n      \"sha256\": \"a054a6bb69aaf4666157f968740412e9697085cbc1e48a78f8dd9622169c5aaf"
+      },
+      {
+        "current": "190835,\n      \"sha256\": \"aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90",
+        "previous": "121530,\n      \"sha256\": \"8ae7aeb0467763a1e271cd831ca8e2f7fd101602adb9923100ea26c6be2a559b"
+      },
+      {
+        "current": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "previous": "1f609cde2ce432efb7d2b0c7b84a14a6dbfc9622d1ac1a3cbadf51c5b0b4dada"
+      },
+      {
+        "current": "1139262,\n      \"sha256\": \"9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "previous": "1141951,\n      \"sha256\": \"94ec68fb8d342b6c91b6b48a8d95092819cdcd006a7166e0b68062f946afd08a"
+      },
+      {
+        "current": "1023660,\n      \"sha256\": \"8fcf3322392eccc237b2a3a65cb8ca2a7b93f9a306ee2d91a93c940827fcf6a9",
+        "previous": "1024172,\n      \"sha256\": \"3e4d1b80a3479ca518a5d7f2e4fecc00f5ec22932ac22fb6d23d6eb20ef8885a\"\n    },\n    {\n      \"path\": \"Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll\",\n      \"size\": 5399196,\n      \"sha256\": \"f8839fd7d5b5e7b1763c88705538c5762a2f97df17f37092e37de3c663f30b1e\"\n    },\n    {\n      \"path\": \"Program Files/Git/ucrt64/bin/libssl-3-x64.dll\",\n      \"size\": 966300,\n      \"sha256\": \"6af55a4d522e2cc29ff0833cad4f6f7560f8ba2d107b97990d9415c590a4224a"
+      },
+      {
+        "current": "3575656,\n      \"sha256\": \"173f2e7c1811319773541d53120dd0db6363c6c57f6bc38f98b327606962befd",
+        "previous": "2615640,\n      \"sha256\": \"b7b9a5953a451211fa892118bd4d33fd913bd227a7c50eabf28db4cbf48a846b"
+      },
+      {
+        "current": "5374808,\n      \"sha256\": \"e7a4965b06aa75ac8f1ed6799e19567c30a268e4f12412e748d162c04414d0f0",
+        "previous": "4414792,\n      \"sha256\": \"9bf8ee81d79f38a11eaf7799499a634c46a718e009a4a9b2b20b115804643302"
+      },
+      {
+        "current": "43864,\n      \"sha256\": \"eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696",
+        "previous": "44872,\n      \"sha256\": \"177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+      },
+      {
+        "current": "be24bd1b097081b22a45ff0ec4bccfc68165ce9a86f33996afa73be4c1fe776a",
+        "previous": "bffb05699895c35bbc769a4cee45bb01798643dbdc5972d6f3fc79216424dce9"
+      },
+      {
+        "current": "bafc50a8089ea7c2062957fc4788bbb208769f91299bb982675496a9b0a9c174",
+        "previous": "c55113aff9e7380490a89ad82fcd6943c49dc86ab562348741eda35a63584d3c"
+      },
+      {
+        "current": "810344,\n      \"sha256\": \"8457f4c725947be92a5f0c9034fc3be51f778d12651fa8deeeb07b388b29a100",
+        "previous": "810384,\n      \"sha256\": \"feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41"
+      },
+      {
+        "current": "6334720,\n      \"sha256\": \"8016b058600006a3d51e7ecc36552fbe0bdb87abe883530f6690cdc78aa59089",
+        "previous": "6334640,\n      \"sha256\": \"536a01b9a4201fee0302264d99fa2d7c5a56963d8856e46b77572c543761b188"
+      },
+      {
+        "current": "2744672,\n      \"sha256\": \"e232fe7c30ae3329bd983046e313545647b3aaeecf0a5e52541290d8215ff59b",
+        "previous": "2744632,\n      \"sha256\": \"76d3f2ba59f3d2b46541a37c5127fc32b191c39684a272bd31a550a01972bdba"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/checkpoint_inputs.py": {
+    "bytes": 49685,
+    "sha256": "b3b982d4f10ce92adfd5f020fcae7b902997f0a513b1b32a8aa3935cea4e392d",
+    "beforeBytes": 49685,
+    "beforeSha256": "0a8dc310660edb723b7265473d79990ca4479bcec45a08387e61f3508b29ee8b",
+    "pairs": [
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/engine-qualification-profile.json": {
+    "bytes": 8903,
+    "sha256": "75b02af3d2eaf2e927876ccd4c2f9adc59f2dd9520631c2af88004ed2ba37c84",
+    "beforeBytes": 8903,
+    "beforeSha256": "3ceac514da98e105d1696b2c7e1657675cc639c38061d6c5233db341b4c5a1d6",
+    "pairs": [
+      {
+        "current": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
+        "previous": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+        "previous": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/engine_qualification.py": {
+    "bytes": 17051,
+    "sha256": "923fe30c7859cb25752bb089e1b4947a9038fb772b5df79a5e44454660fdae90",
+    "beforeBytes": 17051,
+    "beforeSha256": "9db41ac4ae49cecb03f1c0d3a5e247955083765c2602bbe84bd06ca8a90d5e25",
+    "pairs": [
+      {
+        "current": "75b02af3d2eaf2e927876ccd4c2f9adc59f2dd9520631c2af88004ed2ba37c84",
+        "previous": "3ceac514da98e105d1696b2c7e1657675cc639c38061d6c5233db341b4c5a1d6"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/expected-defaults.mjs": {
+    "bytes": 36630,
+    "sha256": "8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5",
+    "beforeBytes": 36630,
+    "beforeSha256": "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434",
+    "pairs": [
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/extract.py": {
+    "bytes": 26316,
+    "sha256": "981d7bfb3ad2c4488aa09f0e7f2816adb8d139c77680346d846d1d9f4f520951",
+    "beforeBytes": 26316,
+    "beforeSha256": "c12b52064026b8e73920f85b049385585176a5269ee16de08b3d061ea99a7eaf",
+    "pairs": [
+      {
+        "current": "21709448",
+        "previous": "21709328"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full-sdk-source-driver.mjs": {
+    "bytes": 307222,
+    "sha256": "687bc7bbc38b1fce0a24e234ae9c117be5e037a4d85959966365c8a25f2a7648",
+    "beforeBytes": 306898,
+    "beforeSha256": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca",
+    "pairs": [
+      {
+        "current": "  \"1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195\";\n",
+        "previous": "  \"cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d\";\n"
+      },
+      {
+        "current": "  \"22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d\";\n",
+        "previous": "  \"842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef\";\n"
+      },
+      {
+        "current": "    value && [\"20261213.340.1\", \"20261021.278.1\"].includes(p.image),\n",
+        "previous": "    value && [\"20261129.326.1\", \"20261021.278.1\"].includes(p.image),\n"
+      },
+      {
+        "current": "        \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\",\n",
+        "previous": "        \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\",\n"
+      },
+      {
+        "current": "  data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261213.340.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')\n",
+        "previous": "  data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261129.326.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')\n"
+      },
+      {
+        "current": "    (row) =>\n      row.kind === \"pe\" &&\n      !(\n        currentGit &&\n        [\n          \"C:/Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll\",\n          \"C:/Program Files/Git/ucrt64/bin/libssl-3-x64.dll\",\n        ].includes(row.path)\n      ),\n  );\n  need(\n    seeds.length === (currentGit ? 9 : 11) &&\n",
+        "previous": "    (row) => row.kind === \"pe\",\n  );\n  need(\n    seeds.length === 11 &&\n"
+      },
+      {
+        "current": "  const currentGit = image === \"20261213.340.1\";\n",
+        "previous": ""
+      },
+      {
+        "current": "    Array.isArray(value.rows) &&\n      value.rows.length === (image === \"20261213.340.1\" ? 17 : 18),\n",
+        "previous": "    Array.isArray(value.rows) && value.rows.length === 18,\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full-sdk-source-profile.json": {
+    "bytes": 11224,
+    "sha256": "1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195",
+    "beforeBytes": 11224,
+    "beforeSha256": "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d",
+    "pairs": [
+      {
+        "current": "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2",
+        "previous": "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932"
+      },
+      {
+        "current": "3062072692b8476622f0f19bff528e9ef5f00c7d7f8798537c8de391e479be85",
+        "previous": "05b807bfb68f089bfd99076da6d25cd2441a49326c237d94ff28a89193a18d04"
+      },
+      {
+        "current": "8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5",
+        "previous": "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434"
+      },
+      {
+        "current": "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d",
+        "previous": "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef"
+      },
+      {
+        "current": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+        "previous": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+      },
+      {
+        "current": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
+        "previous": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b"
+      },
+      {
+        "current": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+        "previous": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_control.mjs": {
+    "bytes": 199408,
+    "sha256": "04bded02bb7dc107f94f6de24b69a05d2eebedeb0687a86f21490b3a9917c15b",
+    "beforeBytes": 199390,
+    "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
+    "pairs": [
+      {
+        "current": "otCode) ===\n        \"90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2\",\n    \"SOURCE_",
+        "previous": "otCode) ===\n        \"44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932\",\n    \"SOURCE_"
+      },
+      {
+        "current": "          \"90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2\",\n",
+        "previous": "          \"44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932\",\n"
+      },
+      {
+        "current": "    ready.sealArtifact.sha256 ===\n      \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\" &&\n    source.producerSha256 ===\n      \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\";\n",
+        "previous": "    ready.sealArtifact.sha256 === \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\" &&\n    source.producerSha256 === \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\";\n"
+      },
+      {
+        "current": "    ready.record?.sha256 ===\n      \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\" &&\n",
+        "previous": "    ready.record?.sha256 === \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\" &&\n"
+      },
+      {
+        "current": "        \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\",\n",
+        "previous": "        \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\",\n"
+      },
+      {
+        "current": "  \"22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d\";\n",
+        "previous": "  \"842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef\";\n"
+      },
+      {
+        "current": "  \"3062072692b8476622f0f19bff528e9ef5f00c7d7f8798537c8de391e479be85\";\n",
+        "previous": "  \"05b807bfb68f089bfd99076da6d25cd2441a49326c237d94ff28a89193a18d04\";\n"
+      },
+      {
+        "current": "  sha256: \"8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5\",\n",
+        "previous": "  sha256: \"b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434\",\n"
+      },
+      {
+        "current": "  \"1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195\";\n",
+        "previous": "  \"cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d\";\n"
+      },
+      {
+        "current": "    profile: \"eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1\",\n",
+        "previous": "    profile: \"67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b\",\n"
+      },
+      {
+        "current": "  \"20261213.340.1\": Object.freeze({\n    id: \"c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd\",\n    profile: \"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\",\n",
+        "previous": "  \"20261129.326.1\": Object.freeze({\n    id: \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n    profile: \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\",\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_engine.py": {
+    "bytes": 27168,
+    "sha256": "62888791e87a1e0ebe0f0bb3dec0aef87fe89db39c5a9726a948b20283e2d7d7",
+    "beforeBytes": 27168,
+    "beforeSha256": "969f686d61d1fd6a96d4fb4cf011f047173df48f65b7c326f9f40427cf9fada1",
+    "pairs": [
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full_sdk_source.py": {
+    "bytes": 36197,
+    "sha256": "d7ad9f90b10406206158d8a6ba8b3b01f23d25b29cda06659a457f1ba508951d",
+    "beforeBytes": 36197,
+    "beforeSha256": "e0c552561c0805e9b2bee553b2af60ff4963797f6f07e6729b7bcf8f0eca0564",
+    "pairs": [
+      {
+        "current": "1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195",
+        "previous": "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/image-qualified-20261021-profile.json": {
+    "bytes": 35867,
+    "sha256": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
+    "beforeBytes": 35867,
+    "beforeSha256": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b",
+    "pairs": [
+      {
+        "current": "leSha256\": \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\",\n    \"fres",
+        "previous": "leSha256\": \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\",\n    \"fres"
+      },
+      {
+        "current": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+        "previous": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/image-qualified-current-profile.json": {
+    "bytes": 36027,
+    "sha256": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+    "beforeBytes": 36151,
+    "beforeSha256": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26",
+    "pairs": [
+      {
+        "current": ",\n    \"historicalNativeEvidenceRetained\": true,\n    \"sdkBuilt\": false,\n    \"nativeAcceptance\": false,\n    \"runtimeReady\": false,\n    \"compilerProbeRun\": 50544721445,\n    \"compilerProbeHead\": \"fb2b0472194fcbd15ade4971a38d13842fee4148\",\n    \"compilerReportSha256\": \"c3f2de2529469e8f3dd7d3129f7347c2b4400e5b8e98dd8bd071c54958769e0e\",\n    \"hostClosureRows\": 17,\n    \"hostClosureEdges\": 228,\n    \"installedMsvcPins\": 14,\n    \"runtimeSourcePins\": 17,\n    \"pythonPinEqual\": true",
+        "previous": ""
+      },
+      {
+        "current": "sourceLockIdentity\": \"c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd\",\n    \"unlistedHistoricalTreeEqualityProven",
+        "previous": "runtimeReady"
+      },
+      {
+        "current": "\n    },\n    \"sourceLockUnchanged",
+        "previous": ",\n    \"nativeAcceptance"
+      },
+      {
+        "current": "      \"executed",
+        "previous": "    \"historicalNativeEvidenceRetained\": true,\n    \"sdkBuilt"
+      },
+      {
+        "current": "probe\": {\n      \"runId\": 50545355766,\n      \"attempt\": 1,\n      \"head\": \"fee6a38855df378d8a50669c96c18fb77fe43543\",\n      \"artifactId\": 17332089934,\n      \"artifactBytes\": 974355,\n      \"artifactSha256\": \"496687759cad14a0635b57aaea00d17c29622904526a6c4d6a4e8d06e516e6c2\",\n      \"reportBytes\": 4331696,\n      \"reportSha256\": \"e548143af003ef332b09af5eb354ab7ca675119471242ce47cf195d241fccf52\",\n      \"admits",
+        "previous": "hostClosureRowsEqual\": 18,\n    \"hostClosureEdgesEqual\": 242,\n    \"installedMsvcPinsEqual\": 14,\n    \"runtimeSourcePinsEqual\": 17,\n    \"pythonPinEqual\": true,\n    \"systemCommandPinsEqual\": true,\n    \"sourceLockUnchanged\": true,\n    \"sourceLockIdentity\": \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n    \"unlistedHistoricalTreeEqualityProven"
+      },
+      {
+        "current": ".json\",\n      \"bytes\": 36151,\n      \"sha256\": \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\"",
+        "previous": ",\n      \"head\": \"a136d79d07863da3f686c9a9b3957c65883e0238\",\n      \"artifactId\": 15937398906,\n      \"artifactBytes\": 976311,\n      \"artifactSha256\": \"4b2d2a8af2f2a74dd189611f957fecc1c0b5d8ab6834742d48722b4e064be973\",\n      \"reportBytes\": 4288608,\n      \"reportSha256\": \"f677f8f1ebc01c6c7fbc3c0fe91f750b3803463416af388a56fa81a6c6dbb2fb\",\n      \"admits\": false,\n      \"executed\": false"
+      },
+      {
+        "current": "path\": \"native/windows-arm-full-sdk/historical-image-profiles/20261129.326.",
+        "previous": "runId\": 47532747722,\n      \"attempt\": "
+      },
+      {
+        "current": "\",\n    \"historicalProfile",
+        "previous": ".json\",\n      \"bytes\": 36151,\n      \"sha256\": \"d421ae678a4a3cf0e6e32867d74e69ba82bfd8df41ea52127836dba0860c871c\"\n    },\n    \"probe"
+      },
+      {
+        "current": ",\n    \"image\": \"20261213.340.1.json\",\n  ",
+        "previous": ",\n    \"image-profiles/20261123.321.1.json\",\n  "
+      },
+      {
+        "current": "26.1\",\n    \"image-profil",
+        "previous": "26.1\",\n    \"historicalProfile\": {\n      \"path\": \"native/windows-arm-full-sdk/historical-image-profil"
+      },
+      {
+        "current": "romImage\": \"20261129.326",
+        "previous": "romImage\": \"20261123.321.1\",\n    \"image\": \"20261129.326"
+      },
+      {
+        "current": "and-toolchain",
+        "previous": "pin-image"
+      },
+      {
+        "current": ": \"reviewed-host-pin-ima",
+        "previous": ": \"reviewed-declared-host-pin-ima"
+      },
+      {
+        "current": "sourceId\": \"c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd\",\n    \"name",
+        "previous": "sourceId\": \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n    \"name"
+      },
+      {
+        "current": "9145304d8d09240dd777aa1aaea4ed6222b4442e18fd4a7ea5408a38201d1809",
+        "previous": "78537ac08d4dddabd50a5c83cdbd676114fdf03cf9abe670359c4ffd20ba5d9a"
+      },
+      {
+        "current": "228",
+        "previous": "242"
+      },
+      {
+        "current": "109379236",
+        "previous": "113855756"
+      },
+      {
+        "current": ",\n        {\n          \"bytes\": 1023660,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libcurl-4.dll\",\n          \"sha256\": \"8fcf3322392eccc237b2a3a65cb8ca2a7b93f9a306ee2d91a93c940827fcf6a9\"\n        },\n        {\n          \"bytes\": 298164,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libintl-8.dll\",\n          \"sha256\": \"0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582\"\n        },\n        {\n          \"bytes\": 1139262,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libiconv-2.dll\",\n          \"sha256\": \"9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab\"\n        },\n        {\n          \"bytes\": 706022,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libpcre2-8-0.dll\",\n          \"sha256\": \"82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80\"\n        },\n        {\n          \"bytes\": 190835,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/zlib1.dll\",\n          \"sha256\": \"aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90\"\n        },\n        {\n          \"bytes\": 148154,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libz-1.dll\",\n          \"sha256\": \"934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f\"\n        },\n        {\n          \"bytes\": 60224,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libbrotlidec.dll\",\n          \"sha256\": \"c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8\"\n        },\n        {\n          \"bytes\": 244380,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libidn2-0.dll\",\n          \"sha256\": \"1103631c9f063083407d05d6baeacd564c774f6803ba54421ee53dfb3e25c1b9\"\n        },\n        {\n          \"bytes\": 105846,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libpsl-5.dll\",\n          \"sha256\": \"a531e72de3c64d43fb83cbfb6fa63e5ee982a970292ec51314e29d0acabf1dd5\"\n        },\n        {\n          \"bytes\": 296264,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libssh2-1.dll\",\n          \"sha256\": \"8830effd69f3e758ab992e7139495454e44a70720144578acc7f0e16020bec5b\"\n        },\n        {\n          \"bytes\": 914722,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libzstd.dll\",\n          \"sha256\": \"c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42\"\n        },\n        {\n          \"bytes\": 140697,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libbrotlicommon.dll\",\n          \"sha256\": \"7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436\"\n        },\n        {\n          \"bytes\": 2291262,\n          \"machine\": 34404,\n          \"nlink\": 2,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libunistring-5.dll\",\n          \"sha256\": \"dfa746de2174d9471be54dd64c8ac478f981abf434d3c95c0e6b500ef78e63e7\"\n        }",
+        "previous": ""
+      },
+      {
+        "current": "path\": \"C:/Program Files/Git/ucrt64/libexec/git-core/git-remote-https.exe\",\n          \"sha256\": \"173f2e7c1811319773541d53120dd0db6363c6c57f6bc38f98b327606962befd\"",
+        "previous": "machine\": 34404"
+      },
+      {
+        "current": "404,\n          \"nlink\": 1,\n          \"machine\": 3",
+        "previous": "404,\n          \"nlink\": 2,\n          \"machine\": 3"
+      },
+      {
+        "current": "ine\": 34404,\n          \"nlink\": 2,\n          \"ma",
+        "previous": "ine\": 34404,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libunistring-5.dll\",\n          \"bytes\": 2256134,\n          \"sha256\": \"ee39258fa1086269674a8179d3cfaf7c4e380ada14441b5dd9ed53d82d15c4e3\",\n          \"nlink\": 2,\n          \"ma"
+      },
+      {
+        "current": "        \"machine\": 34404,\n          \"path\": \"C:/P",
+        "previous": "        \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/P"
+      },
+      {
+        "current": "s\": 3575656,\n          \"machine\": 34404\n        ",
+        "previous": "s\": 3575656,\n          \"sha256\": \"7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        "
+      },
+      {
+        "current": "3575656",
+        "previous": "140697"
+      },
+      {
+        "current": "\n          \"bytes\": 1406",
+        "previous": "\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libbrotlicommon.dll\",\n          \"bytes\": 1406"
+      },
+      {
+        "current": "e7a4965b06aa75ac8f1ed6799e19567c30a268e4f12412e748d162c04414d0f0\"",
+        "previous": "48368ab0ca622d0ec12f41ce85d91f22866bf5da92c77a69a06483564c93816c\",\n          \"nlink\": 2,\n          \"machine\": 34404"
+      },
+      {
+        "current": "\n          \"sha256\": \"48",
+        "previous": "\n          \"bytes\": 1217412,\n          \"sha256\": \"48"
+      },
+      {
+        "current": "/ucrt64/bin/git.exe\",\n         ",
+        "previous": "/ucrt64/bin/libzstd.dll\",\n         "
+      },
+      {
+        "current": " \"nlink\": 4,\n          \"path\": \"C:/Program Files",
+        "previous": " \"nlink\": 4,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files"
+      },
+      {
+        "current": "   \"nlink\": 4,\n          ",
+        "previous": "   \"nlink\": 2,\n          "
+      },
+      {
+        "current": "ine\": 34404,\n          \"nlink\": 2,\n          \"ma",
+        "previous": "ine\": 34404,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libssh2-1.dll\",\n          \"bytes\": 270863,\n          \"sha256\": \"a0e7eea75814708ce5c9b2a83998b14ac1268b70cccc2c22686f4ab585a3aac1\",\n          \"nlink\": 2,\n          \"ma"
+      },
+      {
+        "current": "        \"machine\": 34404,\n          \"path\": \"C:/P",
+        "previous": "        \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/P"
+      },
+      {
+        "current": "s\": 5374808,\n          \"machine\": 34404\n        ",
+        "previous": "s\": 5374808,\n          \"sha256\": \"a531e72de3c64d43fb83cbfb6fa63e5ee982a970292ec51314e29d0acabf1dd5\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        "
+      },
+      {
+        "current": "5374808",
+        "previous": "105846"
+      },
+      {
+        "current": "\n          \"bytes\": 1058",
+        "previous": "\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libpsl-5.dll\",\n          \"bytes\": 1058"
+      },
+      {
+        "current": " \"sha256\": \"eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696\"\n        },\n",
+        "previous": " \"sha256\": \"a054a6bb69aaf4666157f968740412e9697085cbc1e48a78f8dd9622169c5aaf\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n"
+      },
+      {
+        "current": "md/git.exe\",\n          \"sha256\": \"a054a6bb69aaf4",
+        "previous": "md/git.exe\",\n          \"bytes\": 246525,\n          \"sha256\": \"a054a6bb69aaf4"
+      },
+      {
+        "current": "m Files/Git/cmd/git.exe\",\n         ",
+        "previous": "m Files/Git/ucrt64/bin/libidn2-0.dll\",\n         "
+      },
+      {
+        "current": " \"nlink\": 2,\n          \"path\": \"C:/Program Files",
+        "previous": " \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files"
+      },
+      {
+        "current": "ine\": 34404,\n          \"nlink\": 2,\n          \"ma",
+        "previous": "ine\": 34404,\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libbrotlidec.dll\",\n          \"bytes\": 60224,\n          \"sha256\": \"c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8\",\n          \"nlink\": 2,\n          \"ma"
+      },
+      {
+        "current": "        \"machine\": 34404,\n          \"path\": \"C:/P",
+        "previous": "        \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/P"
+      },
+      {
+        "current": "tes\": 43864,\n          \"machine\": 34404\n        ",
+        "previous": "tes\": 43864,\n          \"sha256\": \"8ae7aeb0467763a1e271cd831ca8e2f7fd101602adb9923100ea26c6be2a559b\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        "
+      },
+      {
+        "current": "   \"bytes\": 43864,\n          ",
+        "previous": "   \"bytes\": 121530,\n          "
+      },
+      {
+        "current": "\n          \"bytes\": 1215",
+        "previous": "\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/zlib1.dll\",\n          \"bytes\": 1215"
+      },
+      {
+        "current": " \"sha256\": \"3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237\"\n        },\n",
+        "previous": " \"sha256\": \"1f609cde2ce432efb7d2b0c7b84a14a6dbfc9622d1ac1a3cbadf51c5b0b4dada\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n"
+      },
+      {
+        "current": "\n          \"sha256\": \"1f",
+        "previous": "\n          \"bytes\": 706022,\n          \"sha256\": \"1f"
+      },
+      {
+        "current": "node/24.19.0/x64/node.exe\",\n         ",
+        "previous": "node/24.19.0.dll\",\n         "
+      },
+      {
+        "current": "\"path\": \"C:/hostedtoolcache/windows/node/24.19.0.dll\",\n    ",
+        "previous": "\"path\": \"C:/Program Files/Git/ucrt64/bin/libcurl-4.dll\",\n          \"bytes\": 1024172,\n          \"sha256\": \"3e4d1b80a3479ca518a5d7f2e4fecc00f5ec22932ac22fb6d23d6eb20ef8885a\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll\",\n          \"bytes\": 5399196,\n          \"sha256\": \"f8839fd7d5b5e7b1763c88705538c5762a2f97df17f37092e37de3c663f30b1e\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libssl-3-x64.dll\",\n          \"bytes\": 966300,\n          \"sha256\": \"6af55a4d522e2cc29ff0833cad4f6f7560f8ba2d107b97990d9415c590a4224a\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libintl-8.dll\",\n          \"bytes\": 298164,\n          \"sha256\": \"0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libiconv-2.dll\",\n          \"bytes\": 1141951,\n          \"sha256\": \"94ec68fb8d342b6c91b6b48a8d95092819cdcd006a7166e0b68062f946afd08a\",\n          \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/libpcre2-8-0.dll\",\n    "
+      },
+      {
+        "current": " \"nlink\": 1,\n          \"path\": \"C:/Program Files",
+        "previous": " \"nlink\": 1,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files"
+      },
+      {
+        "current": "   \"nlink\": 1,\n         ",
+        "previous": "   \"nlink\": 2,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/bin/git.exe\",\n          \"bytes\": 4414792,\n          \"sha256\": \"9bf8ee81d79f38a11eaf7799499a634c46a718e009a4a9b2b20b115804643302\",\n          \"nlink\": 4,\n          \"machine\": 34404\n        },\n        {\n          \"path\": \"C:/Program Files/Git/ucrt64/libexec/git-core/git-remote-https.exe\",\n          \"bytes\": 2615640,\n          \"sha256\": \"b7b9a5953a451211fa892118bd4d33fd913bd227a7c50eabf28db4cbf48a846b\",\n          \"nlink\": 1,\n         "
+      },
+      {
+        "current": "ine\": 34404,\n          \"nlink\": 2,\n          \"ma",
+        "previous": "ine\": 34404,\n          \"path\": \"C:/Program Files/Git/cmd/git.exe\",\n          \"bytes\": 44872,\n          \"sha256\": \"177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48\",\n          \"nlink\": 2,\n          \"ma"
+      },
+      {
+        "current": "hine\": 34404,\n          \"",
+        "previous": "hine\": 34404\n        },\n        {\n          \""
+      },
+      {
+        "current": "\": 92825416,\n          \"machine\": 34404\n        ",
+        "previous": "\": 92825416,\n          \"sha256\": \"3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237\",\n          \"nlink\": 1,\n          \"machine\": 34404\n        "
+      },
+      {
+        "current": "\n          \"bytes\": 9282",
+        "previous": "\n          \"path\": \"C:/hostedtoolcache/windows/node/24.19.0/x64/node.exe\",\n          \"bytes\": 9282"
+      },
+      {
+        "current": "  \"image\": \"20261213.340.1\",\n      \"",
+        "previous": "  \"image\": \"20261129.326.1\",\n      \""
+      },
+      {
+        "current": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664",
+        "previous": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59"
+      },
+      {
+        "current": "10233",
+        "previous": "10425"
+      },
+      {
+        "current": "4335ac5318bd3c45471773baf95a50b6b4c37966805595745a40f4dc206a3630",
+        "previous": "3cc2c34d33b3069be090599ba0255b93003667ed217a5a5201ecf963f4df2274"
+      },
+      {
+        "current": "a90edf0a66a1897d8145060c574487df3549003ab528d5af460f7030b19451fd",
+        "previous": "c327ea8d9d31b168344951509d479d329f194601d1fffd2b230cea7445397022"
+      },
+      {
+        "current": "eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696",
+        "previous": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+      },
+      {
+        "current": "43864",
+        "previous": "44872"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+        "previous": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/image_probe.py": {
+    "bytes": 17366,
+    "sha256": "a6c58714965b33f8516b92ca466ee81e5f5aa100c0427d90373d9e62321a28d1",
+    "beforeBytes": 17351,
+    "beforeSha256": "1856eb134618d8f730dc3fcf78e234f85f2460ea9e8d3feff9a378c07a8e7094",
+    "pairs": [
+      {
+        "current": ", image=image",
+        "previous": ""
+      },
+      {
+        "current": "host_seeds(image)",
+        "previous": "COMMAND_CANDIDATES if row[\"kind\"] == \"pe\"]"
+      },
+      {
+        "current": "    seeds = producer.COM",
+        "previous": "    seeds = [row for row in producer.COM"
+      },
+      {
+        "current": "image = os.environ.get(\"ImageVersion\")\n    ",
+        "previous": ""
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/job.py": {
+    "bytes": 24721,
+    "sha256": "7ed9c77b015890d456b689cc8adea3917e9182d38fbd4676746b81cd50624b97",
+    "beforeBytes": 24721,
+    "beforeSha256": "2514ab704c848285bab3b6133143ebf63e584cef12eb4fe824eb819dc3b4cbbe",
+    "pairs": [
+      {
+        "current": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+        "previous": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/private-qualification-profile.json": {
+    "bytes": 22347,
+    "sha256": "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d",
+    "beforeBytes": 22347,
+    "beforeSha256": "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef",
+    "pairs": [
+      {
+        "current": "\"images\": [\"20261213.340.1\", \"202610",
+        "previous": "\"images\": [\"20261129.326.1\", \"202610"
+      },
+      {
+        "current": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
+        "previous": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+        "previous": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      },
+      {
+        "current": "75b02af3d2eaf2e927876ccd4c2f9adc59f2dd9520631c2af88004ed2ba37c84",
+        "previous": "3ceac514da98e105d1696b2c7e1657675cc639c38061d6c5233db341b4c5a1d6"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/private-source-driver.mjs": {
+    "bytes": 204966,
+    "sha256": "172914df9ac8909ded0fffd3570ae384746cbb63d616fed81711abe69db734b0",
+    "beforeBytes": 204642,
+    "beforeSha256": "c61947630e909c9011d9d16b6c722ea9e18633c7d00e921f13e0e95465f3800e",
+    "pairs": [
+      {
+        "current": "  \"22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d\";\n",
+        "previous": "  \"842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef\";\n"
+      },
+      {
+        "current": "    value && [\"20261213.340.1\", \"20261021.278.1\"].includes(p.image),\n",
+        "previous": "    value && [\"20261129.326.1\", \"20261021.278.1\"].includes(p.image),\n"
+      },
+      {
+        "current": "        \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\",\n",
+        "previous": "        \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\",\n"
+      },
+      {
+        "current": " data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261213.340.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')\n",
+        "previous": " data.need(P['enabled'] is True and value['mode']=='private-compiler-input-qualification' and value['image']==P['image'] and value['image'] in ('20261129.326.1','20261021.278.1') and value['repositoryId']=='1010282954' and value['visibility']=='public' and value['event']=='workflow_dispatch' and value['ref']=='refs/heads/codex/windows-arm-engine-qualification-20261101','FULL_BOOTSTRAP_AUTHORITY')\n"
+      },
+      {
+        "current": "    (row) =>\n      row.kind === \"pe\" &&\n      !(\n        currentGit &&\n        [\n          \"C:/Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll\",\n          \"C:/Program Files/Git/ucrt64/bin/libssl-3-x64.dll\",\n        ].includes(row.path)\n      ),\n  );\n  need(\n    seeds.length === (currentGit ? 9 : 11) &&\n",
+        "previous": "    (row) => row.kind === \"pe\",\n  );\n  need(\n    seeds.length === 11 &&\n"
+      },
+      {
+        "current": "  const currentGit = image === \"20261213.340.1\";\n",
+        "previous": ""
+      },
+      {
+        "current": "    Array.isArray(value.rows) &&\n      value.rows.length === (image === \"20261213.340.1\" ? 17 : 18),\n",
+        "previous": "    Array.isArray(value.rows) && value.rows.length === 18,\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/private_qualification.py": {
+    "bytes": 31883,
+    "sha256": "a03931ffe223d79863fcb87210a4b6077d1cbdf59d744dc908f1123b24dafdf4",
+    "beforeBytes": 31883,
+    "beforeSha256": "d3cddda005d1c96e0939290def8e1d42b8364551d29bd6e33e7eafc9d63d4a72",
+    "pairs": [
+      {
+        "current": "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d",
+        "previous": "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/producer.py": {
+    "bytes": 61822,
+    "sha256": "9ecb6a0cbdea42ee346ec187a2eb5a85662d439b5e11a76b31c19f45dc763156",
+    "beforeBytes": 61418,
+    "beforeSha256": "540630fbec1d615195612df59c0be54ee5b1fcf58495021956857a8cff15b226",
+    "pairs": [
+      {
+        "current": "    command_import_graph(host_seeds(image),clock,read,state,image=image)\n",
+        "previous": "    command_import_graph([row for row in COMMAND_CANDIDATES if row['kind']=='pe'],clock,read,state)\n"
+      },
+      {
+        "current": "    seeds = host_seeds(image)\n",
+        "previous": "    seeds = [row for row in COMMAND_CANDIDATES if row['kind'] == 'pe']\n"
+      },
+      {
+        "current": "    data.need(type(rows) is list and len(rows) == (17 if image == '20261213.340.1' else 18), 'FULL_HOST_CLOSURE_ROWS')\n",
+        "previous": "    data.need(type(rows) is list and len(rows) == 18, 'FULL_HOST_CLOSURE_ROWS')\n"
+      },
+      {
+        "current": "                if key in COMMAND_SYSTEM_NAMES or (image == '20261213.340.1' and key in (\n                        'api-ms-win-core-synch-l1-2-0.dll', 'bcryptprimitives.dll')):\n",
+        "previous": "                if key in COMMAND_SYSTEM_NAMES:\n"
+      },
+      {
+        "current": "def host_seeds(image):\n    # The 340 Git inventory no longer includes the two legacy OpenSSL seeds.\n    return [row for row in COMMAND_CANDIDATES if row['kind'] == 'pe' and\n            not (image == '20261213.340.1' and row['path'].endswith(('libcrypto-3-x64.dll', 'libssl-3-x64.dll')))]\n\n\ndef command_import_graph(candidates, clock, read, state, *, image=None):\n",
+        "previous": "def command_import_graph(candidates, clock, read, state):\n"
+      },
+      {
+        "current": "                    'sha256': 'eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1',\n",
+        "previous": "                    'sha256': '67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b',\n"
+      },
+      {
+        "current": "                    'sourceId': 'c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd',\n",
+        "previous": "                    'sourceId': 'e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d',\n"
+      },
+      {
+        "current": "                    'sha256': 'dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253',\n",
+        "previous": "                    'sha256': 'e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26',\n"
+      },
+      {
+        "current": "IMAGE_TUPLES = {'20261213.340.1': {'image': '20261213.340.1',\n",
+        "previous": "IMAGE_TUPLES = {'20261129.326.1': {'image': '20261129.326.1',\n"
+      },
+      {
+        "current": "PROFILE_SHA = \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\"\n",
+        "previous": "PROFILE_SHA = \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\"\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/profile.json": {
+    "bytes": 63936,
+    "sha256": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+    "beforeBytes": 63936,
+    "beforeSha256": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea",
+    "pairs": [
+      {
+        "current": "    \"totalBytes\": 21709448,\n",
+        "previous": "    \"totalBytes\": 21709328,\n"
+      },
+      {
+        "current": "ne\": 43620,\n        \"fileVersion\": \"14.52.37032.0\",\n        \"sou",
+        "previous": "ne\": 43620,\n        \"fileVersion\": \"14.52.37029.0\",\n        \"sou"
+      },
+      {
+        "current": "        \"bytes\": 6334720,\n        \"sha256\": \"8016b058600006a3d51e7ecc36552fbe0bdb87abe883530f6690cdc78aa59089\",\n",
+        "previous": "        \"bytes\": 6334640,\n        \"sha256\": \"536a01b9a4201fee0302264d99fa2d7c5a56963d8856e46b77572c543761b188\",\n"
+      },
+      {
+        "current": "        \"fileVersion\": \"14.52.37032.0\",\n",
+        "previous": "        \"fileVersion\": \"14.52.37029.0\",\n"
+      },
+      {
+        "current": "        \"bytes\": 2744672,\n        \"sha256\": \"e232fe7c30ae3329bd983046e313545647b3aaeecf0a5e52541290d8215ff59b\",\n",
+        "previous": "        \"bytes\": 2744632,\n        \"sha256\": \"76d3f2ba59f3d2b46541a37c5127fc32b191c39684a272bd31a550a01972bdba\",\n"
+      },
+      {
+        "current": "    \"observationRun\": 50544721445,\n    \"observationHead\": \"fb2b0472194fcbd15ade4971a38d13842fee4148\",\n    \"image\": \"20261213.340.1\",\n",
+        "previous": "    \"observationRun\": 44792893782,\n    \"observationHead\": \"bd580415aa643e562d5a411dee0e7a86e68ca42f\",\n    \"image\": \"20261116.315.1\",\n"
+      },
+      {
+        "current": "      \"sha256\": \"be24bd1b097081b22a45ff0ec4bccfc68165ce9a86f33996afa73be4c1fe776a\",\n",
+        "previous": "      \"sha256\": \"bffb05699895c35bbc769a4cee45bb01798643dbdc5972d6f3fc79216424dce9\",\n"
+      },
+      {
+        "current": "      \"sha256\": \"bafc50a8089ea7c2062957fc4788bbb208769f91299bb982675496a9b0a9c174\",\n",
+        "previous": "      \"sha256\": \"c55113aff9e7380490a89ad82fcd6943c49dc86ab562348741eda35a63584d3c\",\n"
+      },
+      {
+        "current": "      \"sha256\": \"8457f4c725947be92a5f0c9034fc3be51f778d12651fa8deeeb07b388b29a100\",\n",
+        "previous": "      \"sha256\": \"feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41\",\n"
+      },
+      {
+        "current": "      \"bytes\": 810344,\n",
+        "previous": "      \"bytes\": 810384,\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/sdk-origin-review.json": {
+    "bytes": 27528,
+    "sha256": "cff54d362649b2c4565504aa4d50af1010a37f626c4f878e7842aa3a765b8e7a",
+    "beforeBytes": 27528,
+    "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
+    "pairs": [
+      {
+        "current": "ileSha256\":\"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\"}},\"target\"",
+        "previous": "ileSha256\":\"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\"}},\"target\""
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1\"},\"20261213.340",
+        "previous": "442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6\"},\"20261129.326"
+      },
+      {
+        "current": "0b9d0d4ff429cf07cbddbc8489e7dbd0ac55df542fff606c7b9b035405d9ec06",
+        "previous": "33c8ad12180fcdfadc20cd8855cdef82cd81b820593d9f18b52f2584f91a0b87"
+      },
+      {
+        "current": "079f62d8005c71a9d011b76c2f644023797d0808ec917e85325d5cd785062006\"},{\"bytes\":864749",
+        "previous": "d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8\"},{\"bytes\":864363"
+      },
+      {
+        "current": "a270fd96f67020af607da0e9f628f1a662031e22d413362738dba135c5750a65",
+        "previous": "e201d76f6d77fd2a9fbf835ae186239764598191dc6b349227aad800d5b8d34c"
+      },
+      {
+        "current": "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2",
+        "previous": "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932"
+      },
+      {
+        "current": "48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30",
+        "previous": "ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea"
+      },
+      {
+        "current": "9ecb6a0cbdea42ee346ec187a2eb5a85662d439b5e11a76b31c19f45dc763156",
+        "previous": "540630fbec1d615195612df59c0be54ee5b1fcf58495021956857a8cff15b226"
+      },
+      {
+        "current": "22992a7f41300ca96877462c1b0ce150c4b8261b4d903ddfe2f58fed1755da3d\"},{\"bytes\":61822",
+        "previous": "842d64e9615cff1d07846d65802cdf588961ddc36585f12be2ff9f1786e5ccef\"},{\"bytes\":61418"
+      },
+      {
+        "current": "7ed9c77b015890d456b689cc8adea3917e9182d38fbd4676746b81cd50624b97",
+        "previous": "2514ab704c848285bab3b6133143ebf63e584cef12eb4fe824eb819dc3b4cbbe"
+      },
+      {
+        "current": "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
+        "previous": "e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26"
+      },
+      {
+        "current": "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1\"},{\"bytes\":36027",
+        "previous": "67a7467762339db88d90f3ab4fbc3f030a81f3fd374deb9a62d94f9dc20c398b\"},{\"bytes\":36151"
+      },
+      {
+        "current": "d7ad9f90b10406206158d8a6ba8b3b01f23d25b29cda06659a457f1ba508951d",
+        "previous": "e0c552561c0805e9b2bee553b2af60ff4963797f6f07e6729b7bcf8f0eca0564"
+      },
+      {
+        "current": "62888791e87a1e0ebe0f0bb3dec0aef87fe89db39c5a9726a948b20283e2d7d7",
+        "previous": "969f686d61d1fd6a96d4fb4cf011f047173df48f65b7c326f9f40427cf9fada1"
+      },
+      {
+        "current": "04bded02bb7dc107f94f6de24b69a05d2eebedeb0687a86f21490b3a9917c15b",
+        "previous": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539"
+      },
+      {
+        "current": "1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195\"},{\"bytes\":199408",
+        "previous": "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d\"},{\"bytes\":199390"
+      },
+      {
+        "current": "687bc7bbc38b1fce0a24e234ae9c117be5e037a4d85959966365c8a25f2a7648",
+        "previous": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca"
+      },
+      {
+        "current": "307222",
+        "previous": "306898"
+      },
+      {
+        "current": "981d7bfb3ad2c4488aa09f0e7f2816adb8d139c77680346d846d1d9f4f520951",
+        "previous": "c12b52064026b8e73920f85b049385585176a5269ee16de08b3d061ea99a7eaf"
+      },
+      {
+        "current": "8291fa05ada2cd3bddd111c22ca4b6e172fa351bce8adbd4a2cd91f7cbce1af5",
+        "previous": "b87a10b071c1d4045cfa5d3ad68f1ce025db03b1c214a45c240c87fcc37d0434"
+      },
+      {
+        "current": "75b02af3d2eaf2e927876ccd4c2f9adc59f2dd9520631c2af88004ed2ba37c84",
+        "previous": "3ceac514da98e105d1696b2c7e1657675cc639c38061d6c5233db341b4c5a1d6"
+      },
+      {
+        "current": "b3b982d4f10ce92adfd5f020fcae7b902997f0a513b1b32a8aa3935cea4e392d",
+        "previous": "0a8dc310660edb723b7265473d79990ca4479bcec45a08387e61f3508b29ee8b"
+      },
+      {
+        "current": "0849a647f579641bb9fb13b1491556eb5efae60d3b19898864383646a121a664",
+        "previous": "9c243305c35303fe05eafe7a0b0b8e3d9dcca10540b9d582997c225cdcfb9a59"
+      },
+      {
+        "current": "4335ac5318bd3c45471773baf95a50b6b4c37966805595745a40f4dc206a3630\"},{\"bytes\":10233",
+        "previous": "3cc2c34d33b3069be090599ba0255b93003667ed217a5a5201ecf963f4df2274\"},{\"bytes\":10425"
+      },
+      {
+        "current": "a90edf0a66a1897d8145060c574487df3549003ab528d5af460f7030b19451fd",
+        "previous": "c327ea8d9d31b168344951509d479d329f194601d1fffd2b230cea7445397022"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/source-root.mjs": {
+    "bytes": 1895,
+    "sha256": "90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2",
+    "beforeBytes": 1895,
+    "beforeSha256": "44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932",
+    "pairs": [
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_checkpoint_inputs.py": {
+    "bytes": 52605,
+    "sha256": "d0707a7d9810209f26aa87cbf2478a7f0b777ec7cad84d3b27e029501a30da50",
+    "beforeBytes": 52605,
+    "beforeSha256": "9d1b0cf34e89f3344d1a7851424c08a651af9d2b73945ecfdbe123afed713e43",
+    "pairs": [
+      {
+        "current": "        self.assertEqual(self.root.name, 'windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad')\n",
+        "previous": "        self.assertEqual(self.root.name, 'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')\n"
+      },
+      {
+        "current": "        self.identity = dict(image='20261213.340.1', sourceId=subject.SOURCES['20261213.340.1'],\n",
+        "previous": "        self.identity = dict(image='20261129.326.1', sourceId=subject.SOURCES['20261129.326.1'],\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_compiled_checkpoint.py": {
+    "bytes": 100163,
+    "sha256": "51da348b0b86147e9d70758d52047c45b0f7669d44232a5890b5132813f7c561",
+    "beforeBytes": 100123,
+    "beforeSha256": "0fe9fe5a0eb00573d97f7d3eca42aceecb145864ce8c6f44dfb3ba26142ea2ab",
+    "pairs": [
+      {
+        "current": "        self.assertIn('20261213.340.1', policy['sources'])\n        self.assertNotIn(reviewed['image'], policy['sources'])\n        with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):\n            subject._reviewed_prior_inputs(current)\n",
+        "previous": "        self.assertIn('20261129.326.1', policy['sources'])\n        prior = subject._reviewed_prior_inputs(current)\n        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])\n"
+      },
+      {
+        "current": "                           event='workflow_dispatch', visibility='public', image='20261213.340.1', target='aarch64-pc-windows-msvc',\n                           sourceId=subject.inputs.SOURCES['20261213.340.1'], head='a' * 40, workflowSha='a' * 40,\n",
+        "previous": "                           event='workflow_dispatch', visibility='public', image='20261129.326.1', target='aarch64-pc-windows-msvc',\n                           sourceId=subject.inputs.SOURCES['20261129.326.1'], head='a' * 40, workflowSha='a' * 40,\n"
+      },
+      {
+        "current": "        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261213.340.1', subject.inputs.SOURCES['20261213.340.1'])\n",
+        "previous": "        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261129.326.1', subject.inputs.SOURCES['20261129.326.1'])\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_engine_qualification.py": {
+    "bytes": 17646,
+    "sha256": "f3de2a0bc59b0c706ce9999981bd435cecf9a1c4a2e61e75d1dd3fc5acd0a0e2",
+    "beforeBytes": 17646,
+    "beforeSha256": "0113db6575798c8c70928f149fbcfd49f3076cdd1c390bbcf626bc377f224aeb",
+    "pairs": [
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_full_sdk_engine.py": {
+    "bytes": 51971,
+    "sha256": "11bc06e9a69602a20e590d3a0a345db3b55991ae654e9fdefd0de8cdff416ba9",
+    "beforeBytes": 51582,
+    "beforeSha256": "3b90948d906029135d94400d3b97124e9970ae509d5cbffe7f8b88c01f25bc6a",
+    "pairs": [
+      {
+        "current": "        self.assertEqual(engine.canonical_root_name('20261213.340.1', engine.SOURCES['20261213.340.1']),\n                         'windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad')\n",
+        "previous": "        self.assertEqual(engine.canonical_root_name('20261129.326.1', engine.SOURCES['20261129.326.1']),\n                         'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')\n"
+      },
+      {
+        "current": "    image = '20261213.340.1'\n",
+        "previous": "    image = '20261129.326.1'\n"
+      },
+      {
+        "current": "    refresh = json.loads(fixture.with_name('windows_image_340_history.json').read_bytes())['native/windows-arm-full-sdk/' + name]\n    assert pin(raw) == dict(bytes=refresh['bytes'], sha256=refresh['sha256'])\n    for pair in refresh['pairs']:\n        current = pair['current'].encode()\n        assert raw.count(current) == 1\n        raw = raw.replace(current, pair['previous'].encode(), 1)\n",
+        "previous": ""
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/test_full_sdk_source.py": {
+    "bytes": 527684,
+    "sha256": "a270fd96f67020af607da0e9f628f1a662031e22d413362738dba135c5750a65",
+    "beforeBytes": 527684,
+    "beforeSha256": "e201d76f6d77fd2a9fbf835ae186239764598191dc6b349227aad800d5b8d34c",
+    "pairs": [
+      {
+        "current": "        image='20261103.298.1' if before else '20261213.340.1'  # the runtime-budget inverse still names the previous image\n",
+        "previous": "        image='20261103.298.1' if before else '20261129.326.1'  # the runtime-budget inverse still names the previous image\n"
+      },
+      {
+        "current": "        image = '20261213.340.1'\n",
+        "previous": "        image = '20261129.326.1'\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/workflow-clock.mjs": {
+    "bytes": 6463,
+    "sha256": "079f62d8005c71a9d011b76c2f644023797d0808ec917e85325d5cd785062006",
+    "beforeBytes": 6463,
+    "beforeSha256": "d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8",
+    "pairs": [
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "tests/tooling/cefWindowsArmSdkOrigin.node-test.mjs": {
+    "bytes": 87557,
+    "sha256": "af8ccb3ecad8ba346e398571317864846a769de03ecbfd69bdc1eda31c46b7a3",
+    "beforeBytes": 87361,
+    "beforeSha256": "d6b98cd700d0e3ab4f984f838899b57aac6261c74c4b60f1c65c986b62b845dc",
+    "pairs": [
+      {
+        "current": "  assert.notEqual(current.sourceGn.sourceId, historical.sourceGn.sourceId);\n  assert.equal(current.sourceGn.sourceId, evidence.sourceLockIdentity);\n  assert.deepEqual(current.sourceGn.helpers, historical.sourceGn.helpers);\n  assert.deepEqual(\n    current.sourceGn.hostTools.node,\n    historical.sourceGn.hostTools.node,\n  );\n  assert.equal(\n    current.sourceGn.hostClosure.edgeCount,\n    evidence.hostClosureEdges,\n  );\n  assert.equal(\n    current.sourceGn.hostClosure.rows.length,\n    evidence.hostClosureRows,\n  );\n",
+        "previous": "  const unchanged = structuredClone(current);\n  unchanged.image = historical.image;\n  unchanged.sourceGn.hostClosure.image = historical.sourceGn.hostClosure.image;\n  delete unchanged.imageRefreshEvidence;\n  delete historical.imageRefreshEvidence;\n  assert.deepEqual(unchanged, historical);\n"
+      },
+      {
+        "current": "  assert.equal(evidence.hostClosureRows, 17);\n  assert.equal(evidence.hostClosureEdges, 228);\n  assert.equal(evidence.installedMsvcPins, 14);\n  assert.equal(evidence.runtimeSourcePins, 17);\n",
+        "previous": "  assert.equal(evidence.hostClosureRowsEqual, 18);\n  assert.equal(evidence.hostClosureEdgesEqual, 242);\n  assert.equal(evidence.installedMsvcPinsEqual, 14);\n  assert.equal(evidence.runtimeSourcePinsEqual, 17);\n"
+      },
+      {
+        "current": "  assert.equal(evidence.fromImage, \"20261129.326.1\");\n",
+        "previous": "  assert.equal(evidence.fromImage, \"20261123.321.1\");\n"
+      },
+      {
+        "current": "  // The 340 host changed Git, the compiler and DIA runtime inputs.\n",
+        "previous": "  // The 326 host retained the exact declared 321 tool and runtime source pins.\n"
+      },
+      {
+        "current": "  assert.equal(current.image, \"20261213.340.1\");\n",
+        "previous": "  assert.equal(current.image, \"20261129.326.1\");\n"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmExpectedDefaults.node-test.mjs": {
+    "bytes": 40761,
+    "sha256": "826280faf0efcd62b1cab931a8be50b3693dcef10a63469292c205a2e7cae246",
+    "beforeBytes": 40761,
+    "beforeSha256": "a206812e7c185cb354a5f81ab71e868c71173db1c9c5b5cb60299b775b972b07",
+    "pairs": [
+      {
+        "current": "new String(\"20261213.340.1\") },\n  ])",
+        "previous": "new String(\"20261129.326.1\") },\n  ])"
+      },
+      {
+        "current": "  { image: \"20261213.340.1 \" },\n    ",
+        "previous": "  { image: \"20261129.326.1 \" },\n    "
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmFullSdk.node-test.mjs": {
+    "bytes": 864749,
+    "sha256": "0b9d0d4ff429cf07cbddbc8489e7dbd0ac55df542fff606c7b9b035405d9ec06",
+    "beforeBytes": 864363,
+    "beforeSha256": "33c8ad12180fcdfadc20cd8855cdef82cd81b820593d9f18b52f2584f91a0b87",
+    "pairs": [
+      {
+        "current": "    full.images[\"20261213.340.1\"].profileSha256,\n    \"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\",\n",
+        "previous": "    full.images[\"20261129.326.1\"].profileSha256,\n    \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\",\n"
+      },
+      {
+        "current": "ile.json\");\n  for (const image of [\"20261213.340.1\", \"20261021.278.1\"]) {\n    const se",
+        "previous": "ile.json\");\n  for (const image of [\"20261129.326.1\", \"20261021.278.1\"]) {\n    const se"
+      },
+      {
+        "current": "      const after = \"('20261213.340.1','20261021.278.1')\";\n",
+        "previous": "      const after = \"('20261129.326.1','20261021.278.1')\";\n"
+      },
+      {
+        "current": "nc (t) => {\n  for (const image of [\"20261213.340.1\", \"20261021.278.1\"]) {\n    const f ",
+        "previous": "nc (t) => {\n  for (const image of [\"20261129.326.1\", \"20261021.278.1\"]) {\n    const f "
+      },
+      {
+        "current": "  assert.equal(f.api.reviewedHostClosure(legacy, legacy.image).rows.length, 17);\n",
+        "previous": "  assert.equal(f.api.reviewedHostClosure(legacy, legacy.image).rows.length, 18);\n"
+      },
+      {
+        "current": "    assert.equal(closure.rows.length, image === \"20261213.340.1\" ? 17 : 18);\n",
+        "previous": "    assert.equal(closure.rows.length, 18);\n"
+      },
+      {
+        "current": "  for (const image of [\"20261213.340.1\", \"20261021.278.1\"]) {\n",
+        "previous": "  for (const image of [\"20261129.326.1\", \"20261021.278.1\"]) {\n"
+      },
+      {
+        "current": "  if (previous && image === \"20261213.340.1\") image = \"20261030.294.1\";\n",
+        "previous": "  if (previous && image === \"20261129.326.1\") image = \"20261030.294.1\";\n"
+      },
+      {
+        "current": "  { image = \"20261213.340.1\", previous = false, late = false } = {},\n",
+        "previous": "  { image = \"20261129.326.1\", previous = false, late = false } = {},\n"
+      },
+      {
+        "current": "eads/main\",\n    ImageVersion: \"20261213.340.1\",\n  };\n  env.S",
+        "previous": "eads/main\",\n    ImageVersion: \"20261129.326.1\",\n  };\n  env.S"
+      },
+      {
+        "current": "    fullSdkSourceRootName(\"20261213.340.1\", sourceId),\n",
+        "previous": "    fullSdkSourceRootName(\"20261129.326.1\", sourceId),\n"
+      },
+      {
+        "current": "    .sources[\"20261213.340.1\"].sourceLockIdentity;\n",
+        "previous": "    .sources[\"20261129.326.1\"].sourceLockIdentity;\n"
+      },
+      {
+        "current": "  await assert.rejects(\n    api.readRestoreHandoff(\n      bootstrap,\n      rows,\n      \"20261213.340.1\",\n      currentReviewed.identity.sourceId,\n    ),\n    /RESTORE_SOURCE_IDENTITY/,\n  );\n  await fs.writeFile(\n    handoff,\n    JSON.stringify({\n      ...currentReviewed,\n      sealArtifact: { ...currentReviewed.sealArtifact, id: 1 },\n    }),\n  );\n  await assert.rejects(\n    api.readRestoreHandoff(\n      bootstrap,\n      rows,\n      \"20261213.340.1\",\n      currentReviewed.identity.sourceId,\n    ),\n    /RESTORE_SOURCE_IDENTITY/,\n  );\n",
+        "previous": "  const currentHandoff = await api.readRestoreHandoff(\n    bootstrap, rows, \"20261129.326.1\", currentReviewed.identity.sourceId,\n  );\n  assert.equal(currentHandoff.runId, currentReviewed.priorRunId);\n  await fs.writeFile(handoff, JSON.stringify({\n    ...currentReviewed, sealArtifact: { ...currentReviewed.sealArtifact, id: 1 },\n  }));\n  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, \"20261129.326.1\",\n    currentReviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);\n"
+      },
+      {
+        "current": "    record: {\n      bytes: 29094,\n      sha256:\n        \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\",\n    },\n    sealArtifact: {\n      id: 15957391451,\n      bytes: 1232,\n      sha256:\n        \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\",\n    },\n    identity: {\n      ...codecReady.identity,\n      producerSha256:\n        \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\",\n    },\n",
+        "previous": "    record: { bytes: 29094, sha256: \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\" },\n    sealArtifact: { id: 15957391451, bytes: 1232, sha256: \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\" },\n    identity: { ...codecReady.identity, producerSha256: \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\" },\n"
+      },
+      {
+        "current": "  await assert.rejects(\n    api.readRestoreHandoff(\n      bootstrap,\n      rows,\n      \"20261213.340.1\",\n      reviewed.identity.sourceId,\n    ),\n    /RESTORE_SOURCE_IDENTITY/,\n  );\n",
+        "previous": "  await assert.rejects(api.readRestoreHandoff(bootstrap, rows, \"20261129.326.1\",\n    reviewed.identity.sourceId), /RESTORE_SOURCE_IDENTITY/);\n"
+      },
+      {
+        "current": "    record: {\n      bytes: 29094,\n      sha256:\n        \"4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0\",\n    },\n    sealArtifact: {\n      id: 15288702638,\n      bytes: 1256,\n      sha256:\n        \"53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df\",\n    },\n    identity: {\n      ...codecReady.identity,\n      producerSha256:\n        \"357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939\",\n    },\n",
+        "previous": "    record: { bytes: 29094, sha256: \"4d108c89628c6e66ba116b4895af4cd3b9a20ecaae4ff57f0230951133b13be0\" },\n    sealArtifact: { id: 15288702638, bytes: 1256, sha256: \"53a693184ad7482a2e90c7a599f7a74a059bc6820e36905d020369eb389e34df\" },\n    identity: { ...codecReady.identity, producerSha256: \"357172127e04e8ed55d94a15bdc4a4e22b9c3327a2252aba50956644fb613939\" },\n"
+      },
+      {
+        "current": "      \"20261213.340.1\",\n",
+        "previous": "      \"20261129.326.1\",\n"
+      },
+      {
+        "current": "    \"20261213.340.1\",\n",
+        "previous": "    \"20261129.326.1\",\n"
+      },
+      {
+        "current": "rows=json.loads(sys.argv[3]);image='20261213.340.1';source=codec.inputs.SOURCES[image]\n",
+        "previous": "rows=json.loads(sys.argv[3]);image='20261129.326.1';source=codec.inputs.SOURCES[image]\n"
+      },
+      {
+        "current": "        ImageVersion: \"20261213.340.1\",\n",
+        "previous": "        ImageVersion: \"20261129.326.1\",\n"
+      },
+      {
+        "current": "run: \"0\" },\n    image: \"20261213.340.1\",\n    sources:",
+        "previous": "run: \"0\" },\n    image: \"20261129.326.1\",\n    sources:"
+      },
+      {
+        "current": "eturn value\ncontext,observed=t.output_fixture('20261213.340.1')\n${await real",
+        "previous": "eturn value\ncontext,observed=t.output_fixture('20261129.326.1')\n${await real"
+      },
+      {
+        "current": "inputs: {},\n    image: \"20261213.340.1\",\n  };\n  const",
+        "previous": "inputs: {},\n    image: \"20261129.326.1\",\n  };\n  const"
+      },
+      {
+        "current": "        \"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\",\n",
+        "previous": "        \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\",\n"
+      },
+      {
+        "current": "      image: mode === \"wrong-image\" ? \"20261021.278.1\" : \"20261213.340.1\",\n",
+        "previous": "      image: mode === \"wrong-image\" ? \"20261021.278.1\" : \"20261129.326.1\",\n"
+      },
+      {
+        "current": "    \"c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd\";\n",
+        "previous": "    \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\";\n"
+      },
+      {
+        "current": "report.update(kind='windows-arm-full-source-metadata',compilerExecuted=False,cohortQuietProven=False,sourceId=t.POLICY['images']['20261213.340.1']['sourceId'],roleCount=4)\n",
+        "previous": "report.update(kind='windows-arm-full-source-metadata',compilerExecuted=False,cohortQuietProven=False,sourceId=t.POLICY['images']['20261129.326.1']['sourceId'],roleCount=4)\n"
+      },
+      {
+        "current": "context,observed=t.output_fixture('20261213.340.1')\n",
+        "previous": "context,observed=t.output_fixture('20261129.326.1')\n"
+      },
+      {
+        "current": "      \"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\",\n",
+        "previous": "      \"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\",\n"
+      },
+      {
+        "current": "      \"c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd\",\n",
+        "previous": "      \"e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d\",\n"
+      },
+      {
+        "current": "    image: \"20261213.340.1\",\n",
+        "previous": "    image: \"20261129.326.1\",\n"
+      },
+      {
+        "current": "    \"48d96b23f82ba6cc6ed1ddec252c2b08f5e7f1e292f784c0fc0817f135e76f30\",\n",
+        "previous": "    \"ea4bf3acb619d8719a5d28ac17b6afbd49f467e15fa2fc90e524aed7dee046ea\",\n"
+      },
+      {
+        "current": "  const original = withoutShortCheckout(\n    profileRaw.toString(\"utf8\"),\n    \"native/windows-arm-full-sdk/profile.json\",\n  )\n",
+        "previous": "  const original = profileRaw\n    .toString(\"utf8\")\n"
+      },
+      {
+        "current": "    21709448,\n",
+        "previous": "    21709328,\n"
+      },
+      {
+        "current": "  withoutShortCheckout,\n",
+        "previous": ""
+      }
+    ]
+  },
+  "tests/tooling/windowsArmFullSdkClock.node-test.mjs": {
+    "bytes": 321388,
+    "sha256": "947374af5617ef36b5d6e1d284ebde80760bc53b36e83efa17fa0380f8abc687",
+    "beforeBytes": 321388,
+    "beforeSha256": "df1f79aef28979e84814aaf8fdf561d7ce89655daed051410fd6873b9ccd1e8a",
+    "pairs": [
+      {
+        "current": "    \"079f62d8005c71a9d011b76c2f644023797d0808ec917e85325d5cd785062006\",\n",
+        "previous": "    \"d422db44b3f42f9cb6dcbb1755dc6dd6a65188f3f54f589febfea2a06a5f35c8\",\n"
+      },
+      {
+        "current": "    ImageVersion: \"20261213.340.1\",\n",
+        "previous": "    ImageVersion: \"20261129.326.1\",\n"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmFullSdkSourceRoot.node-test.mjs": {
+    "bytes": 8213,
+    "sha256": "06b5b42f34bfea495c16e9838f8d1453dd4d85bfc7c4f2a01967684b115abf72",
+    "beforeBytes": 7882,
+    "beforeSha256": "657753efc99d005ccaba16a72632d0b7ed9b51c559fa0ce0d27602b9847da27d",
+    "pairs": [
+      {
+        "current": "() => fullSdkSourceRootName(image, vectors[0][1]),\n      ",
+        "previous": ""
+      },
+      {
+        "current": "\",\n    \"20261103.298.2\",\n    \"unknown\",\n  ])\n    assert.throws(",
+        "previous": "]),"
+      },
+      {
+        "current": "\n    \"20261030.294.",
+        "previous": " \"20261103.298.2\", \"unknown\"])\n    assert.throws(\n      () => fullSdkSourceRootName(image, vectors[0]["
+      },
+      {
+        "current": "\n    \"20261129.326",
+        "previous": "\"20261030.294"
+      },
+      {
+        "current": " = JSON.parse(previousBytes);\n  assert.equal(evidence.fromImage, previous.image);\n  assert.equal(evidence.image, active.image);\n  assert.equal(previousBytes.length, evidence.historicalProfile.bytes);\n  assert.equal(\n    createHash(\"sha256\").update(previousBytes).digest(\"hex\"),\n    evidence.historicalProfile.sha256,\n  );\n  assert.equal(evidence.probe.runId, 50545355766);\n  assert.equal(evidence.probe.admits, false);\n  assert.equal(evidence.compilerProbeRun, 50544721445);\n  assert.equal(evidence.installedMsvcPins, 14);\n  assert.equal(evidence.runtimeSourcePins, 17);\n  assert.equal(active.sourceGn.hostClosure.rows.length, 17);\n  assert.equal(active.sourceGn.hostClosure.edgeCount, 228);\n  assert.notEqual(active.sourceGn.sourceId, previous.sourceGn.sourceId);\n  assert.equal(active.sourceGn.sourceId, evidence.sourceLockIdentity);\n  assert.deepEqual(\n    active.sourceGn.hostTools.node,\n    previous.sourceGn.hostTools.node,\n  );\n  assert.deepEqual(active.sourceGn.helpers, previous.sourceGn.helpers",
+        "previous": ""
+      },
+      {
+        "current": "const previousBytes = await fs.readFile(\n    new URL(\"../../\" + evidence.historicalProfile.path, import.meta.url),\n  );\n  const",
+        "previous": "}\n  assert.deepEqual(active,"
+      },
+      {
+        "current": "ce = active.imageRefresh",
+        "previous": "ce = active.image);\n  assert.equal(previousBytes.length, evidence.historicalProfile.bytes);\n  assert.equal(createHash(\"sha256\").update(previousBytes).digest(\"hex\"),\n    evidence.historicalProfile.sha256);\n  assert.equal(evidence.probe.runId, 47532747722);\n  assert.equal(evidence.probe.admits, false);\n  assert.equal(evidence.installedMsvcPinsEqual, 14);\n  assert.equal(evidence.runtimeSourcePinsEqual, 17);\n  for (const profile of [active, previous]) {\n    delete profile.image;\n    delete profile.sourceGn.hostClosure.image;\n    delete profile.imageRefresh"
+      },
+      {
+        "current": "nst evidence = active.imag",
+        "previous": "nst evidence.fromImage, previous.image);\n  assert.equal(evidence.image, active.imag"
+      },
+      {
+        "current": "await fs.readFile(new URL(vectors[0][3], prefix)));\n  const ",
+        "previous": "previousBytes);\n  assert.equal("
+      },
+      {
+        "current": "const active = JSON.pars",
+        "previous": "const active.imageRefreshEvidence;\n  const previousBytes = await fs.readFile(new URL(\n    \"../../\" + evidence.historicalProfile.path, import.meta.url,\n  ));\n  const previous = JSON.pars"
+      },
+      {
+        "current": "and preserves source helpers\", async () => {\n  const",
+        "previous": "="
+      },
+      {
+        "current": "Git and MSVC",
+        "previous": "URL(vectors[0][3], prefix)));\n  const"
+      },
+      {
+        "current": "e binds the new URL(vect",
+        "previous": "e binds the exact reviewed compiler and host inputs\", async () => {\n  const active = JSON.parse(await fs.readFile(new URL(vect"
+      },
+      {
+        "current": "binds",
+        "previous": "profile preserves"
+      },
+      {
+        "current": "\n\ntest(\"the 340 image profi",
+        "previous": "\n\ntest(\"the 326 image profi"
+      },
+      {
+        "current": "98d8464d-b632-4dd4-ab5f-26f2af2464ad",
+        "previous": "0022825f-07ba-4536-ab0d-7b48629e0586"
+      },
+      {
+        "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+        "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  },
+  "tests/tooling/windowsArmSourceSentinelInterop.node-test.mjs": {
+    "bytes": 15486,
+    "sha256": "55136bb65412a93b71bedf34e51185a119e4e66ced49c3a3543c530131c2cb19",
+    "beforeBytes": 15486,
+    "beforeSha256": "8109c65eeb03794d7617ea6d69831ffb793cfbf391dcfd035dede0dba9b283a5",
+    "pairs": [
+      {
+        "current": "ts.SOURCES['20261213.340.1'],produce",
+        "previous": "ts.SOURCES['20261129.326.1'],produce"
+      },
+      {
+        "current": "20261213.340",
+        "previous": "20261129.326"
+      }
+    ]
+  }
+}

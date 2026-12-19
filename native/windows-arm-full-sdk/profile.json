@@ -154,12 +154,12 @@
   ],
   "installedMsvc14": [
     {
-      "bytes": 810384,
+      "bytes": 810344,
       "independentFile": true,
       "machine": 34404,
       "present": true,
       "role": "host-cl.exe",
-      "sha256": "feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41",
+      "sha256": "8457f4c725947be92a5f0c9034fc3be51f778d12651fa8deeeb07b388b29a100",
       "stableHeldIdentity": true
     },
     {
@@ -168,7 +168,7 @@
       "machine": 34404,
       "present": true,
       "role": "host-link.exe",
-      "sha256": "c55113aff9e7380490a89ad82fcd6943c49dc86ab562348741eda35a63584d3c",
+      "sha256": "bafc50a8089ea7c2062957fc4788bbb208769f91299bb982675496a9b0a9c174",
       "stableHeldIdentity": true
     },
     {
@@ -177,7 +177,7 @@
       "machine": 34404,
       "present": true,
       "role": "host-lib.exe",
-      "sha256": "bffb05699895c35bbc769a4cee45bb01798643dbdc5972d6f3fc79216424dce9",
+      "sha256": "be24bd1b097081b22a45ff0ec4bccfc68165ce9a86f33996afa73be4c1fe776a",
       "stableHeldIdentity": true
     },
     {
@@ -408,9 +408,9 @@
   },
   "runtime17": {
     "kind": "source-plan-exact17-runtime-projection-not-executed",
-    "observationRun": 44792893782,
-    "observationHead": "bd580415aa643e562d5a411dee0e7a86e68ca42f",
-    "image": "20261116.315.1",
+    "observationRun": 50544721445,
+    "observationHead": "fb2b0472194fcbd15ade4971a38d13842fee4148",
+    "image": "20261213.340.1",
     "assessmentSha256": "a10ede3c3d15e61fd87b2506f6c46bbf8c0b7059c3cdd9f79782a13e03867ad3",
     "sourceProfileSha256": "ed1a92e003c7a312846236e8e3cc41423afe3f873bd637a2b622d8be8b19f1cb",
     "rows": [
@@ -536,10 +536,10 @@
         "role": "dia-x64",
         "source": "C:/Program Files/Microsoft Visual Studio/18/Enterprise/DIA SDK/bin/amd64/msdia140.dll",
         "destination": "runtime/x64/msdia140.dll",
-        "bytes": 2744632,
-        "sha256": "76d3f2ba59f3d2b46541a37c5127fc32b191c39684a272bd31a550a01972bdba",
+        "bytes": 2744672,
+        "sha256": "e232fe7c30ae3329bd983046e313545647b3aaeecf0a5e52541290d8215ff59b",
         "machine": 34404,
-        "fileVersion": "14.52.37029.0",
+        "fileVersion": "14.52.37032.0",
         "sourceFolderVersion": null,
         "imports": ["KERNEL32.dll"],
         "delayImports": ["ADVAPI32.dll", "OLEAUT32.dll", "RPCRT4.dll"],
@@ -778,10 +778,10 @@
         "role": "dia-arm64",
         "source": "C:/Program Files/Microsoft Visual Studio/18/Enterprise/DIA SDK/bin/arm64/msdia140.dll",
         "destination": "runtime/arm64/msdia140.dll",
-        "bytes": 6334640,
-        "sha256": "536a01b9a4201fee0302264d99fa2d7c5a56963d8856e46b77572c543761b188",
+        "bytes": 6334720,
+        "sha256": "8016b058600006a3d51e7ecc36552fbe0bdb87abe883530f6690cdc78aa59089",
         "machine": 43620,
-        "fileVersion": "14.52.37029.0",
+        "fileVersion": "14.52.37032.0",
         "sourceFolderVersion": null,
         "imports": ["KERNEL32.dll"],
         "delayImports": ["ADVAPI32.dll", "OLEAUT32.dll", "RPCRT4.dll"],
@@ -922,7 +922,7 @@
       }
     ],
     "roles": 17,
-    "totalBytes": 21709328,
+    "totalBytes": 21709448,
     "filesCopied": false,
     "executionAdmitted": false,
     "sdk28000IdentityImpliedByDebuggers": false

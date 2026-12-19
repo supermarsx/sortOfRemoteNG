@@ -145,7 +145,7 @@ class CodecTests(unittest.TestCase):
         self.repo = Path(self.temp.name).resolve() / 'checkout' / 'checkout'
         self.repo.mkdir(parents=True)
         self.original_repo = subject.REPO
-        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261129.326.1', subject.inputs.SOURCES['20261129.326.1'])
+        self.root = self.repo / '.artifacts' / subject.inputs.root_name('20261213.340.1', subject.inputs.SOURCES['20261213.340.1'])
         self.root.mkdir(parents=True)
         self.patches = [patch.object(subject, 'REPO', self.repo), patch.object(subject.inputs, 'REPO', self.repo)]
         for p in self.patches: p.start()
@@ -184,8 +184,8 @@ class CodecTests(unittest.TestCase):
         path.write_bytes(policy_raw)
         self.source = dict(kind='windows-arm-full-sdk-context', mode='full-sdk-source-gn', repository=subject.REPOSITORY,
                            repositoryId=str(subject.REPOSITORY_ID), workflow=subject.WORKFLOW, ref='refs/heads/main',
-                           event='workflow_dispatch', visibility='public', image='20261129.326.1', target='aarch64-pc-windows-msvc',
-                           sourceId=subject.inputs.SOURCES['20261129.326.1'], head='a' * 40, workflowSha='a' * 40,
+                           event='workflow_dispatch', visibility='public', image='20261213.340.1', target='aarch64-pc-windows-msvc',
+                           sourceId=subject.inputs.SOURCES['20261213.340.1'], head='a' * 40, workflowSha='a' * 40,
                            runId='1234', attempt='1', sources=self.rows, originPolicySha256=subject.sha(policy_raw),
                            wallWholeEnd=subject.time.time() + 5000, monotonicWholeEnd=subject.time.monotonic() + 5000)
         self.source_pin = self.put('context.json', self.source)
@@ -528,9 +528,10 @@ class CodecTests(unittest.TestCase):
         self.assertFalse(subject._reviewed_restore_handoff(with_another_artifact))
         policy = json.loads((Path(__file__).parent / 'sdk-origin-review.json').read_bytes())
         current = policy['producerInputs']
-        self.assertIn('20261129.326.1', policy['sources'])
-        prior = subject._reviewed_prior_inputs(current)
-        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])
+        self.assertIn('20261213.340.1', policy['sources'])
+        self.assertNotIn(reviewed['image'], policy['sources'])
+        with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):
+            subject._reviewed_prior_inputs(current)
         unrelated = next(row for row in current if row['path'] not in subject.REVIEWED_RESTORE_FILES)
         unrelated['sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):

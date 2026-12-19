@@ -87,6 +87,15 @@ const gcsEntriesSpecs = JSON.parse(
     "utf8",
   ),
 );
+const image340Specs = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../fixtures/cef/windows_image_340_history.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const packCheckSpecs = JSON.parse(
   readFileSync(
     new URL(
@@ -124,11 +133,12 @@ function withoutHistoricalInputs(text, file, history) {
   return text;
 }
 export function withoutShortCheckout(text, file) {
+  text = withoutHistoricalInputs(text, file, image340Specs);
   text = withoutHistoricalInputs(text, file, packCheckSpecs);
   return withoutHistoricalInputs(text, file, shortCheckoutSpecs);
 }
 // Only exact whole files enter each historical inverse.
-export function withoutHooksBudget(text, file) {
+export function hooksBudgetInput(text, file) {
   // The accounting-inverse tests address the workflow by its short name.
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
   text = withoutShortCheckout(text, file);
@@ -136,6 +146,11 @@ export function withoutHooksBudget(text, file) {
   text = withoutHistoricalInputs(text, file, compileAliasSpecs);
   text = withoutHistoricalInputs(text, file, sourceCpuSpecs);
   text = withoutHistoricalInputs(text, file, restoreInputSpecs);
+  return text;
+}
+export function withoutHooksBudget(text, file) {
+  if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
+  text = hooksBudgetInput(text, file);
   const spec = hooksSpecs[file];
   if (!spec) return text;
   // Only ordinary Git text witnesses (tests/) and the LF-indexed workflow may expand to CRLF on Windows.

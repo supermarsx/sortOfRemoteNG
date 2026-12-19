@@ -13,9 +13,9 @@ import {
 const prefix = new URL("../../native/windows-arm-full-sdk/", import.meta.url);
 const vectors = [
   [
-    "20261129.326.1",
-    "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d",
-    "windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586",
+    "20261213.340.1",
+    "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
+    "windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad",
     "image-qualified-current-profile.json",
   ],
   [
@@ -51,28 +51,34 @@ test("fixed domain and independently reviewed image/source tuples have stable di
   assert.notEqual(roots[0], roots[1]);
 });
 
-test("the 326 image profile preserves the exact reviewed compiler and host inputs", async () => {
+test("the 340 image binds the new Git and MSVC evidence and preserves source helpers", async () => {
   const active = JSON.parse(await fs.readFile(new URL(vectors[0][3], prefix)));
   const evidence = active.imageRefreshEvidence;
-  const previousBytes = await fs.readFile(new URL(
-    "../../" + evidence.historicalProfile.path, import.meta.url,
-  ));
+  const previousBytes = await fs.readFile(
+    new URL("../../" + evidence.historicalProfile.path, import.meta.url),
+  );
   const previous = JSON.parse(previousBytes);
   assert.equal(evidence.fromImage, previous.image);
   assert.equal(evidence.image, active.image);
   assert.equal(previousBytes.length, evidence.historicalProfile.bytes);
-  assert.equal(createHash("sha256").update(previousBytes).digest("hex"),
-    evidence.historicalProfile.sha256);
-  assert.equal(evidence.probe.runId, 47532747722);
+  assert.equal(
+    createHash("sha256").update(previousBytes).digest("hex"),
+    evidence.historicalProfile.sha256,
+  );
+  assert.equal(evidence.probe.runId, 50545355766);
   assert.equal(evidence.probe.admits, false);
-  assert.equal(evidence.installedMsvcPinsEqual, 14);
-  assert.equal(evidence.runtimeSourcePinsEqual, 17);
-  for (const profile of [active, previous]) {
-    delete profile.image;
-    delete profile.sourceGn.hostClosure.image;
-    delete profile.imageRefreshEvidence;
-  }
-  assert.deepEqual(active, previous);
+  assert.equal(evidence.compilerProbeRun, 50544721445);
+  assert.equal(evidence.installedMsvcPins, 14);
+  assert.equal(evidence.runtimeSourcePins, 17);
+  assert.equal(active.sourceGn.hostClosure.rows.length, 17);
+  assert.equal(active.sourceGn.hostClosure.edgeCount, 228);
+  assert.notEqual(active.sourceGn.sourceId, previous.sourceGn.sourceId);
+  assert.equal(active.sourceGn.sourceId, evidence.sourceLockIdentity);
+  assert.deepEqual(
+    active.sourceGn.hostTools.node,
+    previous.sourceGn.hostTools.node,
+  );
+  assert.deepEqual(active.sourceGn.helpers, previous.sourceGn.helpers);
 });
 
 test("existing exact Python root grammar accepts both names while arbitrary roots and source tuples deny", async () => {
@@ -202,7 +208,12 @@ test("naming module is immutable data-only and owning controller creation remain
 });
 
 test("retired current image and unknown images cannot name a new source owner", () => {
-  for (const image of ["20261030.294.1", "20261103.298.2", "unknown"])
+  for (const image of [
+    "20261129.326.1",
+    "20261030.294.1",
+    "20261103.298.2",
+    "unknown",
+  ])
     assert.throws(
       () => fullSdkSourceRootName(image, vectors[0][1]),
       /FULL_SDK_SOURCE_ROOT_SCOPE/,

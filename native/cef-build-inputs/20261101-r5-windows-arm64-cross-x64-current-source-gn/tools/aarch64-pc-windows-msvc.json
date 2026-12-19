@@ -35,8 +35,8 @@
     },
     {
       "path": "runtime/x64/msdia140.dll",
-      "size": 2744632,
-      "sha256": "76d3f2ba59f3d2b46541a37c5127fc32b191c39684a272bd31a550a01972bdba"
+      "size": 2744672,
+      "sha256": "e232fe7c30ae3329bd983046e313545647b3aaeecf0a5e52541290d8215ff59b"
     },
     {
       "path": "runtime/x64/dbghelp.dll",
@@ -75,8 +75,8 @@
     },
     {
       "path": "runtime/arm64/msdia140.dll",
-      "size": 6334640,
-      "sha256": "536a01b9a4201fee0302264d99fa2d7c5a56963d8856e46b77572c543761b188"
+      "size": 6334720,
+      "sha256": "8016b058600006a3d51e7ecc36552fbe0bdb87abe883530f6690cdc78aa59089"
     },
     {
       "path": "runtime/arm64/dbghelp.dll",
@@ -120,18 +120,18 @@
     },
     {
       "path": "Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/arm64/cl.exe",
-      "size": 810384,
-      "sha256": "feffb814882fa15694647e4b6e815ba985b61fc3cc40ec6f4be435620e6c6b41"
+      "size": 810344,
+      "sha256": "8457f4c725947be92a5f0c9034fc3be51f778d12651fa8deeeb07b388b29a100"
     },
     {
       "path": "Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/arm64/link.exe",
       "size": 3592544,
-      "sha256": "c55113aff9e7380490a89ad82fcd6943c49dc86ab562348741eda35a63584d3c"
+      "sha256": "bafc50a8089ea7c2062957fc4788bbb208769f91299bb982675496a9b0a9c174"
     },
     {
       "path": "Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/arm64/lib.exe",
       "size": 23376,
-      "sha256": "bffb05699895c35bbc769a4cee45bb01798643dbdc5972d6f3fc79216424dce9"
+      "sha256": "be24bd1b097081b22a45ff0ec4bccfc68165ce9a86f33996afa73be4c1fe776a"
     },
     {
       "path": "Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/lib/arm64/libcmt.lib",
@@ -195,33 +195,23 @@
     },
     {
       "path": "Program Files/Git/cmd/git.exe",
-      "size": 44872,
-      "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+      "size": 43864,
+      "sha256": "eb67dcd0f977339831558d5cbd0e8896c3b3b78eef50f707df403830e2c6e696"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/git.exe",
-      "size": 4414792,
-      "sha256": "9bf8ee81d79f38a11eaf7799499a634c46a718e009a4a9b2b20b115804643302"
+      "size": 5374808,
+      "sha256": "e7a4965b06aa75ac8f1ed6799e19567c30a268e4f12412e748d162c04414d0f0"
     },
     {
       "path": "Program Files/Git/ucrt64/libexec/git-core/git-remote-https.exe",
-      "size": 2615640,
-      "sha256": "b7b9a5953a451211fa892118bd4d33fd913bd227a7c50eabf28db4cbf48a846b"
+      "size": 3575656,
+      "sha256": "173f2e7c1811319773541d53120dd0db6363c6c57f6bc38f98b327606962befd"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libcurl-4.dll",
-      "size": 1024172,
-      "sha256": "3e4d1b80a3479ca518a5d7f2e4fecc00f5ec22932ac22fb6d23d6eb20ef8885a"
-    },
-    {
-      "path": "Program Files/Git/ucrt64/bin/libcrypto-3-x64.dll",
-      "size": 5399196,
-      "sha256": "f8839fd7d5b5e7b1763c88705538c5762a2f97df17f37092e37de3c663f30b1e"
-    },
-    {
-      "path": "Program Files/Git/ucrt64/bin/libssl-3-x64.dll",
-      "size": 966300,
-      "sha256": "6af55a4d522e2cc29ff0833cad4f6f7560f8ba2d107b97990d9415c590a4224a"
+      "size": 1023660,
+      "sha256": "8fcf3322392eccc237b2a3a65cb8ca2a7b93f9a306ee2d91a93c940827fcf6a9"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libintl-8.dll",
@@ -230,18 +220,18 @@
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libiconv-2.dll",
-      "size": 1141951,
-      "sha256": "94ec68fb8d342b6c91b6b48a8d95092819cdcd006a7166e0b68062f946afd08a"
+      "size": 1139262,
+      "sha256": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libpcre2-8-0.dll",
       "size": 706022,
-      "sha256": "1f609cde2ce432efb7d2b0c7b84a14a6dbfc9622d1ac1a3cbadf51c5b0b4dada"
+      "sha256": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/zlib1.dll",
-      "size": 121530,
-      "sha256": "8ae7aeb0467763a1e271cd831ca8e2f7fd101602adb9923100ea26c6be2a559b"
+      "size": 190835,
+      "sha256": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libbrotlidec.dll",
@@ -250,8 +240,8 @@
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libidn2-0.dll",
-      "size": 246525,
-      "sha256": "a054a6bb69aaf4666157f968740412e9697085cbc1e48a78f8dd9622169c5aaf"
+      "size": 244380,
+      "sha256": "1103631c9f063083407d05d6baeacd564c774f6803ba54421ee53dfb3e25c1b9"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libpsl-5.dll",
@@ -260,13 +250,13 @@
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libssh2-1.dll",
-      "size": 270863,
-      "sha256": "a0e7eea75814708ce5c9b2a83998b14ac1268b70cccc2c22686f4ab585a3aac1"
+      "size": 296264,
+      "sha256": "8830effd69f3e758ab992e7139495454e44a70720144578acc7f0e16020bec5b"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libzstd.dll",
-      "size": 1217412,
-      "sha256": "48368ab0ca622d0ec12f41ce85d91f22866bf5da92c77a69a06483564c93816c"
+      "size": 914722,
+      "sha256": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42"
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libbrotlicommon.dll",
@@ -275,8 +265,13 @@
     },
     {
       "path": "Program Files/Git/ucrt64/bin/libunistring-5.dll",
-      "size": 2256134,
-      "sha256": "ee39258fa1086269674a8179d3cfaf7c4e380ada14441b5dd9ed53d82d15c4e3"
+      "size": 2291262,
+      "sha256": "dfa746de2174d9471be54dd64c8ac478f981abf434d3c95c0e6b500ef78e63e7"
+    },
+    {
+      "path": "Program Files/Git/ucrt64/bin/libz-1.dll",
+      "size": 148154,
+      "sha256": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f"
     }
   ]
 }

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   withoutHooksBudget,
-  withoutShortCheckout,
+  hooksBudgetInput,
 } from "./helpers/cefWindowsEngineHostHistory.mjs";
 
 // Run 44719551671 (continuation of 44663463953) spent 4375 s before the hooks/GN
@@ -206,7 +206,7 @@ test("FULL hooks5400 profile, driver, controller and Python pin move together wi
     "full_sdk_source.py",
   ]) {
     const file = dir + leaf,
-      current = withoutShortCheckout(await read(leaf), file),
+      current = hooksBudgetInput(await read(leaf), file),
       spec = specs[file],
       previous = withoutHooksBudget(current, file);
     assert.equal(sha(current), spec.sha256);
