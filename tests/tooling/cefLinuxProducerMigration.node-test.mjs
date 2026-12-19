@@ -733,7 +733,7 @@ function git(root, args, input) {
       GIT_CONFIG_NOSYSTEM: "1",
       GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
     },
-    timeout: 15000,
+    timeout: process.platform === "win32" ? 60000 : 15000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
   });
