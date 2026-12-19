@@ -164,9 +164,9 @@ These are incomplete build checkpoints, not SDKs or native acceptance receipts.
 On `main`, open the [CEF engineering checkpoint workflow](https://github.com/supermarsx/sortOfRemoteNG/actions/workflows/cef-engineering-checkpoint.yml)
 and run one job per target with `mode=complete-sdk` and `slice_minutes=auto`:
 
-| Target | `restore_run` |
-| --- | --- |
-| `x86_64-apple-darwin` | [48658819424](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48658819424) |
+| Target                 | `restore_run`                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `x86_64-apple-darwin`  | [48658819424](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48658819424) |
 | `aarch64-apple-darwin` | [48656281368](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/48656281368) |
 
 Both runs sealed on hosted image `20260824.0482.1`. An earlier
