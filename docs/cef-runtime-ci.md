@@ -158,11 +158,17 @@ The current developer downloader uses credential-free GitHub release downloads.
 Private-repository assets need a separate authenticated acquisition design; do
 not put access tokens in catalog URLs or metadata.
 
-## Resume the December 11 engineering checkpoints
+## Mac engineering checkpoints
 
-These are incomplete build checkpoints, not SDKs or native acceptance receipts.
-On `main`, open the [CEF engineering checkpoint workflow](https://github.com/supermarsx/sortOfRemoteNG/actions/workflows/cef-engineering-checkpoint.yml)
-and run one job per target with `mode=complete-sdk` and `slice_minutes=auto`:
+On `main`, run the [CEF engineering checkpoint workflow](https://github.com/supermarsx/sortOfRemoteNG/actions/workflows/cef-engineering-checkpoint.yml)
+once per Mac target with `mode=complete-sdk`, `slice_minutes=auto` and
+`restore_run=0` for the first slice on image `20261215.0925.1`.
+The [source and process tests](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50553034783)
+and [Python package verification](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50553963215)
+cover the hosted build environment. Resume only from a successfully sealed
+checkpoint with matching source, producer, toolchain and observed image.
+
+The following December 11 runs are historical and cannot resume on this image.
 
 | Target                 | `restore_run`                                                                        |
 | ---------------------- | ------------------------------------------------------------------------------------ |
@@ -186,11 +192,10 @@ stderr shows that the compile slice reached sealing, the inventory walked about
 or a complete SDK. The generic error does not say whether path metadata, an
 opened handle, generated inputs or an inventory recheck differed.
 
-Before another long Windows producer run, qualify a Windows-only diagnostic
-that distinguishes these checks and reports only the phase and inventory index.
-Keep the existing rejection and exact pins; a change to the Windows helper needs
-its reviewed pins refreshed. Do not change the shared Mac archiver, which would
-change the identity of the still-unfinished Mac chains.
+The Windows-only diagnostic now reports which inventory check failed while
+preserving rejection of changed files. The [December 19 run](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50547492521)
+uses the reviewed Windows image `20261213.340.1`. Verify the final seal result
+before selecting a restore run. A compile slice alone cannot be resumed.
 
 ## Local validation
 

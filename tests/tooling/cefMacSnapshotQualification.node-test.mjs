@@ -1,4 +1,8 @@
-import { beforeMacImageFileForHistory } from "./helpers/cefMacImageReviewedHistory.mjs";
+import {
+  beforeMacImageFileForHistory,
+  inverseMacImageFile,
+  beforeMacImageRowsForHistory,
+} from "./helpers/cefMacImageReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
@@ -29,6 +33,47 @@ const data = JSON.parse(
   readFileSync("tests/fixtures/cef/mac_snapshot_compat_inverse.json", "utf8"),
 );
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");
+test("Mac runner change pins the entire producer and restores the prior Git blobs", () => {
+  const change = JSON.parse(
+    readFileSync("tests/fixtures/cef/mac_image_inverse.json", "utf8"),
+  );
+  const rows = execFileSync(
+    "git",
+    [
+      "ls-tree",
+      "-r",
+      "HEAD",
+      "--",
+      "scripts",
+      ".node-version",
+      "native/cef-hosted-recipe.json",
+      ".github/workflows/cef-engineering-checkpoint.yml",
+    ],
+    { encoding: "utf8", windowsHide: true },
+  )
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [permission, file] = line.split("\t");
+      const [mode, type, sha] = permission.split(" ");
+      return { mode, type, sha, path: file };
+    });
+  assert.equal(codeTreeDigest(rows), change.currentProducer);
+  assert.deepEqual(
+    beforeMacImageRowsForHistory(rows, process.cwd()),
+    change.beforeRows,
+  );
+  for (const spec of change.files) {
+    const read = (ref) =>
+      execFileSync("git", ["show", ref + ":" + spec.path], {
+        windowsHide: true,
+      });
+    const bytes = read("HEAD");
+    assert.deepEqual(inverseMacImageFile(bytes, spec.path), read(change.base));
+    bytes[0] ^= 1;
+    assert.throws(() => inverseMacImageFile(bytes, spec.path));
+  }
+});
 const q = MAC_SOURCE_SCOPE_QUALIFICATION;
 const files = new Map();
 const batch = execFileSync("git", ["cat-file", "--batch"], {
