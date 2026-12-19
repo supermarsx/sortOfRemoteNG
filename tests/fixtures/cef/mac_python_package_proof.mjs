@@ -38,7 +38,7 @@ export function authority(env, platform, architecture) {
     platform === "darwin" &&
       architecture === "x64" &&
       env.ImageOS === "macos15" &&
-      env.ImageVersion === "20260824.0482.1",
+      env.ImageVersion === "20261215.0925.1",
     "PACKAGE_HOST",
   );
   assert(
@@ -46,7 +46,7 @@ export function authority(env, platform, architecture) {
       env.RUNNER_ENVIRONMENT === "github-hosted" &&
       env.GITHUB_EVENT_NAME === "workflow_dispatch" &&
       env.CEF_DEFAULT_BRANCH === "main" &&
-      env.GITHUB_REF === "refs/heads/main",
+      env.GITHUB_REF === "refs/heads/ci/mac-python-proof-1219",
     "PACKAGE_EVENT",
   );
   assert(
@@ -59,7 +59,7 @@ export function authority(env, platform, architecture) {
     /^[a-f0-9]{40}$/.test(env.GITHUB_SHA ?? "") &&
       env.GITHUB_WORKFLOW_SHA === env.GITHUB_SHA &&
       env.GITHUB_WORKFLOW_REF ===
-        "supermarsx/sortOfRemoteNG/.github/workflows/cef-mac-owned-source-proof.yml@refs/heads/main",
+        "supermarsx/sortOfRemoteNG/.github/workflows/cef-mac-owned-source-proof.yml@refs/heads/ci/mac-python-proof-1219",
     "PACKAGE_SOURCE",
   );
 }

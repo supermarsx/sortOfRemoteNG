@@ -3850,7 +3850,7 @@ def mac_external_context(file, output, mode, budget):
 def mac_python_package_context(file, output, budget):
     import sys
     require(sys.platform == 'darwin' and platform.machine() == 'x86_64' and
-            os.environ.get('ImageOS') == 'macos15' and os.environ.get('ImageVersion') == '20260824.0482.1' and
+            os.environ.get('ImageOS') == 'macos15' and os.environ.get('ImageVersion') == '20261215.0925.1' and
             os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted' and
             os.environ.get('GITHUB_REPOSITORY_VISIBILITY') == 'public', 'source-mac-package-host')
     prefix = '/Users/runner/work/_temp/'
