@@ -19,14 +19,14 @@ const host = () => ({
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
-  image: "20260824.0482.1",
+  image: "20261215.0925.1",
   githubActions: "true",
   runnerEnvironment: "github-hosted",
   repositoryVisibility: "public",
 });
 const environment = () => ({
   ImageOS: "macos15",
-  ImageVersion: "20260824.0482.1",
+  ImageVersion: "20261215.0925.1",
   GITHUB_ACTIONS: "true",
   RUNNER_ENVIRONMENT: "github-hosted",
   GITHUB_REPOSITORY_VISIBILITY: "public",

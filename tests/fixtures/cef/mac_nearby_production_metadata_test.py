@@ -17,7 +17,7 @@ spec=importlib.util.spec_from_file_location('nearby_public_codec',FILE)
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 _REUSE_SPEC=importlib.util.spec_from_file_location('mac_source_reuse_inverse',ROOT/'tests/fixtures/cef/mac_source_reuse_inverse.py')
 _REUSE=importlib.util.module_from_spec(_REUSE_SPEC);_REUSE_SPEC.loader.exec_module(_REUSE)
-FACTS={'ImageOS':'macos15','ImageVersion':'20260824.0482.1','GITHUB_ACTIONS':'true',
+FACTS={'ImageOS':'macos15','ImageVersion':'20261215.0925.1','GITHUB_ACTIONS':'true',
        'RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY_VISIBILITY':'public'}
 
 

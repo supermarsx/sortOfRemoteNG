@@ -329,7 +329,7 @@ test("worker diagnostics retain only known fixed codes and never broad prefixes 
 test("actual supervised caller environment reaches only the closed compiler authority without credential exceptions", () => {
   const env = proofCompilerEnvironment({
     ImageOS: "macos15",
-    ImageVersion: "20260824.0482.1",
+    ImageVersion: "20261215.0925.1",
     RUNNER_ENVIRONMENT: "github-hosted",
     RUNNER_TRACKING_ID: "owned-fixture",
     GITHUB_ACTIONS: "true",

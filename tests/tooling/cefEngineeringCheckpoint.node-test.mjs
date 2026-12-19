@@ -11034,7 +11034,7 @@ test("Mac source admission binds the proved Intel host image and exact ARM sourc
     platform: "darwin",
     architecture: "x64",
     imageOS: "macos15",
-    image: "20260824.0482.1",
+    image: "20261215.0925.1",
     githubActions: "true",
     runnerEnvironment: "github-hosted",
     repositoryVisibility: "public",
@@ -14770,7 +14770,7 @@ for mode in ('source-record','source-apply','source-verify'):
   except m.CheckpointError as e:assert str(e)=='source-mac-host-scope'
   else:raise AssertionError('CLI admitted')
 source=m.MAC_INTEL_SOURCE;work='/Users/runner/work/_temp/sorng-cef-engineering/x86_64-apple-darwin/'+source
-identity=dict(target='x86_64-apple-darwin',source=source,producer='1'*64,canonicalRoot=work,image='20260824.0482.1',tools='2'*64,graph='3'*64,siso='4'*64)
+identity=dict(target='x86_64-apple-darwin',source=source,producer='1'*64,canonicalRoot=work,image='20261215.0925.1',tools='2'*64,graph='3'*64,siso='4'*64)
 qualified=(sys.platform=='darwin' and m.platform.machine()=='x86_64' and m.os.environ.get('ImageOS')=='macos15' and m.os.environ.get('ImageVersion')==m.MAC_INTEL_SOURCE_IMAGE and m.os.environ.get('GITHUB_ACTIONS')=='true' and m.os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and m.os.environ.get('GITHUB_REPOSITORY_VISIBILITY')=='public')
 if qualified:
  assert m.source_mac_intel_write_admission(identity) is None
@@ -14803,7 +14803,7 @@ class Folder:
  def stat(self):return types.SimpleNamespace(st_uid=501,st_mode=stat.S_IFDIR|0o700)
  def __truediv__(self,leaf):return root/leaf
 def run(c,mode='mac-external-observe'):
- with patch.object(sys,'platform','darwin'),patch.object(m.platform,'machine',return_value='x86_64'),patch.dict(m.os.environ,{'ImageOS':'macos15','ImageVersion':'20260824.0482.1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY_VISIBILITY':'public'},clear=True),patch.object(m,'source_read_bytes',return_value=json.dumps(c).encode()),patch.object(m,'safe',return_value=Folder()),patch.object(m.os,'geteuid',return_value=501,create=True),patch.object(m.os.path,'lexists',return_value=False):
+ with patch.object(sys,'platform','darwin'),patch.object(m.platform,'machine',return_value='x86_64'),patch.dict(m.os.environ,{'ImageOS':'macos15','ImageVersion':'20261215.0925.1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY_VISIBILITY':'public'},clear=True),patch.object(m,'source_read_bytes',return_value=json.dumps(c).encode()),patch.object(m,'safe',return_value=Folder()),patch.object(m.os,'geteuid',return_value=501,create=True),patch.object(m.os.path,'lexists',return_value=False):
   return m.mac_external_context(root/'context.json',root/('capability.json' if mode=='mac-owned-capability-observe' else 'external.json'),mode,m.Budget(5))
 assert run(value)==value
 assert run(value,'mac-owned-capability-observe')==value
@@ -14831,7 +14831,7 @@ for original in (value,arm):
  bad=copy.deepcopy(original);next(pin for pin in bad['requiredPins'] if pin['role']=='python')['path']='Versions/3.14/bin/python3.14'
  try:run(bad);raise AssertionError('stale Framework-relative pin admitted')
  except m.CheckpointError as error:assert str(error)=='source-mac-pins'
-goodenv={'ImageOS':'macos15','ImageVersion':'20260824.0482.1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY_VISIBILITY':'public'}
+goodenv={'ImageOS':'macos15','ImageVersion':'20261215.0925.1','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REPOSITORY_VISIBILITY':'public'}
 for change in ({'ImageOS':'macos14'},{'ImageVersion':'latest'},{'GITHUB_ACTIONS':'false'},{'RUNNER_ENVIRONMENT':'self-hosted'},{'GITHUB_REPOSITORY_VISIBILITY':'private'}):
  with patch.object(sys,'platform','darwin'),patch.object(m.platform,'machine',return_value='x86_64'),patch.dict(m.os.environ,{**goodenv,**change},clear=True),patch.object(m,'source_read_bytes',side_effect=AssertionError('context read before actualhost qualification')):
   try:m.mac_external_context(root/'context.json',root/'external.json','mac-external-observe',m.Budget(5));raise AssertionError('unqualified host admitted')
@@ -16300,7 +16300,7 @@ test("accepted Linux ARM runner images are an exact reviewed set bound to the re
   assert.match(evidence.restorePolicy, /restores on any other accepted image/);
   // The Mac targets keep their single reviewed pin.
   for (const mac of ["x86_64-apple-darwin", "aarch64-apple-darwin"])
-    assert.equal(checkpointProfile(mac).acceptedImages, undefined);
+    assert.deepEqual(checkpointProfile(mac).acceptedImages, ["20260824.0482.1", "20261215.0925.1"]);
 });
 
 test("hosted identity accepts only the exact reviewed images and fails closed for any other", async () => {
@@ -16390,16 +16390,14 @@ test("hosted identity accepts only the exact reviewed images and fails closed fo
   );
 });
 
-test("a checkpoint identity names the reviewed image class so restores work across accepted images only", async () => {
+test("Mac identities bind the observed runner while Linux restores use the reviewed class", async () => {
   const cli = (
     await readFile(
       path.join(ROOT, "scripts/cef-engineering-checkpoint.mjs"),
       "utf8",
     )
   ).replaceAll("\r\n", "\n");
-  // The identity records the reviewed pin, never the raw observed image.
-  assert.match(cli, /image: verified\.map\.hosted\.imageVersion,/);
-  assert.doesNotMatch(cli, /image: env\.ImageVersion/);
+  assert.match(cli, /image:\s*macSource\s*\?\s*env\.ImageVersion\s*:\s*verified\.map\.hosted\.imageVersion,/);
   // The accepted set reaches both the tools check and the build admission.
   assert.match(
     cli,

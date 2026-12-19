@@ -1,3 +1,4 @@
+import {beforeMacImageFileForHistory} from "./cefMacImageReviewedHistory.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -130,10 +131,11 @@ export function beforeMacSnapshotRowsForHistory(rows, root) {
       raw.subarray(offset, end).toString(),
     );
     assert(matched);
-    assert.equal(matched[1], spec.after.blob);
     const bytes = Number(matched[2]);
     offset = end + 1;
-    inverseMacSnapshotFile(raw.subarray(offset, offset + bytes), spec.path);
+    const current = raw.subarray(offset, offset + bytes);
+    assert.equal(blob(current), matched[1]);
+    inverseMacSnapshotFile(beforeMacImageFileForHistory(current, spec.path), spec.path);
     offset += bytes;
     assert.equal(raw[offset++], 10);
   }

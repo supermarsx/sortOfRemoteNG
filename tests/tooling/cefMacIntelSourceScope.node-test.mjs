@@ -13,7 +13,7 @@ const host = {
   platform: "darwin",
   architecture: "x64",
   imageOS: "macos15",
-  image: "20260824.0482.1",
+  image: "20261215.0925.1",
   githubActions: "true",
   runnerEnvironment: "github-hosted",
   repositoryVisibility: "public",
@@ -39,7 +39,7 @@ const runner = {
     platform: "darwin",
     architecture: "x64",
     imageOS: host.imageOS,
-    imageVersion: host.image,
+    imageVersion: "20260824.0482.1",
     runner: "macos-15-intel",
   },
 };
@@ -56,6 +56,7 @@ function binder(
       assert,
       process,
       MAC_INTEL_SOURCE_POLICY: policy,
+      MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
       validateMacIntelSourceWriteScope: mac.validateMacIntelSourceWriteScope,
     },
   );
@@ -145,6 +146,7 @@ test("Intel metadata plan accepts only the scoped output and closed modes", () =
     {
       assert,
       MAC_INTEL_SOURCE_POLICY: policy,
+      MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
       assertMacIntelSourceWriteAdmission: binder(),
       plainAbsolute: (file) => {
         assert(
@@ -181,6 +183,7 @@ test("Intel authoritative hook validates full scope before entering the unchange
     {
       assert,
       MAC_INTEL_SOURCE_POLICY: policy,
+      MAC_PYTHON_PACKAGE_QUALIFICATION: mac.MAC_PYTHON_PACKAGE_QUALIFICATION,
       assertMacIntelSourceWriteAdmission: binder(),
       INTEL_EXTERNAL: envelope,
       prepareAuthoritativeMacGnFor: (actual, context, check) => {

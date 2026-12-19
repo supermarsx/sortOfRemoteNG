@@ -92,7 +92,7 @@ const host = {
   arch: "x64",
   env: {
     ImageOS: "macos15",
-    ImageVersion: "20260824.0482.1",
+    ImageVersion: "20261215.0925.1",
     RUNNER_ENVIRONMENT: "github-hosted",
     RUNNER_TEMP: "/owned",
   },
@@ -548,7 +548,7 @@ test("actual archive leaves receive only closed host facts for the three fixed M
   const helper = path.join(root, "leaf.py");
   const facts = {
     ImageOS: "macos15",
-    ImageVersion: "20260824.0482.1",
+    ImageVersion: "20261215.0925.1",
     GITHUB_ACTIONS: "true",
     RUNNER_ENVIRONMENT: "github-hosted",
     GITHUB_REPOSITORY_VISIBILITY: "public",
