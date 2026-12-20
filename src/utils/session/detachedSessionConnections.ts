@@ -10,7 +10,12 @@ export function selectDetachedSessionConnections(
   connections: readonly Connection[],
   availability: DatabaseAvailability | undefined,
 ): Connection[] {
-  if (!sessions.length || availability?.status !== "ready" || !availability.databaseId) return [];
+  if (
+    !sessions.length ||
+    availability?.status !== "ready" ||
+    !availability.databaseId
+  )
+    return [];
   const ownersByConnection = new Map<string, Set<string | undefined>>();
   for (const session of sessions) {
     const owners = ownersByConnection.get(session.connectionId) ?? new Set();

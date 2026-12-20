@@ -492,7 +492,9 @@ export const parsePersistedConnectionSession = (
       ...(typeof raw.zoomLevel === "number"
         ? { zoomLevel: raw.zoomLevel }
         : {}),
-      ...(isTabColor(raw.tabColor) ? { tabColor: raw.tabColor.toLowerCase() } : {}),
+      ...(isTabColor(raw.tabColor)
+        ? { tabColor: raw.tabColor.toLowerCase() }
+        : {}),
       ...(typeof raw.group === "string" ? { group: raw.group } : {}),
       ...(typeof raw.startTime === "string"
         ? { startTime: raw.startTime }

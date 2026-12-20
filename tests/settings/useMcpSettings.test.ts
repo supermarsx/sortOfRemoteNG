@@ -5,7 +5,9 @@ import type { UseMcpServerResult } from "../../src/hooks/ssh/useMcpServer";
 import { DEFAULT_MCP_CONFIG } from "../../src/types/mcp/mcpServer";
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string, fallback?: string) => fallback ?? key }),
+  useTranslation: () => ({
+    t: (key: string, fallback?: string) => fallback ?? key,
+  }),
 }));
 
 let mockServer: UseMcpServerResult;
@@ -16,7 +18,9 @@ vi.mock("../../src/hooks/ssh/useMcpServer", () => ({
 
 import { useMcpSettings } from "../../src/hooks/settings/useMcpSettings";
 
-function makeServer(overrides: Partial<UseMcpServerResult> = {}): UseMcpServerResult {
+function makeServer(
+  overrides: Partial<UseMcpServerResult> = {},
+): UseMcpServerResult {
   return {
     activeTab: "overview",
     setActiveTab: vi.fn(),
@@ -56,7 +60,9 @@ function makeServer(overrides: Partial<UseMcpServerResult> = {}): UseMcpServerRe
   };
 }
 
-function makeSettings(overrides: Partial<GlobalSettings["mcpServer"]> = {}): GlobalSettings {
+function makeSettings(
+  overrides: Partial<GlobalSettings["mcpServer"]> = {},
+): GlobalSettings {
   return {
     mcpServer: {
       ...DEFAULT_MCP_CONFIG,
@@ -76,7 +82,9 @@ describe("useMcpSettings", () => {
     const settings = makeSettings({ port: 3200 });
     mockServer = makeServer({ config: settings.mcpServer });
 
-    const { result } = renderHook(() => useMcpSettings(settings, updateSettings));
+    const { result } = renderHook(() =>
+      useMcpSettings(settings, updateSettings),
+    );
 
     expect(result.current.config.port).toBe(3200);
     expect(updateSettings).not.toHaveBeenCalled();
@@ -94,7 +102,9 @@ describe("useMcpSettings", () => {
       use_tool_allowlist: true,
     };
 
-    const { result } = renderHook(() => useMcpSettings(settings, updateSettings));
+    const { result } = renderHook(() =>
+      useMcpSettings(settings, updateSettings),
+    );
 
     await act(async () => {
       await result.current.updateConfig(nextConfig);
@@ -109,7 +119,9 @@ describe("useMcpSettings", () => {
     const settings = makeSettings({ api_key: "old-key" });
     mockServer = makeServer({ config: settings.mcpServer });
 
-    const { result } = renderHook(() => useMcpSettings(settings, updateSettings));
+    const { result } = renderHook(() =>
+      useMcpSettings(settings, updateSettings),
+    );
 
     await act(async () => {
       await result.current.generateApiKey();

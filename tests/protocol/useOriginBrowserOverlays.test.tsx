@@ -85,11 +85,11 @@ function wrapper(configure: (node: HTMLElement) => void) {
 
 describe("native browser overlay activation", () => {
   it("schedules one overlay sample across eight active tiles and releases it after the last unmount", () => {
-    const tiles = Array.from({length: 8}, () => tab(true));
+    const tiles = Array.from({ length: 8 }, () => tab(true));
     vi.mocked(requestAnimationFrame).mockClear();
-    tiles.forEach(tile => tile.result.current.refresh());
+    tiles.forEach((tile) => tile.result.current.refresh());
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
-    tiles.forEach(tile => tile.unmount());
+    tiles.forEach((tile) => tile.unmount());
     expect(cancelAnimationFrame).toHaveBeenCalledTimes(1);
   });
 

@@ -323,7 +323,21 @@ function renderManagerWithConnectionState({
 
 describe("SessionManager (unified RDP + internal proxy)", () => {
   it("uses native negotiated dimensions and the saved name with a separate tunnel icon", async () => {
-    mockInvoke({ list_rdp_sessions: [{ id: "rdp-1", connectionId: "conn-1", host: "127.0.0.1", port: 50001, targetIdentity: { host: "10.0.0.10", port: 3389 }, username: "Administrator", connected: true, desktopWidth: 1600, desktopHeight: 900 }] });
+    mockInvoke({
+      list_rdp_sessions: [
+        {
+          id: "rdp-1",
+          connectionId: "conn-1",
+          host: "127.0.0.1",
+          port: 50001,
+          targetIdentity: { host: "10.0.0.10", port: 3389 },
+          username: "Administrator",
+          connected: true,
+          desktopWidth: 1600,
+          desktopHeight: 900,
+        },
+      ],
+    });
     renderManager();
     await screen.findByText("Prod RDP");
     expect(screen.getByLabelText("Tunneled connection")).toBeInTheDocument();
@@ -587,22 +601,41 @@ describe("SessionManager (unified RDP + internal proxy)", () => {
 
   it("manages API logins separately from stateless traffic and MCP clients", async () => {
     const rows = [
-      { id: "login", principal: "admin", expiresAt: 2000000000, lastSeen: 1800000000, requests: 2 },
-      { id: "key", principal: "api-key", expiresAt: null, lastSeen: 1800000000, requests: 4 },
+      {
+        id: "login",
+        principal: "admin",
+        expiresAt: 2000000000,
+        lastSeen: 1800000000,
+        requests: 2,
+      },
+      {
+        id: "key",
+        principal: "api-key",
+        expiresAt: null,
+        lastSeen: 1800000000,
+        requests: 4,
+      },
     ];
     mockInvoke({
       api_list_sessions: () => [...rows],
-      api_revoke_session: () => { rows.shift(); return true; },
+      api_revoke_session: () => {
+        rows.shift();
+        return true;
+      },
     });
     renderManager();
     fireEvent.click(screen.getByRole("button", { name: "API sessions" }));
     expect(await screen.findByText("Bearer · admin")).toBeVisible();
     expect(screen.getByText("Stateless")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", {name: "Revoke"}));
-    expect(invoke).toHaveBeenCalledWith("api_revoke_session", {sessionId: "login"});
-    await waitFor(() => expect(screen.queryByText("Bearer · admin")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    expect(invoke).toHaveBeenCalledWith("api_revoke_session", {
+      sessionId: "login",
+    });
+    await waitFor(() =>
+      expect(screen.queryByText("Bearer · admin")).toBeNull(),
+    );
     expect(screen.getByText("api-key")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", {name: "MCP sessions"}));
+    fireEvent.click(screen.getByRole("button", { name: "MCP sessions" }));
     expect(await screen.findByTestId("mcp-sessions-tab")).toBeVisible();
   });
 

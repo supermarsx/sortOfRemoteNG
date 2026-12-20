@@ -351,16 +351,16 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
     [rawSessions],
   );
   const layout = React.useMemo(() => dedupeTabLayout(rawLayout), [rawLayout]);
-  const hostedOnly = React.useMemo(
-    () => {
-      if (!hostedSessions?.length) return [];
-      const visible = new Set(sessions.map(session => session.id));
-      return uniqueSessionsById(hostedSessions).filter(session => !visible.has(session.id));
-    },
-    [hostedSessions, sessions],
-  );
+  const hostedOnly = React.useMemo(() => {
+    if (!hostedSessions?.length) return [];
+    const visible = new Set(sessions.map((session) => session.id));
+    return uniqueSessionsById(hostedSessions).filter(
+      (session) => !visible.has(session.id),
+    );
+  }, [hostedSessions, sessions]);
   const slotIndices = useMemo(
-    () => new Map(layout.sessions.map((slot, index) => [slot.sessionId, index])),
+    () =>
+      new Map(layout.sessions.map((slot, index) => [slot.sessionId, index])),
     [layout.sessions],
   );
   const hostedIds = React.useMemo(
@@ -394,7 +394,7 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
       }
     }
     return [...new Set(priority)];
-  }, [activeSessionId, sessionStyles, sessions,mcpFocused]);
+  }, [activeSessionId, sessionStyles, sessions, mcpFocused]);
   const sshViewerMountBudget = useSshViewerMountBudget(
     sessions,
     sshViewerPriorityIds,

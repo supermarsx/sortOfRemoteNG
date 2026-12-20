@@ -2,7 +2,10 @@ import { perfMark } from "./utils/perf/metrics";
 import { uniqueSessionsById } from "./utils/session/uniqueSessions";
 import { useSecureClipboardConfig } from "./hooks/security/useSecureClipboardConfig";
 import { requestInPlaceSshReconnect } from "./utils/ssh/sshReconnectEvent";
-import { revealSessionInLayout, SESSION_REVEAL_EVENT } from "./utils/session/revealSession";
+import {
+  revealSessionInLayout,
+  SESSION_REVEAL_EVENT,
+} from "./utils/session/revealSession";
 import { useSessionRevealFeedback } from "./hooks/session/useSessionRevealFeedback";
 import React, {
   useState,
@@ -178,10 +181,14 @@ const PerfOverlay =
 
 function initialLayout(settings: GlobalSettings): TabLayout {
   const saved = settings.tabLayoutState;
-  return buildTabLayout(saved?.mode ?? settings.defaultTabLayout ?? "tabs", [], {
-    customCols: saved?.customCols,
-    customRows: saved?.customRows,
-  });
+  return buildTabLayout(
+    saved?.mode ?? settings.defaultTabLayout ?? "tabs",
+    [],
+    {
+      customCols: saved?.customCols,
+      customRows: saved?.customRows,
+    },
+  );
 }
 
 function layoutKey(layout: TabLayout): string {
@@ -667,20 +674,48 @@ const AppContent: React.FC = () => {
   // Real-origin pages shown in a detached window: still owned and mounted here.
   const displayedElsewhereIds = useNativeDisplayedSessionIds();
   const revealFeedback = useSessionRevealFeedback(activeSessionId);
-  const handleRevealSession = useCallback((sessionId: string) => {
-    const session = state.sessions.find((item) => item.id === sessionId);
-    if (!session) { setActiveSessionId(sessionId); revealFeedback(sessionId); return; }
-    const owner = wmRegistry.current.sessionOwnership.get(sessionId) ?? session.layout?.windowId;
-    if (owner && owner !== "main") {
-      void emitTo(owner, SESSION_REVEAL_EVENT, { sessionId }).then(() => focusDetachedWindow(owner)).catch(console.error);
-      return;
-    }
-    const group = state.tabGroups.find((item) => item.id === session.tabGroupId);
-    if (group?.collapsed) dispatch({ type: "UPDATE_TAB_GROUP", payload: { ...group, collapsed: false } });
-    setTabLayout((layout) => revealSessionInLayout(layout, sessionId, activeSessionId));
-    setActiveSessionId(sessionId);
-    revealFeedback(sessionId);
-  }, [state.sessions, state.tabGroups, wmRegistry, focusDetachedWindow, activeSessionId, dispatch, setActiveSessionId, revealFeedback]);
+  const handleRevealSession = useCallback(
+    (sessionId: string) => {
+      const session = state.sessions.find((item) => item.id === sessionId);
+      if (!session) {
+        setActiveSessionId(sessionId);
+        revealFeedback(sessionId);
+        return;
+      }
+      const owner =
+        wmRegistry.current.sessionOwnership.get(sessionId) ??
+        session.layout?.windowId;
+      if (owner && owner !== "main") {
+        void emitTo(owner, SESSION_REVEAL_EVENT, { sessionId })
+          .then(() => focusDetachedWindow(owner))
+          .catch(console.error);
+        return;
+      }
+      const group = state.tabGroups.find(
+        (item) => item.id === session.tabGroupId,
+      );
+      if (group?.collapsed)
+        dispatch({
+          type: "UPDATE_TAB_GROUP",
+          payload: { ...group, collapsed: false },
+        });
+      setTabLayout((layout) =>
+        revealSessionInLayout(layout, sessionId, activeSessionId),
+      );
+      setActiveSessionId(sessionId);
+      revealFeedback(sessionId);
+    },
+    [
+      state.sessions,
+      state.tabGroups,
+      wmRegistry,
+      focusDetachedWindow,
+      activeSessionId,
+      dispatch,
+      setActiveSessionId,
+      revealFeedback,
+    ],
+  );
   const displayedElsewhereSessions = useMemo(
     () =>
       state.sessions.filter(
@@ -750,7 +785,8 @@ const AppContent: React.FC = () => {
   // Persist only user changes after preferences have arrived. On a cold
   // launch the first render still has defaults, even for a saved custom grid.
   useEffect(() => {
-    if (!appSettingsLoaded || lastPersistedTabLayoutRef.current === null) return;
+    if (!appSettingsLoaded || lastPersistedTabLayoutRef.current === null)
+      return;
     const snapshot = layoutKey(tabLayout);
     if (snapshot === lastPersistedTabLayoutRef.current) return;
     lastPersistedTabLayoutRef.current = snapshot;
@@ -1756,7 +1792,8 @@ const AppContent: React.FC = () => {
       !startupWindowAppliedRef.current ||
       !appSettingsLoaded ||
       typeof window === "undefined"
-    ) return;
+    )
+      return;
     const isTauri = Boolean(
       (window as any).__TAURI__ || (window as any).__TAURI_INTERNALS__,
     );
@@ -2236,7 +2273,11 @@ const AppContent: React.FC = () => {
               configureMcp={() => handleOpenSettings("mcpServer")}
               highlightTarget={appSettings.automationActivity.mcpOutline}
               flashCommands={appSettings.automationActivity.mcpCommandFlash}
-              indicatorColor={AUTOMATION_INDICATOR_COLORS[appSettings.automationActivity.indicatorColor]}
+              indicatorColor={
+                AUTOMATION_INDICATOR_COLORS[
+                  appSettings.automationActivity.indicatorColor
+                ]
+              }
               visibleSeconds={appSettings.automationActivity.visibleSeconds}
               activeTabId={activeSessionId}
               revealTab={handleRevealSession}
@@ -2255,12 +2296,14 @@ const AppContent: React.FC = () => {
               sessions={state.sessions}
               connect={handleConnect}
               openDatabases={() => toolShowSetters.current.database(true)}
-              notify={(message, review) => announceMcpAction(
-                appSettings.automationActivity,
-                message,
-                () => toast.info(message),
-                review,
-              )}
+              notify={(message, review) =>
+                announceMcpAction(
+                  appSettings.automationActivity,
+                  message,
+                  () => toast.info(message),
+                  review,
+                )
+              }
               editConnection={(connection, edit) => {
                 dispatch({
                   type: "UPDATE_CONNECTION",

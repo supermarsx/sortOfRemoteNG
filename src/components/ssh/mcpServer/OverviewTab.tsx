@@ -168,7 +168,9 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
               <StatCard
                 icon={<Activity className="w-4 h-4" />}
                 label={t("mcpServer.metrics.avgResponse", "Avg Response")}
-                value={avgResponseMs > 0 ? `${avgResponseMs.toFixed(1)}ms` : "-"}
+                value={
+                  avgResponseMs > 0 ? `${avgResponseMs.toFixed(1)}ms` : "-"
+                }
                 accent="text-primary"
               />
               <StatCard

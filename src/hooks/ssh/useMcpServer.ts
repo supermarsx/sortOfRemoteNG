@@ -104,7 +104,8 @@ function normalizeMcpStatus(value: WireMcpServerStatus): McpServerStatus {
     active_sessions: value.active_sessions ?? value.activeSessions ?? 0,
     total_requests: value.total_requests ?? value.totalRequests ?? 0,
     total_tool_calls: value.total_tool_calls ?? value.totalToolCalls ?? 0,
-    total_resource_reads: value.total_resource_reads ?? value.totalResourceReads ?? 0,
+    total_resource_reads:
+      value.total_resource_reads ?? value.totalResourceReads ?? 0,
     started_at: value.started_at ?? value.startedAt ?? null,
     uptime_secs: value.uptime_secs ?? value.uptimeSecs ?? 0,
     last_error: value.last_error ?? value.lastError ?? null,
@@ -112,7 +113,10 @@ function normalizeMcpStatus(value: WireMcpServerStatus): McpServerStatus {
   };
 }
 
-function fromMcpWire<T extends object>(row: T, fields: Partial<Record<keyof T, string>>): T {
+function fromMcpWire<T extends object>(
+  row: T,
+  fields: Partial<Record<keyof T, string>>,
+): T {
   const result = { ...row } as Record<string, unknown>;
   for (const [name, wire] of Object.entries(fields)) {
     if (typeof wire === "string" && !(name in result) && wire in result) {
@@ -174,16 +178,19 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
       value.use_tool_allowlist ??
       value.useToolAllowlist ??
       DEFAULT_MCP_CONFIG.use_tool_allowlist,
-    skip_permission_prompts: value.skip_permission_prompts ?? value.skipPermissionPrompts ?? false,
+    skip_permission_prompts:
+      value.skip_permission_prompts ?? value.skipPermissionPrompts ?? false,
     denied_tools: value.denied_tools ?? value.deniedTools ?? [],
     denied_prompts: value.denied_prompts ?? value.deniedPrompts ?? [],
-    prompts_requiring_approval: value.prompts_requiring_approval ?? value.promptsRequiringApproval ?? [],
+    prompts_requiring_approval:
+      value.prompts_requiring_approval ?? value.promptsRequiringApproval ?? [],
     notify_only_tools: value.notify_only_tools ?? value.notifyOnlyTools ?? [],
     tools_requiring_approval:
       value.tools_requiring_approval ??
       value.toolsRequiringApproval ??
       DEFAULT_MCP_CONFIG.tools_requiring_approval,
-    use_resource_allowlist: value.use_resource_allowlist ?? value.useResourceAllowlist ?? false,
+    use_resource_allowlist:
+      value.use_resource_allowlist ?? value.useResourceAllowlist ?? false,
     enabled_resources:
       value.enabled_resources ??
       value.enabledResources ??
@@ -200,16 +207,25 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
       value.expose_sensitive_data ??
       value.exposeSensitiveData ??
       DEFAULT_MCP_CONFIG.expose_sensitive_data,
-    allow_vault_metadata: value.allow_vault_metadata ?? value.allowVaultMetadata ?? false,
-    allow_vault_changes: value.allow_vault_changes ?? value.allowVaultChanges ?? false,
-    allow_vault_delete: value.allow_vault_delete ?? value.allowVaultDelete ?? false,
-    allow_document_read: value.allow_document_read ?? value.allowDocumentRead ?? false,
-    allow_document_changes: value.allow_document_changes ?? value.allowDocumentChanges ?? false,
-    allow_document_delete: value.allow_document_delete ?? value.allowDocumentDelete ?? false,
+    allow_vault_metadata:
+      value.allow_vault_metadata ?? value.allowVaultMetadata ?? false,
+    allow_vault_changes:
+      value.allow_vault_changes ?? value.allowVaultChanges ?? false,
+    allow_vault_delete:
+      value.allow_vault_delete ?? value.allowVaultDelete ?? false,
+    allow_document_read:
+      value.allow_document_read ?? value.allowDocumentRead ?? false,
+    allow_document_changes:
+      value.allow_document_changes ?? value.allowDocumentChanges ?? false,
+    allow_document_delete:
+      value.allow_document_delete ?? value.allowDocumentDelete ?? false,
     allow_vault_fill: value.allow_vault_fill ?? value.allowVaultFill ?? false,
-    allow_automation_read: value.allow_automation_read ?? value.allowAutomationRead ?? false,
-    allow_automation_changes: value.allow_automation_changes ?? value.allowAutomationChanges ?? false,
-    allow_automation_delete: value.allow_automation_delete ?? value.allowAutomationDelete ?? false,
+    allow_automation_read:
+      value.allow_automation_read ?? value.allowAutomationRead ?? false,
+    allow_automation_changes:
+      value.allow_automation_changes ?? value.allowAutomationChanges ?? false,
+    allow_automation_delete:
+      value.allow_automation_delete ?? value.allowAutomationDelete ?? false,
     allow_session_channels:
       value.allow_session_channels ??
       value.allowSessionChannels ??
@@ -261,7 +277,9 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
   };
 }
 
-export function toTauriMcpConfig(config: McpServerConfig): TauriMcpServerConfig {
+export function toTauriMcpConfig(
+  config: McpServerConfig,
+): TauriMcpServerConfig {
   return {
     enabled: config.enabled,
     port: config.port,
@@ -379,7 +397,10 @@ export interface UseMcpServerResult {
 
 // ─── Hook ──────────────────────────────────────────────────────────
 
-export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overview"): UseMcpServerResult {
+export function useMcpServer(
+  isOpen: boolean,
+  initialTab: McpPanelTab = "overview",
+): UseMcpServerResult {
   // Panel tab state
   const [activeTab, setActiveTab] = useState<McpPanelTab>(initialTab);
 
@@ -413,7 +434,9 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
   const refreshStatus = useCallback(async () => {
     if (!isTauri()) return;
     try {
-      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_get_status"));
+      const s = normalizeMcpStatus(
+        await invoke<WireMcpServerStatus>("mcp_get_status"),
+      );
       setStatus(s);
     } catch (e: any) {
       console.warn("Failed to get MCP status:", e);
@@ -434,15 +457,19 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
     if (!isTauri()) return;
     try {
       const s = await invoke<McpSession[]>("mcp_list_sessions");
-      setSessions(s.map((session) => fromMcpWire(session, {
-        client_info: "clientInfo",
-        protocol_version: "protocolVersion",
-        client_capabilities: "clientCapabilities",
-        created_at: "createdAt",
-        last_active: "lastActive",
-        request_count: "requestCount",
-        log_level: "logLevel",
-      })));
+      setSessions(
+        s.map((session) =>
+          fromMcpWire(session, {
+            client_info: "clientInfo",
+            protocol_version: "protocolVersion",
+            client_capabilities: "clientCapabilities",
+            created_at: "createdAt",
+            last_active: "lastActive",
+            request_count: "requestCount",
+            log_level: "logLevel",
+          }),
+        ),
+      );
     } catch (e: any) {
       console.warn("Failed to list MCP sessions:", e);
     }
@@ -456,14 +483,20 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
         invoke<McpResource[]>("mcp_get_resources", { includeDisabled: true }),
         invoke<McpPrompt[]>("mcp_get_prompts", { includeDisabled: true }),
       ]);
-      setTools(t.map((tool) => tool.annotations ? {
-        ...tool,
-        annotations: fromMcpWire(tool.annotations, {
-          read_only: "readOnly",
-          requires_confirmation: "requiresConfirmation",
-          open_world: "openWorld",
-        }),
-      } : tool));
+      setTools(
+        t.map((tool) =>
+          tool.annotations
+            ? {
+                ...tool,
+                annotations: fromMcpWire(tool.annotations, {
+                  read_only: "readOnly",
+                  requires_confirmation: "requiresConfirmation",
+                  open_world: "openWorld",
+                }),
+              }
+            : tool,
+        ),
+      );
       setResources(r);
       setPrompts(p);
     } catch (e: any) {
@@ -475,15 +508,17 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
     if (!isTauri()) return;
     try {
       const m = await invoke<McpMetrics>("mcp_get_metrics");
-      setMetrics(fromMcpWire(m, {
-        total_requests: "totalRequests",
-        total_tool_calls: "totalToolCalls",
-        total_resource_reads: "totalResourceReads",
-        active_sessions: "activeSessions",
-        errors: "totalErrors",
-        avg_response_ms: "avgResponseTimeMs",
-        peak_sessions: "peakSessions",
-      }));
+      setMetrics(
+        fromMcpWire(m, {
+          total_requests: "totalRequests",
+          total_tool_calls: "totalToolCalls",
+          total_resource_reads: "totalResourceReads",
+          active_sessions: "activeSessions",
+          errors: "totalErrors",
+          avg_response_ms: "avgResponseTimeMs",
+          peak_sessions: "peakSessions",
+        }),
+      );
     } catch (e: any) {
       console.warn("Failed to get MCP metrics:", e);
     }
@@ -503,11 +538,16 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
     if (!isTauri()) return;
     try {
       const e = await invoke<McpEvent[]>("mcp_get_events", { limit: 200 });
-      setEvents(e.map((event) => {
-        const normalized = fromMcpWire(event, { event_type: "eventType" });
-        const kind = normalized.event_type?.replace(/(^|_)([a-z])/g, (_, __, letter: string) => letter.toUpperCase());
-        return { ...normalized, event_type: kind as McpEvent["event_type"] };
-      }));
+      setEvents(
+        e.map((event) => {
+          const normalized = fromMcpWire(event, { event_type: "eventType" });
+          const kind = normalized.event_type?.replace(
+            /(^|_)([a-z])/g,
+            (_, __, letter: string) => letter.toUpperCase(),
+          );
+          return { ...normalized, event_type: kind as McpEvent["event_type"] };
+        }),
+      );
     } catch (e: any) {
       console.warn("Failed to get MCP events:", e);
     }
@@ -519,12 +559,16 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
       const l = await invoke<McpToolCallLog[]>("mcp_get_tool_call_logs", {
         limit: 100,
       });
-      setToolCallLogs(l.map((call) => fromMcpWire(call, {
-        tool_name: "toolName",
-        params: "arguments",
-        duration_ms: "durationMs",
-        session_id: "sessionId",
-      })));
+      setToolCallLogs(
+        l.map((call) =>
+          fromMcpWire(call, {
+            tool_name: "toolName",
+            params: "arguments",
+            duration_ms: "durationMs",
+            session_id: "sessionId",
+          }),
+        ),
+      );
     } catch (e: any) {
       console.warn("Failed to get MCP tool call logs:", e);
     }
@@ -537,7 +581,9 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
     setError(null);
     setIsStarting(true);
     try {
-      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_start_server"));
+      const s = normalizeMcpStatus(
+        await invoke<WireMcpServerStatus>("mcp_start_server"),
+      );
       setStatus(s);
     } catch (e: any) {
       setError(
@@ -553,7 +599,9 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
     setError(null);
     setIsStopping(true);
     try {
-      const s = normalizeMcpStatus(await invoke<WireMcpServerStatus>("mcp_stop_server"));
+      const s = normalizeMcpStatus(
+        await invoke<WireMcpServerStatus>("mcp_stop_server"),
+      );
       setStatus(s);
       setSessions([]);
     } catch (e: any) {
@@ -638,7 +686,9 @@ export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overvie
         await Promise.all([refreshSessions(), refreshStatus()]);
         return removed;
       } catch (error) {
-        setError(typeof error === "string" ? error : "Failed to clean up MCP sessions");
+        setError(
+          typeof error === "string" ? error : "Failed to clean up MCP sessions",
+        );
         return null;
       }
     },

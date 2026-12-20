@@ -23,10 +23,18 @@ describe("native browser display relay validation", () => {
     });
     const initial = renders;
     for (let width = 800; width < 900; width++) {
-      const slot = { bounds: {...rect, width}, blocked: false, rectangles: [] };
-      act(() => nativeDisplayStore.update("s1", {slot}));
+      const slot = {
+        bounds: { ...rect, width },
+        blocked: false,
+        rectangles: [],
+      };
+      act(() => nativeDisplayStore.update("s1", { slot }));
       const entry = nativeDisplayStore.get("s1");
-      act(() => nativeDisplayStore.update("s1", {slot: {...slot, bounds: {...slot.bounds}}}));
+      act(() =>
+        nativeDisplayStore.update("s1", {
+          slot: { ...slot, bounds: { ...slot.bounds } },
+        }),
+      );
       expect(nativeDisplayStore.get("s1")).toBe(entry);
     }
     expect(renders).toBe(initial);

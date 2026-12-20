@@ -173,7 +173,9 @@ export function useOriginCredentialTyping(
   >("idle");
   const [remaining, setRemaining] = useState(0);
   const [notice, setNotice] = useState("");
-  const [noticeCode, setNoticeCode] = useState<CredentialFailureCode | null>(null);
+  const [noticeCode, setNoticeCode] = useState<CredentialFailureCode | null>(
+    null,
+  );
   const [finished, setFinished] = useState(0);
   const [mode, setMode] = useState<"simulated" | "instant">("simulated");
   const [delaySeconds, setDelaySeconds] = useState(0);
@@ -300,11 +302,13 @@ export function useOriginCredentialTyping(
         currentScope.current !== scope ||
         signal.aborted ||
         !latest.current.enabled ||
-        (passwordOrigin ? (
-          latest.current.open || latest.current.viewId !== null ||
-          new URL(latest.current.documentUrl ?? "").origin !== passwordOrigin ||
-          !passwordOrigin.startsWith("https://")
-        ) : !latest.current.open) ||
+        (passwordOrigin
+          ? latest.current.open ||
+            latest.current.viewId !== null ||
+            new URL(latest.current.documentUrl ?? "").origin !==
+              passwordOrigin ||
+            !passwordOrigin.startsWith("https://")
+          : !latest.current.open) ||
         document.hidden
       )
         throw unavailable();
@@ -408,7 +412,9 @@ export function useOriginCredentialTyping(
         const pending = request({
           identity: identity!,
           viewId: viewId ?? undefined,
-          action: passwordOrigin ? {kind:"capturePassword",origin:passwordOrigin} : { kind: "capture" },
+          action: passwordOrigin
+            ? { kind: "capturePassword", origin: passwordOrigin }
+            : { kind: "capture" },
         }).then((reply) => {
           // IPC is not abortable; revoke a receipt even after timeout/unmount.
           if (
@@ -464,7 +470,7 @@ export function useOriginCredentialTyping(
               const failure = typingFailure(error, job.typingStarted);
               if (alive.current && sequence.current === ticket)
                 setNotice(failure.message);
-                setNoticeCode(failure.code);
+              setNoticeCode(failure.code);
               return failure;
             };
             try {

@@ -117,8 +117,10 @@ export function resetPerf(): void {
 // Report on demand so collecting startup marks never schedules extra work.
 // Navigation time starts at the webview time origin, excluding native boot.
 export function startupTimeline(
-  marks: readonly Pick<PerformanceEntry, "name" | "startTime">[] =
-    globalThis.performance?.getEntriesByType?.("mark") ?? [],
+  marks: readonly Pick<
+    PerformanceEntry,
+    "name" | "startTime"
+  >[] = globalThis.performance?.getEntriesByType?.("mark") ?? [],
 ) {
   const prefix = "sorng:startup:";
   const seen = new Set<string>();

@@ -1394,14 +1394,14 @@ export default function OriginConnectionBrowser({
   const mailboxPage = snapshot?.currentUrl ?? snapshot?.displayUrl ?? "";
   const canChooseExchangeMailbox = Boolean(
     mailboxFields &&
-      mailboxApplication &&
-      !mailboxApplication.invalid &&
-      selectedViewAvailable &&
-      !selectedPopupId &&
-      !snapshot?.loading &&
-      snapshot?.documentLoaded &&
-      !snapshot.loadFailure &&
-      isExchangeMailboxPage(mailboxApplication.id, initialUrl, mailboxPage),
+    mailboxApplication &&
+    !mailboxApplication.invalid &&
+    selectedViewAvailable &&
+    !selectedPopupId &&
+    !snapshot?.loading &&
+    snapshot?.documentLoaded &&
+    !snapshot.loadFailure &&
+    isExchangeMailboxPage(mailboxApplication.id, initialUrl, mailboxPage),
   );
   const readyMailboxPage = useRef<{
     page: string;
@@ -1451,9 +1451,7 @@ export default function OriginConnectionBrowser({
     ) {
       throw new Error();
     }
-    const entries = normalizeExchangeMailboxes(
-      application[mailboxFields.list],
-    );
+    const entries = normalizeExchangeMailboxes(application[mailboxFields.list]);
     if (!entries) throw new Error();
     const existing = entries.findIndex(
       (entry) => entry.address.toLowerCase() === mailbox.address.toLowerCase(),
@@ -2115,7 +2113,8 @@ export default function OriginConnectionBrowser({
             openDevTools={async () => {
               const attempt = latestAttempt.current;
               const accepted = await browser.openDevTools();
-              if (latestAttempt.current !== attempt || !lifetime.current) return false;
+              if (latestAttempt.current !== attempt || !lifetime.current)
+                return false;
               setDevtoolsError(!accepted);
               return accepted;
             }}
@@ -2123,7 +2122,9 @@ export default function OriginConnectionBrowser({
             canReviewScript={
               snapshot?.documentLoaded === true &&
               !snapshot.loadFailure &&
-              /^https:\/\//i.test(snapshot.currentUrl ?? snapshot.displayUrl ?? "") &&
+              /^https:\/\//i.test(
+                snapshot.currentUrl ?? snapshot.displayUrl ?? "",
+              ) &&
               automation.permissions?.scriptInjectionEnabled === true &&
               automation.libraryReady &&
               !automation.busy &&
@@ -2133,7 +2134,11 @@ export default function OriginConnectionBrowser({
             assertOwner={assertShellOwner}
             openHome={() => navigateTo(initialUrl)}
             reviewScript={() => automation.openLibrary("script")}
-            notify={(message) => announceMcpAction(settings.automationActivity, message, () => toast.info(message))}
+            notify={(message) =>
+              announceMcpAction(settings.automationActivity, message, () =>
+                toast.info(message),
+              )
+            }
           />
         )}
       {!isTemporary && ownerAvailable && !browserConfig.showBookmarksBar && (

@@ -583,7 +583,10 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     event: React.KeyboardEvent<HTMLDivElement>,
     sessionId: string,
   ) => {
-    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+    if (
+      event.key === "ContextMenu" ||
+      (event.shiftKey && event.key === "F10")
+    ) {
       event.preventDefault();
       event.stopPropagation();
       const { left, bottom } = event.currentTarget.getBoundingClientRect();

@@ -23,7 +23,13 @@ export function LaunchScreen({
     <div className="sor-launch" data-leaving={leaving}>
       <div className="launch-body">
         <div className="launch-mark" aria-hidden="true">
-          <img src="/favicon.ico" width={52} height={52} alt="" draggable={false} />
+          <img
+            src="/favicon.ico"
+            width={52}
+            height={52}
+            alt=""
+            draggable={false}
+          />
         </div>
         <h1 className="launch-title">
           sortOf<span className="accent">Remote</span>NG

@@ -604,11 +604,18 @@ describe("native browser viewport", () => {
     f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds }} />);
     vi.mocked(f.ctrl.setViewport).mockClear();
     for (let width = 801; width <= 900; width++) {
-      f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds: { ...bounds, width } }} />);
+      f.rerender(
+        <OriginBrowserViewport
+          {...f.props}
+          remote={{ bounds: { ...bounds, width } }}
+        />,
+      );
     }
     expect(f.ctrl.setViewport).toHaveBeenCalledTimes(100);
     expect(f.ctrl.setViewport).not.toHaveBeenCalledWith(null);
-    f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds: null }} />);
+    f.rerender(
+      <OriginBrowserViewport {...f.props} remote={{ bounds: null }} />,
+    );
     expect(f.ctrl.setViewport).toHaveBeenLastCalledWith(null);
   });
 

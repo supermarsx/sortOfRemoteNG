@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { debugLog } from "../../utils/core/debugLogger";
 import { signalMcpPointer } from "../window/mcpInputFeedback";
-import { channelFailure, desktopEvents, useLiveMcpTab, useMcpVirtualFocus } from "../window/useLiveMcpTab";
+import {
+  channelFailure,
+  desktopEvents,
+  useLiveMcpTab,
+  useMcpVirtualFocus,
+} from "../window/useLiveMcpTab";
 import { captureSessionDatabaseAccess } from "../../utils/session/sessionDatabaseOwnership";
 import { captureNativeCredentialTarget } from "../../utils/security/credentialTyping";
 import {
@@ -218,7 +223,7 @@ export const DEAD_VIEWER_SETTLE_MS = 2000;
 
 export function useRDPClient(session: ConnectionSession) {
   const { isActive: isRenderActive } = useSessionRenderActivity();
-  const mcpFocused=useMcpVirtualFocus(session.id);
+  const mcpFocused = useMcpVirtualFocus(session.id);
   const connectionContext = useConnections();
   const connectionContextRef = useRef(connectionContext);
   connectionContextRef.current = connectionContext;
@@ -1302,7 +1307,8 @@ export function useRDPClient(session: ConnectionSession) {
       !actor ||
       clipboardCopyRef.current ||
       !isClipboardAllowed("server-to-client", actor)
-    ) return;
+    )
+      return;
     const copy = {
       actor,
       toastId: toast.loading("Copying remote clipboard…"),
@@ -2613,13 +2619,15 @@ export function useRDPClient(session: ConnectionSession) {
 
   useEffect(() => {
     const updateActivity = () => {
-      const active = mcpFocused || (isRenderActive && document.visibilityState !== "hidden");
+      const active =
+        mcpFocused || (isRenderActive && document.visibilityState !== "hidden");
       if (effectiveRenderActivityRef.current !== active)
         clipboardOwnerGenerationRef.current++;
       effectiveRenderActivityRef.current = active;
       const pipeline = pipelineRef.current;
       if (!active) clearH264RecoveryTimers();
-      if (!isRenderActive || document.visibilityState === "hidden") releaseClipboardModifiers();
+      if (!isRenderActive || document.visibilityState === "hidden")
+        releaseClipboardModifiers();
       pipeline?.setVisibility(active);
 
       if (!rdpSessionId || !isConnected) {
@@ -3491,7 +3499,8 @@ export function useRDPClient(session: ConnectionSession) {
             generation: clipboardPolicyRef.current.generation + 1,
           };
           const paste = clipboardPasteRef.current;
-          const message = "RDP clipboard is unavailable. Reconnect this session.";
+          const message =
+            "RDP clipboard is unavailable. Reconnect this session.";
           paste?.finish(message);
           clipboardPasteRef.current = null;
           setClipboardPasteBusy(false);
@@ -3528,7 +3537,10 @@ export function useRDPClient(session: ConnectionSession) {
           remote.generation = cf.generation;
           const copy = clipboardCopyRef.current;
           if (!cf.has_text && copy?.actor === actor) {
-            finishClipboardCopy(copy, "The remote clipboard has no text to copy.");
+            finishClipboardCopy(
+              copy,
+              "The remote clipboard has no text to copy.",
+            );
           }
           if (
             !isClipboardAllowed("server-to-client", actor) ||
@@ -3588,7 +3600,11 @@ export function useRDPClient(session: ConnectionSession) {
               try {
                 await navigator.clipboard.writeText(cd.text);
                 if (copy) {
-                  finishClipboardCopy(copy, "Remote clipboard copied.", "success");
+                  finishClipboardCopy(
+                    copy,
+                    "Remote clipboard copied.",
+                    "success",
+                  );
                 }
               } catch {
                 if (copy) {
@@ -3596,7 +3612,10 @@ export function useRDPClient(session: ConnectionSession) {
                     copy,
                     "Remote clipboard could not be copied to this device.",
                   );
-                } else if (!cleaned && isClipboardAllowed("server-to-client", actor))
+                } else if (
+                  !cleaned &&
+                  isClipboardAllowed("server-to-client", actor)
+                )
                   toast.warning(
                     "Remote clipboard could not be copied to this device.",
                   );
@@ -4118,19 +4137,29 @@ export function useRDPClient(session: ConnectionSession) {
           const { width, height } = canvas;
           if (tool === "capture_rdp_screen") {
             const pointer = lastMcpPointer.current;
-            const [x,y,w,h]=args.region??[0,0,width,height];
-            if(x<0||y<0||w<1||h<1||x+w>width||y+h>height)return channelFailure("invalid_input");
-            const scaled=Math.min(w,args.maxWidth??w);
-            let surface=canvas;
-            if(args.region||scaled!==w){
-              surface=document.createElement("canvas");
-              surface.width=scaled;
-              surface.height=Math.max(1,Math.round(h*scaled/w));
-              const ctx=surface.getContext("2d");
-              if(!ctx)return channelFailure("capture_failed");
-              ctx.drawImage(canvas,x,y,w,h,0,0,scaled,surface.height);
+            const [x, y, w, h] = args.region ?? [0, 0, width, height];
+            if (
+              x < 0 ||
+              y < 0 ||
+              w < 1 ||
+              h < 1 ||
+              x + w > width ||
+              y + h > height
+            )
+              return channelFailure("invalid_input");
+            const scaled = Math.min(w, args.maxWidth ?? w);
+            let surface = canvas;
+            if (args.region || scaled !== w) {
+              surface = document.createElement("canvas");
+              surface.width = scaled;
+              surface.height = Math.max(1, Math.round((h * scaled) / w));
+              const ctx = surface.getContext("2d");
+              if (!ctx) return channelFailure("capture_failed");
+              ctx.drawImage(canvas, x, y, w, h, 0, 0, scaled, surface.height);
             }
-            const data = surface.toDataURL("image/jpeg",(args.jpegQuality??86)/100).split(",")[1];
+            const data = surface
+              .toDataURL("image/jpeg", (args.jpegQuality ?? 86) / 100)
+              .split(",")[1];
             if (!data || data.length > 4 * 1024 * 1024)
               return channelFailure("capture_failed");
             return {
@@ -4138,7 +4167,12 @@ export function useRDPClient(session: ConnectionSession) {
               width,
               height,
               pointer: pointer?.actor === actor ? pointer.point : null,
-              ...(surface===canvas?{}:{region:[x,y,w,h],imageSize:[surface.width,surface.height]}),
+              ...(surface === canvas
+                ? {}
+                : {
+                    region: [x, y, w, h],
+                    imageSize: [surface.width, surface.height],
+                  }),
               data,
             };
           }
@@ -4153,7 +4187,11 @@ export function useRDPClient(session: ConnectionSession) {
           if (!events?.length) return channelFailure("invalid_input");
           await invoke("rdp_send_input", { sessionId: actor, events });
           if (canvasRef.current === canvas && sessionIdRef.current === actor)
-            signalMcpPointer(canvas, { action: args.action!, x: args.x, y: args.y });
+            signalMcpPointer(canvas, {
+              action: args.action!,
+              x: args.x,
+              y: args.y,
+            });
           if (!keyboard)
             lastMcpPointer.current = { actor, point: [args.x!, args.y!] };
           return { status: "submitted" };
@@ -4169,7 +4207,7 @@ export function useRDPClient(session: ConnectionSession) {
         const point = scaleCoords(e.clientX, e.clientY);
         if (!point) return;
         const { x, y } = point;
-        lastMcpPointer.current={actor:sessionIdRef.current,point:[x,y]};
+        lastMcpPointer.current = { actor: sessionIdRef.current, point: [x, y] };
         sendInput([{ type: "MouseMove", x, y }]);
       }
 

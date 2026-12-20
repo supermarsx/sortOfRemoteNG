@@ -254,7 +254,9 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@xterm/xterm", () => ({ Terminal: mocks.MockTerminal }));
 vi.mock("../../utils/security/credentialClipboard", async (original) => ({
-  ...(await original<typeof import("../../utils/security/credentialClipboard")>()),
+  ...(await original<
+    typeof import("../../utils/security/credentialClipboard")
+  >()),
   copySecretToClipboard: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("../../utils/connection/databaseManager", () => ({
@@ -1991,7 +1993,11 @@ describe("useWebTerminal input lifecycle", () => {
       await act(async () => {
         const open = await channels.execute(
           "client",
-          { kind: "channel", tool: "open_session_channel", arguments: { sessionId: session.id } },
+          {
+            kind: "channel",
+            tool: "open_session_channel",
+            arguments: { sessionId: session.id },
+          },
           "db",
           workspace,
         );
@@ -2001,14 +2007,20 @@ describe("useWebTerminal input lifecycle", () => {
           {
             kind: "channel",
             tool: "send_terminal_input",
-            arguments: { channelId: open.channelId as string, text: "pwd", key: "Enter" },
+            arguments: {
+              channelId: open.channelId as string,
+              text: "pwd",
+              key: "Enter",
+            },
           },
           "db",
           workspace,
         );
         expect(sent.status).toBe("submitted");
       });
-      expect(mocks.invoke.mock.calls.filter(([cmd]) => cmd === "send_ssh_input")).toEqual([
+      expect(
+        mocks.invoke.mock.calls.filter(([cmd]) => cmd === "send_ssh_input"),
+      ).toEqual([
         ["send_ssh_input", { sessionId: "backend-ssh-1", data: "pwd\r" }],
       ]);
     } finally {

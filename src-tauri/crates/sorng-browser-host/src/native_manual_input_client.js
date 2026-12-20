@@ -1,12 +1,16 @@
 (function () {
   "use strict";
   // Private closure retained by the renderer. No page-visible token or secret.
-  const inputType = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "type")?.get;
+  const inputType = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "type",
+  )?.get;
   let passwordOnly = false;
-  const passwordTarget = (el) => !passwordOnly || (
-    el instanceof HTMLInputElement && inputType?.call(el) === "password" &&
-    location.protocol === "https:"
-  );
+  const passwordTarget = (el) =>
+    !passwordOnly ||
+    (el instanceof HTMLInputElement &&
+      inputType?.call(el) === "password" &&
+      location.protocol === "https:");
   const inputValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     "value",
@@ -217,7 +221,11 @@
           location.href === shellBlurUrl &&
           now() >= shellBlurAt &&
           now() - shellBlurAt <= 1500;
-        if ((!document.hasFocus() && !handoff) || !eligible(el) || !passwordTarget(el))
+        if (
+          (!document.hasFocus() && !handoff) ||
+          !eligible(el) ||
+          !passwordTarget(el)
+        )
           return denied("focus-lost");
         if (value(el).length !== 0) return denied("field-not-empty");
         target = el;
@@ -234,7 +242,8 @@
       if (invalid) return false;
       if (!target || id !== token || location.href !== targetUrl)
         return denied("stale");
-      if (!eligible(target) || !passwordTarget(target)) return denied("focus-lost");
+      if (!eligible(target) || !passwordTarget(target))
+        return denied("focus-lost");
       if (action === "restore") {
         if (consumed) return denied("stale");
         if (value(target).length !== 0) return denied("field-not-empty");
@@ -255,7 +264,8 @@
         // Native focus invokes page handlers synchronously; recheck their effects.
         !invalid &&
         location.href === targetUrl &&
-        eligible(target) && passwordTarget(target) &&
+        eligible(target) &&
+        passwordTarget(target) &&
         document.hasFocus() &&
         focusedElement() === target &&
         value(target).length === expected;
@@ -267,7 +277,8 @@
         !invalid &&
         action === "check" &&
         location.href === targetUrl &&
-        eligible(target) && passwordTarget(target) &&
+        eligible(target) &&
+        passwordTarget(target) &&
         document.hasFocus() &&
         focusedElement() === target &&
         value(target).length < expected;

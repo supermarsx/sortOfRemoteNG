@@ -26,7 +26,10 @@ import {
 import { SessionViewer } from "../../src/components/session/SessionViewer";
 import { NativeBrowserDetachedSlot } from "../../src/components/protocol/webBrowser/NativeBrowserDetachedSlot";
 import { isNativeOriginBrowserSession } from "../../src/utils/session/nativeBrowserDisplay";
-import { isSuspendableSshViewer, useSshViewerMountBudget } from "../../src/hooks/session/useSshViewerMountBudget";
+import {
+  isSuspendableSshViewer,
+  useSshViewerMountBudget,
+} from "../../src/hooks/session/useSshViewerMountBudget";
 import { SessionRenderActivityProvider } from "../../src/components/session/SessionRenderActivity";
 import {
   RDP_INTERNALS_PROTOCOL,
@@ -231,12 +234,26 @@ export const DetachedSessionContent: React.FC<{
       if (typeof id !== "string" || disposed) return;
       const session = sessionsRef.current.find((item) => item.id === id);
       if (!session) return; // Never select a tab belonging to another window.
-      const group = revealGroupsRef.current.find((item) => item.id === session.tabGroupId);
-      if (group?.collapsed) dispatch({ type: "UPDATE_TAB_GROUP", payload: { ...group, collapsed: false } });
+      const group = revealGroupsRef.current.find(
+        (item) => item.id === session.tabGroupId,
+      );
+      if (group?.collapsed)
+        dispatch({
+          type: "UPDATE_TAB_GROUP",
+          payload: { ...group, collapsed: false },
+        });
       setActiveTabId(id);
       revealFeedback(id);
-    }).then((unlisten) => { if (disposed) unlisten(); else off = unlisten; }).catch(() => {});
-    return () => { disposed = true; off?.(); };
+    })
+      .then((unlisten) => {
+        if (disposed) unlisten();
+        else off = unlisten;
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      off?.();
+    };
   }, [dispatch, revealFeedback]);
   activeTabIdRef.current = activeTabId;
   const [windowTitleOverride, setWindowTitleOverride] = useState<string | null>(
@@ -578,7 +595,8 @@ export const DetachedSessionContent: React.FC<{
       // The first ready message can race the main window listener during startup.
       void requestSnapshot().catch(() => undefined);
       fallbackTimer = setTimeout(() => {
-        if (mounted && !hasLoadedRef.current) void requestSnapshot().catch(() => undefined);
+        if (mounted && !hasLoadedRef.current)
+          void requestSnapshot().catch(() => undefined);
       }, 4000);
     }, 2000);
 
@@ -716,8 +734,14 @@ export const DetachedSessionContent: React.FC<{
     );
   }, [state.sessions, sessionId, activeTabId]);
 
-  const priorityTabs = useMemo(() => activeSession ? [activeSession.id] : [], [activeSession?.id]);
-  const { mountedSessionIds } = useSshViewerMountBudget(state.sessions, priorityTabs);
+  const priorityTabs = useMemo(
+    () => (activeSession ? [activeSession.id] : []),
+    [activeSession?.id],
+  );
+  const { mountedSessionIds } = useSshViewerMountBudget(
+    state.sessions,
+    priorityTabs,
+  );
   const detachedWindowId = isTauri
     ? getCurrentWindow().label
     : "detached-browser";
@@ -1151,9 +1175,12 @@ export const DetachedSessionContent: React.FC<{
       if (!terminalBuffer && s.protocol === "ssh") {
         try {
           let finish!: (buffer: string) => void;
-          const bufferPromise = new Promise<string>((resolve) => { finish = resolve; });
+          const bufferPromise = new Promise<string>((resolve) => {
+            finish = resolve;
+          });
           const unlisten = await listen<{ sessionId: string; buffer: string }>(
-            "terminal-buffer-response", ({payload}) => {
+            "terminal-buffer-response",
+            ({ payload }) => {
               if (payload.sessionId === s.id) finish(payload.buffer);
             },
           );
@@ -1193,7 +1220,14 @@ export const DetachedSessionContent: React.FC<{
     } catch (err) {
       console.error("Failed to reattach detached session:", err);
     }
-  }, [detachedWindowId, isTauri, sessionId, dispatch, isUnownedLocalTool, emitReattachSession]);
+  }, [
+    detachedWindowId,
+    isTauri,
+    sessionId,
+    dispatch,
+    isUnownedLocalTool,
+    emitReattachSession,
+  ]);
 
   // Keep ref in sync for the cross-window drop listener
   handleReattachRef.current = handleReattach;
@@ -2192,95 +2226,101 @@ export const DetachedSessionContent: React.FC<{
                   <div className="sor-menu-divider" />
 
                   {/* ── Move ── */}
-                  <MenuSubmenu label="Move tabs" icon={<ArrowRight size={14} className="mr-2" />}>
-                  <button
-                    onClick={() =>
-                      act(() => {
-                        if (idx > 0)
-                          dispatch({
-                            type: "REORDER_SESSIONS",
-                            payload: { fromIndex: idx, toIndex: idx - 1 },
-                          });
-                      })
-                    }
-                    className={`sor-menu-item ${isFirst ? "opacity-40 pointer-events-none" : ""}`}
-                    disabled={isFirst}
+                  <MenuSubmenu
+                    label="Move tabs"
+                    icon={<ArrowRight size={14} className="mr-2" />}
                   >
-                    <ArrowLeft size={14} className="mr-2" /> Move Left
-                  </button>
-                  <button
-                    onClick={() =>
-                      act(() => {
-                        if (!isLast)
-                          dispatch({
-                            type: "REORDER_SESSIONS",
-                            payload: { fromIndex: idx, toIndex: idx + 1 },
-                          });
-                      })
-                    }
-                    className={`sor-menu-item ${isLast ? "opacity-40 pointer-events-none" : ""}`}
-                    disabled={isLast}
-                  >
-                    <ArrowRight size={14} className="mr-2" /> Move Right
-                  </button>
-
-                  <div className="sor-menu-divider" />
-
-                  {/* ── Close actions ── */}
-                  </MenuSubmenu>
-                  <MenuSubmenu label="Close tabs" icon={<XCircle size={14} className="mr-2" />}>
-                  <button
-                    onClick={() => act(() => handleTabClose(sid))}
-                    className="sor-menu-item sor-menu-item-danger"
-                  >
-                    <X size={14} className="mr-2" /> Close Tab
-                  </button>
-                  {hasOthers && (
                     <button
                       onClick={() =>
                         act(() => {
-                          state.sessions
-                            .filter((s) => s.id !== sid)
-                            .forEach((s) => {
-                              emitCloseSession(s.id).catch(() => {});
+                          if (idx > 0)
+                            dispatch({
+                              type: "REORDER_SESSIONS",
+                              payload: { fromIndex: idx, toIndex: idx - 1 },
                             });
                         })
                       }
-                      className="sor-menu-item sor-menu-item-danger"
+                      className={`sor-menu-item ${isFirst ? "opacity-40 pointer-events-none" : ""}`}
+                      disabled={isFirst}
                     >
-                      <XCircle size={14} className="mr-2" /> Close Other Tabs
+                      <ArrowLeft size={14} className="mr-2" /> Move Left
                     </button>
-                  )}
-                  {hasTabsToRight && (
                     <button
                       onClick={() =>
                         act(() => {
-                          state.sessions.slice(idx + 1).forEach((s) => {
-                            emitCloseSession(s.id).catch(() => {});
-                          });
+                          if (!isLast)
+                            dispatch({
+                              type: "REORDER_SESSIONS",
+                              payload: { fromIndex: idx, toIndex: idx + 1 },
+                            });
                         })
                       }
-                      className="sor-menu-item sor-menu-item-danger"
+                      className={`sor-menu-item ${isLast ? "opacity-40 pointer-events-none" : ""}`}
+                      disabled={isLast}
                     >
-                      <ArrowRightFromLine size={14} className="mr-2" /> Close
-                      Tabs to Right
+                      <ArrowRight size={14} className="mr-2" /> Move Right
                     </button>
-                  )}
-                  {hasTabsToLeft && (
+
+                    <div className="sor-menu-divider" />
+
+                    {/* ── Close actions ── */}
+                  </MenuSubmenu>
+                  <MenuSubmenu
+                    label="Close tabs"
+                    icon={<XCircle size={14} className="mr-2" />}
+                  >
                     <button
-                      onClick={() =>
-                        act(() => {
-                          state.sessions.slice(0, idx).forEach((s) => {
-                            emitCloseSession(s.id).catch(() => {});
-                          });
-                        })
-                      }
+                      onClick={() => act(() => handleTabClose(sid))}
                       className="sor-menu-item sor-menu-item-danger"
                     >
-                      <ArrowLeftFromLine size={14} className="mr-2" /> Close
-                      Tabs to Left
+                      <X size={14} className="mr-2" /> Close Tab
                     </button>
-                  )}
+                    {hasOthers && (
+                      <button
+                        onClick={() =>
+                          act(() => {
+                            state.sessions
+                              .filter((s) => s.id !== sid)
+                              .forEach((s) => {
+                                emitCloseSession(s.id).catch(() => {});
+                              });
+                          })
+                        }
+                        className="sor-menu-item sor-menu-item-danger"
+                      >
+                        <XCircle size={14} className="mr-2" /> Close Other Tabs
+                      </button>
+                    )}
+                    {hasTabsToRight && (
+                      <button
+                        onClick={() =>
+                          act(() => {
+                            state.sessions.slice(idx + 1).forEach((s) => {
+                              emitCloseSession(s.id).catch(() => {});
+                            });
+                          })
+                        }
+                        className="sor-menu-item sor-menu-item-danger"
+                      >
+                        <ArrowRightFromLine size={14} className="mr-2" /> Close
+                        Tabs to Right
+                      </button>
+                    )}
+                    {hasTabsToLeft && (
+                      <button
+                        onClick={() =>
+                          act(() => {
+                            state.sessions.slice(0, idx).forEach((s) => {
+                              emitCloseSession(s.id).catch(() => {});
+                            });
+                          })
+                        }
+                        className="sor-menu-item sor-menu-item-danger"
+                      >
+                        <ArrowLeftFromLine size={14} className="mr-2" /> Close
+                        Tabs to Left
+                      </button>
+                    )}
                   </MenuSubmenu>
                 </>
               );
@@ -2321,7 +2361,16 @@ export const DetachedSessionContent: React.FC<{
                 // SSH viewers can safely suspend after exceeding the MRU budget.
                 (isSuspendableSshViewer(candidate)
                   ? mountedSessionIds.has(candidate.id)
-                  : ["rdp", "ssh", "raw", "rlogin", "telnet", "powershell", "vnc", "serial"].includes(candidate.protocol)),
+                  : [
+                      "rdp",
+                      "ssh",
+                      "raw",
+                      "rlogin",
+                      "telnet",
+                      "powershell",
+                      "vnc",
+                      "serial",
+                    ].includes(candidate.protocol)),
             )
             .map((candidate) => (
               <div

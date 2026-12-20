@@ -16,7 +16,9 @@ import type {
   McpToolCallLog,
 } from "../../src/types/mcp/mcpServer";
 import { DEFAULT_MCP_CONFIG } from "../../src/types/mcp/mcpServer";
-import SettingsContext, { defaultSettings } from "../../src/contexts/SettingsContext";
+import SettingsContext, {
+  defaultSettings,
+} from "../../src/contexts/SettingsContext";
 
 // ── Mocks ──────────────────────────────────────────────────────────
 
@@ -151,15 +153,27 @@ const mockPrompts: McpPrompt[] = [
     name: "connect-to-server",
     description: "Guided connection setup for a remote server",
     arguments: [
-      { name: "hostname", description: "Server hostname or IP", required: true },
-      { name: "protocol", description: "Connection protocol (ssh, rdp, vnc)", required: false },
+      {
+        name: "hostname",
+        description: "Server hostname or IP",
+        required: true,
+      },
+      {
+        name: "protocol",
+        description: "Connection protocol (ssh, rdp, vnc)",
+        required: false,
+      },
     ],
   },
   {
     name: "troubleshoot-connection",
     description: "Diagnose connection issues",
     arguments: [
-      { name: "connection_id", description: "ID of the connection to troubleshoot", required: true },
+      {
+        name: "connection_id",
+        description: "ID of the connection to troubleshoot",
+        required: true,
+      },
     ],
   },
 ];
@@ -220,7 +234,10 @@ const mockEvents: McpEvent[] = [
     id: "evt-2",
     event_type: "ToolCalled",
     timestamp: new Date().toISOString(),
-    details: { message: "list_connections called", session_id: "session-abc-123" },
+    details: {
+      message: "list_connections called",
+      session_id: "session-abc-123",
+    },
   },
 ];
 
@@ -269,9 +286,7 @@ function setupMockInvoke(overrides: Record<string, any> = {}) {
 }
 
 function renderPanel(props = {}) {
-  return render(
-    <McpServerPanel isOpen onClose={mockOnClose} {...props} />,
-  );
+  return render(<McpServerPanel isOpen onClose={mockOnClose} {...props} />);
 }
 
 // ── Tests ──────────────────────────────────────────────────────────
@@ -290,8 +305,16 @@ describe("McpServerPanel", () => {
 
   describe("Basic Rendering", () => {
     it("opens on configuration in Settings and exposes the full management toolbar", async () => {
-      render(<McpSettings settings={{ ...defaultSettings, mcpServer: DEFAULT_MCP_CONFIG }} updateSettings={vi.fn()} />);
-      expect(screen.getByTestId("mcp-tab-config")).toHaveAttribute("aria-selected", "true");
+      render(
+        <McpSettings
+          settings={{ ...defaultSettings, mcpServer: DEFAULT_MCP_CONFIG }}
+          updateSettings={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("mcp-tab-config")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
       fireEvent.click(screen.getByTestId("mcp-tab-tools"));
       expect(await screen.findByTestId("mcp-tools-search")).toBeVisible();
       fireEvent.click(screen.getByTestId("mcp-tab-sessions"));
@@ -300,7 +323,9 @@ describe("McpServerPanel", () => {
 
     it("should not render when isOpen is false", () => {
       renderPanel({ isOpen: false });
-      expect(screen.queryByTestId("mcp-server-panel-modal")).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId("mcp-server-panel-modal"),
+      ).not.toBeInTheDocument();
     });
 
     it("should render when isOpen is true", async () => {
@@ -320,11 +345,14 @@ describe("McpServerPanel", () => {
     it("should show running badge when server is running", async () => {
       setupMockInvoke({ mcp_get_status: runningStatus });
       renderPanel();
-      await waitFor(() => {
-        // Badge + overview status text both contain 'Running'
-        const matches = screen.getAllByText(/Running/);
-        expect(matches.length).toBeGreaterThan(0);
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          // Badge + overview status text both contain 'Running'
+          const matches = screen.getAllByText(/Running/);
+          expect(matches.length).toBeGreaterThan(0);
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should call onClose when close is triggered", async () => {
@@ -354,9 +382,12 @@ describe("McpServerPanel", () => {
   describe("Tab Navigation", () => {
     it("should default to overview tab", async () => {
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should switch to config tab", async () => {
@@ -400,9 +431,7 @@ describe("McpServerPanel", () => {
       });
       fireEvent.click(screen.getByTestId("mcp-tab-prompts"));
       await waitFor(() => {
-        expect(
-          screen.getByText("connect-to-server"),
-        ).toBeInTheDocument();
+        expect(screen.getByText("connect-to-server")).toBeInTheDocument();
       });
     });
 
@@ -413,11 +442,14 @@ describe("McpServerPanel", () => {
         expect(screen.getByText("MCP Server")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId("mcp-tab-sessions"));
-      await waitFor(() => {
-        expect(
-          screen.getByTestId("mcp-session-session-abc-123"),
-        ).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(
+            screen.getByTestId("mcp-session-session-abc-123"),
+          ).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should switch to logs tab", async () => {
@@ -428,9 +460,7 @@ describe("McpServerPanel", () => {
       });
       fireEvent.click(screen.getByTestId("mcp-tab-logs"));
       await waitFor(() => {
-        expect(
-          screen.getByText(/Server started/),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Server started/)).toBeInTheDocument();
       });
     });
 
@@ -442,9 +472,7 @@ describe("McpServerPanel", () => {
       });
       fireEvent.click(screen.getByTestId("mcp-tab-events"));
       await waitFor(() => {
-        expect(
-          screen.getByText(/ServerStarted/),
-        ).toBeInTheDocument();
+        expect(screen.getByText(/ServerStarted/)).toBeInTheDocument();
       });
     });
   });
@@ -454,25 +482,34 @@ describe("McpServerPanel", () => {
   describe("Overview Tab", () => {
     it("should show start button when server is stopped", async () => {
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should show stop button when server is running", async () => {
       setupMockInvoke({ mcp_get_status: runningStatus });
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should call start server when start button is clicked", async () => {
       setupMockInvoke({ mcp_get_config: { ...defaultConfig, enabled: true } });
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
       fireEvent.click(screen.getByTestId("mcp-start-btn"));
       await waitFor(() => {
         expect(mockInvoke).toHaveBeenCalledWith("mcp_start_server");
@@ -482,9 +519,12 @@ describe("McpServerPanel", () => {
     it("should call stop server when stop button is clicked", async () => {
       setupMockInvoke({ mcp_get_status: runningStatus });
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
       fireEvent.click(screen.getByTestId("mcp-stop-btn"));
       await waitFor(() => {
         expect(mockInvoke).toHaveBeenCalledWith("mcp_stop_server");
@@ -535,7 +575,9 @@ describe("McpServerPanel", () => {
       });
       renderPanel();
       await waitFor(() => {
-        expect(screen.getByText(/Port 3100 already in use/)).toBeInTheDocument();
+        expect(
+          screen.getByText(/Port 3100 already in use/),
+        ).toBeInTheDocument();
       });
     });
   });
@@ -546,26 +588,38 @@ describe("McpServerPanel", () => {
     it("lets the operator turn off the MCP outline independently of the indicator and toasts", async () => {
       const updateSettings = vi.fn().mockResolvedValue(undefined);
       render(
-        <SettingsContext.Provider value={{
-          settings: defaultSettings,
-          updateSettings,
-          reloadSettings: vi.fn(),
-        }}>
+        <SettingsContext.Provider
+          value={{
+            settings: defaultSettings,
+            updateSettings,
+            reloadSettings: vi.fn(),
+          }}
+        >
           <McpServerPanel isOpen onClose={mockOnClose} />
         </SettingsContext.Provider>,
       );
       fireEvent.click(await screen.findByTestId("mcp-tab-config"));
       fireEvent.click(await screen.findByText("Automation activity"));
       expect(screen.getByText("When to notify")).toBeVisible();
-      fireEvent.click(screen.getByRole("checkbox", { name: /Show the latest MCP action/ }));
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: /Show the latest MCP action/ }),
+      );
       expect(updateSettings).toHaveBeenCalledWith({
-        automationActivity: { ...defaultSettings.automationActivity, mcpAction: false },
+        automationActivity: {
+          ...defaultSettings.automationActivity,
+          mcpAction: false,
+        },
       });
-      fireEvent.click(await screen.findByRole("checkbox", {
-        name: "Outline the window during MCP activity",
-      }));
+      fireEvent.click(
+        await screen.findByRole("checkbox", {
+          name: "Outline the window during MCP activity",
+        }),
+      );
       expect(updateSettings).toHaveBeenCalledWith({
-        automationActivity: { ...defaultSettings.automationActivity, mcpOutline: false },
+        automationActivity: {
+          ...defaultSettings.automationActivity,
+          mcpOutline: false,
+        },
       });
     });
 
@@ -589,7 +643,11 @@ describe("McpServerPanel", () => {
       });
       fireEvent.click(screen.getByTestId("mcp-tab-config"));
       await waitFor(() => {
-        expect(screen.getByText("Allow AI assistants to connect to this application via MCP")).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            "Allow AI assistants to connect to this application via MCP",
+          ),
+        ).toBeInTheDocument();
       });
     });
 
@@ -647,103 +705,262 @@ describe("McpServerPanel", () => {
       fireEvent.click(await screen.findByTestId("mcp-tab-tools"));
       const card = await screen.findByTestId("mcp-tool-server_status");
       expect(card).toHaveTextContent("Disabled");
-      expect(screen.getByTestId("mcp-tool-rdp_retrieve_shared_screenshot")).toHaveTextContent("Permission required");
-      expect(mockInvoke).toHaveBeenCalledWith("mcp_get_tools", { includeDisabled: true });
-      fireEvent.click(screen.getByRole("button", { name: "Configure tool access" }));
-      const checkbox = await screen.findByRole("checkbox", { name: "server_status" });
-      expect(screen.getByRole("checkbox", { name: "rdp_retrieve_shared_screenshot" })).toBeDisabled();
+      expect(
+        screen.getByTestId("mcp-tool-rdp_retrieve_shared_screenshot"),
+      ).toHaveTextContent("Permission required");
+      expect(mockInvoke).toHaveBeenCalledWith("mcp_get_tools", {
+        includeDisabled: true,
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Configure tool access" }),
+      );
+      const checkbox = await screen.findByRole("checkbox", {
+        name: "server_status",
+      });
+      expect(
+        screen.getByRole("checkbox", {
+          name: "rdp_retrieve_shared_screenshot",
+        }),
+      ).toBeDisabled();
       expect(checkbox).not.toBeChecked();
       fireEvent.click(checkbox);
       await waitFor(() => expect(checkbox).toBeChecked());
       fireEvent.click(
         screen.getByRole("combobox", { name: "Approval for server_status" }),
       );
-      fireEvent.mouseDown(screen.getByRole("option", { name: "Ask in desktop" }));
-      await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
-        config: expect.objectContaining({ toolsRequiringApproval: ["server_status"] }),
-      }));
-      fireEvent.click(screen.getByRole("button", { name: "Disable all tools" }));
+      fireEvent.mouseDown(
+        screen.getByRole("option", { name: "Ask in desktop" }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            toolsRequiringApproval: ["server_status"],
+          }),
+        }),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Disable all tools" }),
+      );
       await waitFor(() => expect(checkbox).not.toBeChecked());
       expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
-        config: expect.objectContaining({ enabledTools: [], useToolAllowlist: true }),
+        config: expect.objectContaining({
+          enabledTools: [],
+          useToolAllowlist: true,
+        }),
       });
     });
 
     it("sets a notification policy per inventory tool and explains fixed requirements", async () => {
       setupMockInvoke({
         mcp_get_config: { ...defaultConfig, allow_workspace_requests: true },
-        mcp_get_tools: ["list_saved_connections", "list_active_sessions", "request_open_databases", "rdp_retrieve_shared_screenshot", "request_connect_saved_server"].map(name => ({...mockTools[0],name})),
+        mcp_get_tools: [
+          "list_saved_connections",
+          "list_active_sessions",
+          "request_open_databases",
+          "rdp_retrieve_shared_screenshot",
+          "request_connect_saved_server",
+        ].map((name) => ({ ...mockTools[0], name })),
       });
       renderPanel();
       fireEvent.click(await screen.findByTestId("mcp-tab-config"));
-      const picker = await screen.findByRole("combobox", {name:"Approval for list_saved_connections"});
+      const picker = await screen.findByRole("combobox", {
+        name: "Approval for list_saved_connections",
+      });
       expect(picker).toHaveTextContent("Ask in desktop");
       expect(screen.getByText("One-time share code")).toBeVisible();
-      expect(screen.getByRole("combobox",{name:"Approval for request_connect_saved_server"})).toHaveTextContent("Ask in desktop");
+      expect(
+        screen.getByRole("combobox", {
+          name: "Approval for request_connect_saved_server",
+        }),
+      ).toHaveTextContent("Ask in desktop");
       expect(screen.queryByText("Desktop confirmation")).toBeNull();
       fireEvent.click(picker);
-      fireEvent.mouseDown(screen.getByRole("option", {name:"Share page and notify"}));
-      await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
-        config: expect.objectContaining({notifyOnlyTools:["list_saved_connections"]}),
-      }));
-      expect(screen.getByRole("combobox", {name:"Approval for list_active_sessions"})).toHaveTextContent("Ask in desktop");
+      fireEvent.mouseDown(
+        screen.getByRole("option", { name: "Share page and notify" }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            notifyOnlyTools: ["list_saved_connections"],
+          }),
+        }),
+      );
+      expect(
+        screen.getByRole("combobox", {
+          name: "Approval for list_active_sessions",
+        }),
+      ).toHaveTextContent("Ask in desktop");
     });
 
-    it("offers a live SSH workflow without granting RDP access or leaving the draft tool enabled",async()=>{
-      const names=["open_session_channel","close_session_channel","read_terminal_screen","send_terminal_input","capture_rdp_screen","send_rdp_input","get_request_status","list_active_sessions","request_review_ssh_command","request_edit_saved_connection","server_status"];
-      setupMockInvoke({mcp_get_config:{...defaultConfig,skip_permission_prompts:true,allow_workspace_requests:true},
-        mcp_get_tools:names.map(name=>({...mockTools[0],name}))});
+    it("offers a live SSH workflow without granting RDP access or leaving the draft tool enabled", async () => {
+      const names = [
+        "open_session_channel",
+        "close_session_channel",
+        "read_terminal_screen",
+        "send_terminal_input",
+        "capture_rdp_screen",
+        "send_rdp_input",
+        "get_request_status",
+        "list_active_sessions",
+        "request_review_ssh_command",
+        "request_edit_saved_connection",
+        "server_status",
+      ];
+      setupMockInvoke({
+        mcp_get_config: {
+          ...defaultConfig,
+          skip_permission_prompts: true,
+          allow_workspace_requests: true,
+        },
+        mcp_get_tools: names.map((name) => ({ ...mockTools[0], name })),
+      });
       renderPanel();
       fireEvent.click(await screen.findByTestId("mcp-tab-config"));
-      fireEvent.click(await screen.findByRole("button",{name:"Use live SSH instead of drafts"}));
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({allowSessionChannels:true,allowSessionInput:true,useToolAllowlist:true,
-          enabledTools:expect.arrayContaining(["read_terminal_screen","send_terminal_input","list_active_sessions","server_status"])})
-      }));
-      const saved=mockInvoke.mock.calls.filter(([name])=>name==="mcp_update_config").slice(-1)[0]?.[1] as {config:{enabledTools:string[]}};
-      for(const tool of ["request_review_ssh_command","send_rdp_input","capture_rdp_screen"]) expect(saved.config.enabledTools).not.toContain(tool);
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Use live SSH instead of drafts",
+        }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            allowSessionChannels: true,
+            allowSessionInput: true,
+            useToolAllowlist: true,
+            enabledTools: expect.arrayContaining([
+              "read_terminal_screen",
+              "send_terminal_input",
+              "list_active_sessions",
+              "server_status",
+            ]),
+          }),
+        }),
+      );
+      const saved = mockInvoke.mock.calls
+        .filter(([name]) => name === "mcp_update_config")
+        .slice(-1)[0]?.[1] as { config: { enabledTools: string[] } };
+      for (const tool of [
+        "request_review_ssh_command",
+        "send_rdp_input",
+        "capture_rdp_screen",
+      ])
+        expect(saved.config.enabledTools).not.toContain(tool);
     });
 
-    it("configures every tool and prompt, including items behind a feature permission",async () => {
-      const names = ["open_session_channel","close_session_channel","read_terminal_screen","send_terminal_input","capture_rdp_screen","send_rdp_input","mcp_diagnostics","mcp_effective_permissions","cef_devtools_status","cef_open_devtools","server_status","get_request_status","cancel_request","cef_request_saved_home","cef_request_script_review","rdp_session_status","rdp_retrieve_shared_screenshot","terminal_retrieve_shared_selection","request_connect_saved_server","list_saved_connections","list_active_sessions","request_review_ssh_command","request_open_databases","request_open_app_panel","request_edit_saved_connection"];
-      setupMockInvoke({mcp_get_tools:names.map(name=>({...mockTools[0],name}))});
+    it("configures every tool and prompt, including items behind a feature permission", async () => {
+      const names = [
+        "open_session_channel",
+        "close_session_channel",
+        "read_terminal_screen",
+        "send_terminal_input",
+        "capture_rdp_screen",
+        "send_rdp_input",
+        "mcp_diagnostics",
+        "mcp_effective_permissions",
+        "cef_devtools_status",
+        "cef_open_devtools",
+        "server_status",
+        "get_request_status",
+        "cancel_request",
+        "cef_request_saved_home",
+        "cef_request_script_review",
+        "rdp_session_status",
+        "rdp_retrieve_shared_screenshot",
+        "terminal_retrieve_shared_selection",
+        "request_connect_saved_server",
+        "list_saved_connections",
+        "list_active_sessions",
+        "request_review_ssh_command",
+        "request_open_databases",
+        "request_open_app_panel",
+        "request_edit_saved_connection",
+      ];
+      setupMockInvoke({
+        mcp_get_tools: names.map((name) => ({ ...mockTools[0], name })),
+      });
       renderPanel();
       fireEvent.click(await screen.findByTestId("mcp-tab-config"));
-      await screen.findByRole("combobox",{name:"Approval for cancel_request"});
-      expect(screen.getAllByRole("combobox",{name:/^Approval for /})).toHaveLength(names.length+mockPrompts.length);
-      const search = screen.getByRole("searchbox",{name:/^Search tools$/i});
-      fireEvent.change(search,{target:{value:"devtools cef"}});
-      expect(screen.getByRole("combobox",{name:"Approval for cef_devtools_status"})).toBeVisible();
-      expect(screen.queryByRole("combobox",{name:"Approval for server_status"})).toBeNull();
-      fireEvent.change(search,{target:{value:""}});
-      fireEvent.click(screen.getByRole("checkbox",{name:/^Share MCP diagnostics/}));
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({allowDiagnostics:true,allowCefDevtools:false})
-      }));
-      fireEvent.click(screen.getAllByRole("button",{name:"Prompt all"})[1]);
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({promptsRequiringApproval:mockPrompts.map(p=>p.name),toolsRequiringApproval:[]})
-      }));
-      fireEvent.click(screen.getAllByRole("button",{name:"Allow all"})[0]);
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({notifyOnlyTools:names,allowWorkspaceRequests:false})
-      }));
-      fireEvent.click(screen.getByRole("checkbox",{name:/^Skip MCP permission prompts/}));
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({skipPermissionPrompts:true})
-      }));
+      await screen.findByRole("combobox", {
+        name: "Approval for cancel_request",
+      });
+      expect(
+        screen.getAllByRole("combobox", { name: /^Approval for / }),
+      ).toHaveLength(names.length + mockPrompts.length);
+      const search = screen.getByRole("searchbox", { name: /^Search tools$/i });
+      fireEvent.change(search, { target: { value: "devtools cef" } });
+      expect(
+        screen.getByRole("combobox", {
+          name: "Approval for cef_devtools_status",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("combobox", { name: "Approval for server_status" }),
+      ).toBeNull();
+      fireEvent.change(search, { target: { value: "" } });
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: /^Share MCP diagnostics/ }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            allowDiagnostics: true,
+            allowCefDevtools: false,
+          }),
+        }),
+      );
+      fireEvent.click(screen.getAllByRole("button", { name: "Prompt all" })[1]);
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            promptsRequiringApproval: mockPrompts.map((p) => p.name),
+            toolsRequiringApproval: [],
+          }),
+        }),
+      );
+      fireEvent.click(screen.getAllByRole("button", { name: "Allow all" })[0]);
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            notifyOnlyTools: names,
+            allowWorkspaceRequests: false,
+          }),
+        }),
+      );
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: /^Skip MCP permission prompts/ }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({ skipPermissionPrompts: true }),
+        }),
+      );
     });
 
-    it("changes a template from Prompts without changing the Tools policy",async () => {
+    it("changes a template from Prompts without changing the Tools policy", async () => {
       renderPanel();
       fireEvent.click(await screen.findByTestId("mcp-tab-prompts"));
-      fireEvent.click(await screen.findByRole("combobox",{name:"Approval for connect-to-server"}));
-      fireEvent.mouseDown(screen.getByRole("option",{name:"Always dismiss"}));
-      await waitFor(()=>expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config",{
-        config:expect.objectContaining({deniedPrompts:["connect-to-server"],deniedTools:[]})
-      }));
+      fireEvent.click(
+        await screen.findByRole("combobox", {
+          name: "Approval for connect-to-server",
+        }),
+      );
+      fireEvent.mouseDown(
+        screen.getByRole("option", { name: "Always dismiss" }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_update_config", {
+          config: expect.objectContaining({
+            deniedPrompts: ["connect-to-server"],
+            deniedTools: [],
+          }),
+        }),
+      );
       fireEvent.click(screen.getByTestId("mcp-tab-tools"));
-      expect(await screen.findByRole("combobox",{name:"Approval for "+mockTools[0].name})).toBeVisible();
+      expect(
+        await screen.findByRole("combobox", {
+          name: "Approval for " + mockTools[0].name,
+        }),
+      ).toBeVisible();
     });
 
     it("should send camelCase config live when a field changes", async () => {
@@ -887,7 +1104,9 @@ describe("McpServerPanel", () => {
       const searchInput = screen.getByPlaceholderText("Search tools...");
       fireEvent.change(searchInput, { target: { value: "nonexistent_xyz" } });
       await waitFor(() => {
-        expect(screen.getByText("No tools match your search")).toBeInTheDocument();
+        expect(
+          screen.getByText("No tools match your search"),
+        ).toBeInTheDocument();
       });
     });
 
@@ -898,9 +1117,14 @@ describe("McpServerPanel", () => {
         expect(screen.getByText("MCP Server")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId("mcp-tab-tools"));
-      await waitFor(() => {
-        expect(screen.getByText("No tools match your search")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(
+            screen.getByText("No tools match your search"),
+          ).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
   });
 
@@ -992,10 +1216,15 @@ describe("McpServerPanel", () => {
         expect(screen.getByText("MCP Server")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId("mcp-tab-sessions"));
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-session-session-abc-123")).toBeInTheDocument();
-        expect(screen.getByText(/Claude Desktop/)).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(
+            screen.getByTestId("mcp-session-session-abc-123"),
+          ).toBeInTheDocument();
+          expect(screen.getByText(/Claude Desktop/)).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should show disconnect button for sessions", async () => {
@@ -1029,12 +1258,25 @@ describe("McpServerPanel", () => {
     });
 
     it("disconnects MCP clients in bulk without stopping the server", async () => {
-      setupMockInvoke({ mcp_list_sessions: mockSessions, mcp_cleanup_sessions: 1 });
+      setupMockInvoke({
+        mcp_list_sessions: mockSessions,
+        mcp_cleanup_sessions: 1,
+      });
       renderPanel();
       fireEvent.click(await screen.findByTestId("mcp-tab-sessions"));
-      await waitFor(() => expect(screen.getByRole("button", { name: "Disconnect all MCP clients" })).toBeEnabled());
-      fireEvent.click(screen.getByRole("button", { name: "Disconnect all MCP clients" }));
-      await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("mcp_cleanup_sessions", { all: true }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Disconnect all MCP clients" }),
+        ).toBeEnabled(),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Disconnect all MCP clients" }),
+      );
+      await waitFor(() =>
+        expect(mockInvoke).toHaveBeenCalledWith("mcp_cleanup_sessions", {
+          all: true,
+        }),
+      );
       expect(mockInvoke).not.toHaveBeenCalledWith("mcp_stop_server");
     });
   });
@@ -1073,9 +1315,12 @@ describe("McpServerPanel", () => {
         expect(screen.getByText("MCP Server")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId("mcp-tab-logs"));
-      await waitFor(() => {
-        expect(screen.getByTitle("Clear")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTitle("Clear")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("should call clear logs when clicked", async () => {
@@ -1085,9 +1330,12 @@ describe("McpServerPanel", () => {
         expect(screen.getByText("MCP Server")).toBeInTheDocument();
       });
       fireEvent.click(screen.getByTestId("mcp-tab-logs"));
-      await waitFor(() => {
-        expect(screen.getByTitle("Clear")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTitle("Clear")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
       fireEvent.click(screen.getByTitle("Clear"));
       await waitFor(() => {
         expect(mockInvoke).toHaveBeenCalledWith("mcp_clear_logs");
@@ -1196,7 +1444,8 @@ describe("McpServerPanel", () => {
     it("should display error banner on start failure", async () => {
       mockInvoke.mockImplementation((cmd: string) => {
         if (cmd === "mcp_get_status") return Promise.resolve(defaultStatus);
-        if (cmd === "mcp_get_config") return Promise.resolve({ ...defaultConfig, enabled: true });
+        if (cmd === "mcp_get_config")
+          return Promise.resolve({ ...defaultConfig, enabled: true });
         if (cmd === "mcp_get_tools") return Promise.resolve([]);
         if (cmd === "mcp_get_resources") return Promise.resolve([]);
         if (cmd === "mcp_get_prompts") return Promise.resolve([]);
@@ -1205,9 +1454,12 @@ describe("McpServerPanel", () => {
         return Promise.resolve(null);
       });
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-start-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
       fireEvent.click(screen.getByTestId("mcp-start-btn"));
       await waitFor(() => {
         expect(screen.getByText(/Port already in use/)).toBeInTheDocument();
@@ -1227,9 +1479,12 @@ describe("McpServerPanel", () => {
         return Promise.resolve(null);
       });
       renderPanel();
-      await waitFor(() => {
-        expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(screen.getByTestId("mcp-stop-btn")).toBeInTheDocument();
+        },
+        { timeout: 3000 },
+      );
       fireEvent.click(screen.getByTestId("mcp-stop-btn"));
       await waitFor(() => {
         expect(screen.getByText(/Failed to stop server/)).toBeInTheDocument();

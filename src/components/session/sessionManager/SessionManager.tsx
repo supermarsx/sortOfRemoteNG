@@ -1074,7 +1074,15 @@ const SessionsView: React.FC<{
                             title={row.title}
                           >
                             {row.title}
-                            {row.rdpSession?.tunneled && <span className="inline-flex ml-1.5 align-middle text-[var(--color-textSecondary)]" title="Tunneled connection" aria-label="Tunneled connection"><Route size={13} aria-hidden="true" /></span>}
+                            {row.rdpSession?.tunneled && (
+                              <span
+                                className="inline-flex ml-1.5 align-middle text-[var(--color-textSecondary)]"
+                                title="Tunneled connection"
+                                aria-label="Tunneled connection"
+                              >
+                                <Route size={13} aria-hidden="true" />
+                              </span>
+                            )}
                           </div>
                           <div
                             className="truncate font-mono text-[10px] text-[var(--color-textMuted)]"
@@ -1484,8 +1492,12 @@ export const SessionManager: React.FC<SessionManagerProps> = ({
           {view === "application-logs" && (
             <ApplicationLogsView isActive={mgr.observationActive} />
           )}
-          {view === "mcp-sessions" && <McpSessionsView active={mgr.observationActive} />}
-          {view === "api-sessions" && <ApiSessionsView active={mgr.observationActive} />}
+          {view === "mcp-sessions" && (
+            <McpSessionsView active={mgr.observationActive} />
+          )}
+          {view === "api-sessions" && (
+            <ApiSessionsView active={mgr.observationActive} />
+          )}
           {view === "browser-logs" && (
             <BrowserSessionsView
               view={browserLogView}

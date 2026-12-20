@@ -5,9 +5,13 @@ import type { GlobalSettings } from "../../types/settings/settings";
 import type { McpServerConfig } from "../../types/mcp/mcpServer";
 import { DEFAULT_MCP_CONFIG } from "../../types/mcp/mcpServer";
 
-type UpdateSettings = (updates: Partial<GlobalSettings>) => void | Promise<void>;
+type UpdateSettings = (
+  updates: Partial<GlobalSettings>,
+) => void | Promise<void>;
 
-function normalizeMcpConfig(config: Partial<McpServerConfig> | undefined): McpServerConfig {
+function normalizeMcpConfig(
+  config: Partial<McpServerConfig> | undefined,
+): McpServerConfig {
   return {
     ...DEFAULT_MCP_CONFIG,
     ...(config ?? {}),

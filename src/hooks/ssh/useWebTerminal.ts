@@ -28,7 +28,12 @@ import * as macroService from "../../utils/recording/macroService";
 import { invoke } from "@tauri-apps/api/core";
 import { message } from "@tauri-apps/plugin-dialog";
 import { copySecretToClipboard } from "../../utils/security/credentialClipboard";
-import { channelFailure, terminalInput, useLiveMcpTab, useMcpVirtualFocus } from "../window/useLiveMcpTab";
+import {
+  channelFailure,
+  terminalInput,
+  useLiveMcpTab,
+  useMcpVirtualFocus,
+} from "../window/useLiveMcpTab";
 import { mcpToolExposed } from "../../types/mcp/mcpServer";
 import { listen, emit } from "@tauri-apps/api/event";
 import {
@@ -529,10 +534,10 @@ export function useWebTerminal(
   const reportSshShellClosedRef = useRef<
     ((payload: SshClosedEventPayload) => void) | null
   >(null);
-  const mcpFocused=useMcpVirtualFocus(session.id);
-  const outputActive=isTerminalActive || mcpFocused;
-  const outputActiveRef=useRef(outputActive);
-  outputActiveRef.current=outputActive;
+  const mcpFocused = useMcpVirtualFocus(session.id);
+  const outputActive = isTerminalActive || mcpFocused;
+  const outputActiveRef = useRef(outputActive);
+  outputActiveRef.current = outputActive;
   const terminalActiveRef = useRef(isTerminalActive);
   terminalActiveRef.current = isTerminalActive;
   const previousTerminalActiveRef = useRef(isTerminalActive);
@@ -3039,7 +3044,12 @@ export function useWebTerminal(
     return assertCurrent;
   }, [isSsh]);
 
-  useMcpLineFlash(session.id, sshSessionId, termRef, settings.automationActivity);
+  useMcpLineFlash(
+    session.id,
+    sshSessionId,
+    termRef,
+    settings.automationActivity,
+  );
   useLiveMcpTab(
     session.id,
     isSsh && !!settings.mcpServer?.allow_session_channels,
@@ -3735,7 +3745,13 @@ export function useWebTerminal(
       if (isDisposed.current) return;
       try {
         term.open(container);
-        if (container.isConnected && !isDisposed.current && terminalActiveRef.current && document.hasFocus()) term.focus();
+        if (
+          container.isConnected &&
+          !isDisposed.current &&
+          terminalActiveRef.current &&
+          document.hasFocus()
+        )
+          term.focus();
       } catch (err) {
         console.warn("Failed to open terminal:", err);
         return;
@@ -4246,7 +4262,7 @@ export function useWebTerminal(
       requestFitRef.current?.();
     }
     void resumeSshOutputRef.current();
-  }, [isTerminalActive,outputActive]);
+  }, [isTerminalActive, outputActive]);
 
   /* ── Apply theme on settings change ── */
 
@@ -4406,7 +4422,9 @@ export function useWebTerminal(
         sessionRef.current.id !== owner
       )
         return;
-      const code = await invoke<string>("mcp_share_terminal_selection", { data });
+      const code = await invoke<string>("mcp_share_terminal_selection", {
+        data,
+      });
       const copied = await copySecretToClipboard(code, "secret");
       if (copied.ok) {
         toastRef.current.success(

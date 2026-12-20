@@ -134,9 +134,18 @@ export function OriginBrowserViewport({
 
   useLayoutEffect(() => {
     if (remoteActive) {
-      setViewport(active && ownerAvailable && !hiddenForOverlay ? remoteBounds : null);
+      setViewport(
+        active && ownerAvailable && !hiddenForOverlay ? remoteBounds : null,
+      );
     }
-  }, [remoteActive, remoteBounds, active, ownerAvailable, hiddenForOverlay, setViewport]);
+  }, [
+    remoteActive,
+    remoteBounds,
+    active,
+    ownerAvailable,
+    hiddenForOverlay,
+    setViewport,
+  ]);
 
   useLayoutEffect(() => {
     if (remoteActive) return () => setViewport(null);
@@ -183,13 +192,7 @@ export function OriginBrowserViewport({
       window.visualViewport?.removeEventListener("scroll", measure);
       setViewport(null);
     };
-  }, [
-    active,
-    ownerAvailable,
-    hiddenForOverlay,
-    setViewport,
-    remoteActive,
-  ]);
+  }, [active, ownerAvailable, hiddenForOverlay, setViewport, remoteActive]);
 
   // Sibling layout can move this slot without changing its own dimensions.
   useLayoutEffect(() => {
