@@ -686,3 +686,28 @@ describe("runtime window label metadata", () => {
     },
   );
 });
+
+describe("startup read sharing", () => {
+  it("shares concurrent reads only until settlement or a change of lock state", async () => {
+    const manager = SettingsManager.getInstance();
+    const invoke = vi.spyOn((globalThis as any).__TAURI__.core, "invoke");
+    await Promise.all([
+      manager.initialize(),
+      manager.loadSettings(),
+      manager.loadSettings(),
+    ]);
+    const reads = () =>
+      invoke.mock.calls.filter(([cmd]) => cmd === "read_app_settings");
+    expect(reads()).toHaveLength(1);
+    await manager.loadSettings();
+    expect(reads()).toHaveLength(2);
+    const stale = manager.loadSettings();
+    manager.invalidateLoadedSettings(true);
+    manager.invalidateLoadedSettings(false);
+    const fresh = manager.loadSettings();
+    expect(fresh).not.toBe(stale);
+    await expect(stale).rejects.toThrow(/lock state/);
+    await fresh;
+    expect(reads()).toHaveLength(4);
+  });
+});

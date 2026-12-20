@@ -87,41 +87,53 @@ function customComponent(node: PassiveSvgNode): LucideIcon {
   Icon.displayName = "CustomLibraryIcon";
   return Icon;
 }
-function buildEntries(data: IconLibraryData): IconLibraryEntry[] {
-  return [
-    ...CONNECTION_ICON_CATALOG.map((definition) => ({
+// A startup tree usually references only a handful of built-ins. Resolve
+// those by key and materialize the ordered picker list only on demand.
+// Each snapshot owns its cache, so lock/reset cannot reuse a custom glyph.
+function createLibrary(state: Omit<IconLibrarySnapshot, "entries">) {
+  const { data } = state;
+  const byKey = new Map<string, IconLibraryEntry>();
+  const custom = data.customIcons.map(entryForCustom);
+  for (const entry of custom) byKey.set(entry.key, entry);
+  const lookup = (key: string): IconLibraryEntry | undefined => {
+    const cached = byKey.get(key);
+    if (cached) return cached;
+    const definition = getConnectionIconDefinition(key);
+    if (!definition) return undefined;
+    const override = data.builtInOverrides[definition.key];
+    const entry: IconLibraryEntry = {
       key: definition.key,
-      kind: "builtin" as const,
-      label: data.builtInOverrides[definition.key]?.label ?? definition.label,
+      kind: "builtin",
+      label: override?.label ?? definition.label,
       originalLabel: definition.label,
-      notes: data.builtInOverrides[definition.key]?.notes ?? "",
+      notes: override?.notes ?? "",
       category: definition.category,
       keywords: definition.keywords,
       icon: definition.icon,
-    })),
-    ...data.customIcons.map((icon) => ({
-      key: icon.key,
-      kind: "custom" as const,
-      label: icon.label,
-      originalLabel: icon.label,
-      notes: icon.notes,
-      category: "custom" as const,
-      keywords: ["custom", "imported"],
-      icon: customComponent(icon.svg),
-    })),
-  ];
+    };
+    byKey.set(definition.key, entry);
+    return entry;
+  };
+  let ordered: IconLibraryEntry[] | undefined;
+  const snapshot: IconLibrarySnapshot = {
+    ...state,
+    get entries() {
+      return (ordered ??= [
+        ...CONNECTION_ICON_CATALOG.map(({ key }) => lookup(key)!),
+        ...custom,
+      ]);
+    },
+  };
+  return { snapshot, lookup };
 }
-let snapshot: IconLibrarySnapshot = {
+
+let { snapshot, lookup } = createLibrary({
   revision: 0,
   ready: false,
   locked: false,
   error: null,
   data: EMPTY_ICON_LIBRARY,
-  entries: buildEntries(EMPTY_ICON_LIBRARY),
-};
-let byKey = new Map(
-  snapshot.entries.map((entry) => [entry.key as string, entry]),
-);
+});
 export const getIconLibrarySnapshot = () => snapshot;
 export function subscribeIconLibrary(callback: () => void): () => void {
   listeners.add(callback);
@@ -139,7 +151,7 @@ export function useIconLibraryRevision(): number {
 export function getRuntimeIconEntry(
   key: string | undefined,
 ): IconLibraryEntry | undefined {
-  return key ? byKey.get(key.trim().toLowerCase()) : undefined;
+  return key ? lookup(key.trim().toLowerCase()) : undefined;
 }
 /** Called only by authoritative settings load/commit/sync and lock lifecycle. */
 export function publishIconLibrary(
@@ -161,17 +173,13 @@ export function publishIconLibrary(
     JSON.stringify(snapshot.data) === JSON.stringify(data)
   )
     return;
-  snapshot = {
+  ({ snapshot, lookup } = createLibrary({
     revision: snapshot.revision + 1,
     ready,
     locked: !!state.locked,
     error,
     data,
-    entries: buildEntries(data),
-  };
-  byKey = new Map(
-    snapshot.entries.map((entry) => [entry.key as string, entry]),
-  );
+  }));
   listeners.forEach((listener) => listener());
 }
 export function assertKnownBuiltInReferences(data: IconLibraryData): void {

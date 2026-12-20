@@ -851,6 +851,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
     const onUpdated = (event: Event) => {
       if (nativeLocked.current) return;
       const detail = (event as CustomEvent<GlobalSettings>).detail;
+      // reloadSettings and local commits already installed this exact object.
+      // Avoid normalizing the entire settings tree and serializing it twice.
+      if (
+        detail === settingsRef.current &&
+        detail === settingsManager.getSettings()
+      )
+        return;
       const incoming = settingsManager.applySettingsSnapshot(detail);
       if (!incoming) return;
       // Skip redundant renders when nothing actually changed (e.g. the

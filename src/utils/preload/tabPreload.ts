@@ -5,6 +5,7 @@ import {
 import { getInvoke } from "../tauri/invoke";
 import { clearAllPreloadCaches } from "./memoryCache";
 import { scheduleIdle } from "./idle";
+import { panelIntent } from "../perf/preloadPlan";
 
 export type PreloadTarget = "documents" | "credentialVault";
 
@@ -47,8 +48,12 @@ export function preloadTab(target: PreloadTarget, force = false): void {
 
 /** Props for a tab button/menu entry: preload on pointer hover and keyboard focus. */
 export function tabIntentHandlers(target: PreloadTarget) {
-  const warm = () => preloadTab(target);
-  return { onPointerEnter: warm, onFocus: warm };
+  const intent = panelIntent(target);
+  const warm = () => {
+    intent.onPointerEnter();
+    preloadTab(target);
+  };
+  return { ...intent, onPointerEnter: warm, onFocus: warm };
 }
 
 /** Warm every registered target once the app has settled. */

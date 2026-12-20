@@ -69,7 +69,7 @@ const ACTIVITY_EVENTS = [
 const BLUR_DEBOUNCE_MS = 250;
 
 export function useAutoLock(config: AutoLockConfig | undefined): void {
-  const enc = useEncryption();
+  const enc = useEncryption("status");
   const lockRef = useRef(enc.lock);
   lockRef.current = enc.lock;
   const unlocked = !!enc.status?.unlocked;

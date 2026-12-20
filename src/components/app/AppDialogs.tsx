@@ -117,6 +117,15 @@ export const AppDialogs: React.FC<AppDialogsProps> = (props) => {
     databaseManager,
   } = props;
 
+  // Delay the two large user-initiated chunks until their first open.
+  // Keep the mounted dialog afterwards so normal close/reset effects run.
+  const [quickMounted, setQuickMounted] = React.useState(false);
+  const [settingsMounted, setSettingsMounted] = React.useState(false);
+  React.useEffect(() => {
+    if (showQuickConnect) setQuickMounted(true);
+    if (showSettings) setSettingsMounted(true);
+  }, [showQuickConnect, showSettings]);
+
   return (
     <>
       {/* TLS review can arrive before a browser's create request resolves. */}
@@ -125,14 +134,16 @@ export const AppDialogs: React.FC<AppDialogsProps> = (props) => {
           tool-tab DatabasePanel; it now mounts inside the ToolPanel via
           the 'database' tool key. */}
 
-      <QuickConnect
-        isOpen={showQuickConnect}
-        onClose={() => setShowQuickConnect(false)}
-        historyEnabled={appSettings.quickConnectHistoryEnabled}
-        history={appSettings.quickConnectHistory ?? []}
-        onClearHistory={clearQuickConnectHistory}
-        onConnect={handleQuickConnectWithHistory}
-      />
+      {(showQuickConnect || quickMounted) && (
+        <QuickConnect
+          isOpen={showQuickConnect}
+          onClose={() => setShowQuickConnect(false)}
+          historyEnabled={appSettings.quickConnectHistoryEnabled}
+          history={appSettings.quickConnectHistory ?? []}
+          onClearHistory={clearQuickConnectHistory}
+          onConnect={handleQuickConnectWithHistory}
+        />
+      )}
 
       <ConfirmDialog
         isOpen={dialogState.isOpen}
@@ -169,48 +180,50 @@ export const AppDialogs: React.FC<AppDialogsProps> = (props) => {
 
       {confirmDialog}
 
-      <FeatureErrorBoundary
-        boundaryKey="settings-dialog"
-        title={t("errorBoundary.settingsCrashed", "Settings crashed")}
-        message={t(
-          "errorBoundary.settingsCrashedDescription",
-          "The settings dialog hit a render error. You can retry without restarting the app.",
-        )}
-      >
-        <SettingsDialog
-          onOpenCredentialVault={
-            props.onOpenCredentialVault
-              ? () => {
-                  setShowSettings(false);
-                  props.onOpenCredentialVault?.();
-                }
-              : undefined
-          }
-          onOpenHardwareKeys={
-            props.onOpenHardwareKeys
-              ? () => {
-                  setShowSettings(false);
-                  props.onOpenHardwareKeys?.();
-                }
-              : undefined
-          }
-          onOpenTrustCenter={
-            props.onOpenTrustCenter
-              ? () => {
-                  setShowSettings(false);
-                  props.onOpenTrustCenter?.();
-                }
-              : undefined
-          }
-          onDatabaseSelect={handleDatabaseSelect}
-          onDatabaseClose={props.handleDatabaseClose}
-          onBeforeCurrentLock={props.onBeforeCurrentLock}
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          initialTab={settingsInitialTab}
-          initialTabNonce={settingsInitialTabNonce}
-        />
-      </FeatureErrorBoundary>
+      {(showSettings || settingsMounted) && (
+        <FeatureErrorBoundary
+          boundaryKey="settings-dialog"
+          title={t("errorBoundary.settingsCrashed", "Settings crashed")}
+          message={t(
+            "errorBoundary.settingsCrashedDescription",
+            "The settings dialog hit a render error. You can retry without restarting the app.",
+          )}
+        >
+          <SettingsDialog
+            onOpenCredentialVault={
+              props.onOpenCredentialVault
+                ? () => {
+                    setShowSettings(false);
+                    props.onOpenCredentialVault?.();
+                  }
+                : undefined
+            }
+            onOpenHardwareKeys={
+              props.onOpenHardwareKeys
+                ? () => {
+                    setShowSettings(false);
+                    props.onOpenHardwareKeys?.();
+                  }
+                : undefined
+            }
+            onOpenTrustCenter={
+              props.onOpenTrustCenter
+                ? () => {
+                    setShowSettings(false);
+                    props.onOpenTrustCenter?.();
+                  }
+                : undefined
+            }
+            onDatabaseSelect={handleDatabaseSelect}
+            onDatabaseClose={props.handleDatabaseClose}
+            onBeforeCurrentLock={props.onBeforeCurrentLock}
+            isOpen={showSettings}
+            onClose={() => setShowSettings(false)}
+            initialTab={settingsInitialTab}
+            initialTabNonce={settingsInitialTabNonce}
+          />
+        </FeatureErrorBoundary>
+      )}
 
       {showDiagnostics && diagnosticsConnection && (
         <ConnectionDiagnostics

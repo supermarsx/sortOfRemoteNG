@@ -1079,6 +1079,7 @@ export class SettingsManager {
   private storageLocked = false;
   /** The in-flight (or last) load promise, awaited by `ensureLoaded()`. */
   private loadPromise: Promise<GlobalSettings> | null = null;
+  private pendingRead: Promise<GlobalSettings> | null = null;
 
   /**
    * Retrieves the singleton instance of the manager.
@@ -1103,9 +1104,14 @@ export class SettingsManager {
    * Loads settings from persistent storage.
    * @returns {Promise<GlobalSettings>} Resolves with saved settings; rejects locked or failed reads.
    */
-  async loadSettings(): Promise<GlobalSettings> {
-    const promise = this.doLoadSettings();
-    this.loadPromise = promise;
+  loadSettings(): Promise<GlobalSettings> {
+    // The provider, shell and lifecycle mount together. Share only a pending
+    // read, never a settled result or a read from before a native lock.
+    if (this.pendingRead) return this.pendingRead;
+    const promise = this.doLoadSettings().finally(() => {
+      if (this.pendingRead === promise) this.pendingRead = null;
+    });
+    this.pendingRead = this.loadPromise = promise;
     return promise;
   }
 
@@ -1115,6 +1121,7 @@ export class SettingsManager {
     this.storageLocked = locked;
     this.loaded = false;
     this.loadPromise = null;
+    this.pendingRead = null;
     this.settings = { ...DEFAULT_SETTINGS };
     publishIconLibrary(undefined, { ready: false, locked });
   }
@@ -2327,9 +2334,11 @@ export class SettingsManager {
    */
   async initialize(): Promise<void> {
     await this.loadSettings();
-    await this.loadActionLog();
-    await this.loadPerformanceMetrics();
-    await this.loadCustomScripts();
+    await Promise.all([
+      this.loadActionLog(),
+      this.loadPerformanceMetrics(),
+      this.loadCustomScripts(),
+    ]);
 
     // Auto-benchmark if enabled
     if (this.settings.autoBenchmarkIterations) {

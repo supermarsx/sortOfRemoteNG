@@ -9,7 +9,7 @@ import { setLockState, registerCache } from "../../src/utils/perf/safety";
 import { schedulePreload } from "../../src/utils/perf/preloadScheduler";
 import { panelIntent } from "../../src/utils/perf/preloadPlan";
 import PerfOverlay from "../../src/components/debug/PerfOverlay";
-import { setPerfEnabled } from "../../src/utils/perf/metrics";
+import { setPerfEnabled, startupTimeline } from "../../src/utils/perf/metrics";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({
@@ -229,6 +229,20 @@ describe("A8 intent preload + lock", () => {
 });
 
 describe("A8 PerfOverlay reachability", () => {
+  it("reports the first occurrence of each startup phase in timeline order", () => {
+    expect(startupTimeline([])).toEqual([]);
+    const timeline = startupTimeline([
+      { name: "sorng:startup:request", startTime: 50 },
+      { name: "sorng:scope:tab:start", startTime: 60 },
+      { name: "sorng:startup:request", startTime: 65 },
+      { name: "sorng:startup:module", startTime: 105 },
+    ]);
+    expect(timeline).toEqual([
+      { phase: "request", navigationMs: 50, deltaMs: 50 },
+      { phase: "module", navigationMs: 105, deltaMs: 55 },
+    ]);
+  });
+
   it("renders nothing without the flag, counters with it; installs __sorngPerf", () => {
     setPerfEnabled(false);
     const off = render(<PerfOverlay />);

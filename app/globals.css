@@ -6,6 +6,7 @@
 @import "../src/styles/base.css";
 @import "./styles/theme-variables.css";
 @import "./styles/app-shell.css";
+@import "./styles/launch.css";
 @import "./styles/scrollbar.css";
 @import "./styles/form-controls.css";
 @import "./styles/tooltip-editor.css";

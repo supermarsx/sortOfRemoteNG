@@ -1,3 +1,4 @@
+import { perfMark } from "./utils/perf/metrics";
 import { uniqueSessionsById } from "./utils/session/uniqueSessions";
 import { useSecureClipboardConfig } from "./hooks/security/useSecureClipboardConfig";
 import { requestInPlaceSshReconnect } from "./utils/ssh/sshReconnectEvent";
@@ -172,6 +173,18 @@ const PerfOverlay =
     ? dynamic(() => import("./components/debug/PerfOverlay"), { ssr: false })
     : null;
 
+function initialLayout(settings: GlobalSettings): TabLayout {
+  const saved = settings.tabLayoutState;
+  return buildTabLayout(saved?.mode ?? settings.defaultTabLayout ?? "tabs", [], {
+    customCols: saved?.customCols,
+    customRows: saved?.customRows,
+  });
+}
+
+function layoutKey(layout: TabLayout): string {
+  return JSON.stringify([layout.mode, layout.customCols, layout.customRows]);
+}
+
 const TRAY_QUIT_REQUESTED_EVENT = "tray-quit-requested";
 
 /**
@@ -218,19 +231,10 @@ const AppContent: React.FC = () => {
   const [pendingLaunchConnectionId, setPendingLaunchConnectionId] = useState<
     string | null
   >(null);
-  const [tabLayout, setTabLayout] = useState<TabLayout>(() => {
-    // Initialize from persisted settings so the user's preferred
-    // tiling mode (and custom grid dimensions) survive restarts.
-    const initial = settingsManager.getSettings();
-    const persisted = initial.tabLayoutState;
-    const mode: TabLayoutMode = (persisted?.mode ??
-      initial.defaultTabLayout ??
-      "tabs") as TabLayoutMode;
-    return buildTabLayout(mode, [], {
-      customCols: persisted?.customCols,
-      customRows: persisted?.customRows,
-    });
-  });
+  const [tabLayout, setTabLayout] = useState<TabLayout>(() =>
+    initialLayout(settingsManager.getSettings()),
+  );
+  const lastPersistedTabLayoutRef = useRef<string | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(320); // sidebar width in pixels
   // isResizing state is in useResizeHandlers hook
   const [sidebarPosition, setSidebarPosition] = useState<"left" | "right">(
@@ -267,7 +271,10 @@ const AppContent: React.FC = () => {
   const lastWorkAtRef = useRef<number>(Date.now());
   const hasUnsavedWorkRef = useRef(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [appReady, setAppReady] = useState(false);
+  const handleSplashComplete = useCallback(() => {
+    perfMark("startup:splash-dismissed");
+    setShowSplash(false);
+  }, []);
   const closingMainRef = useRef(false);
   const pendingCloseRef = useRef<(() => void) | null>(null);
   const awaitingCloseConfirmRef = useRef(false);
@@ -334,6 +341,8 @@ const AppContent: React.FC = () => {
         setShowDatabasePanel(visible);
       }, []),
     });
+
+  const appReady = isInitialized;
 
   // Extracted hooks
   const {
@@ -518,13 +527,6 @@ const AppContent: React.FC = () => {
     openDatabases: () => toolShowSetters.current.database(true),
     openQuickConnect: () => setShowQuickConnect(true),
   });
-
-  // Track when app is fully initialized
-  useEffect(() => {
-    if (isInitialized && !appReady) {
-      setAppReady(true);
-    }
-  }, [isInitialized, appReady]);
 
   // Restore frontend tabs for backend RDP sessions that survived a reload.
   // Runs once on startup — checks list_rdp_sessions for connected sessions
@@ -737,18 +739,13 @@ const AppContent: React.FC = () => {
         customRows: current.customRows,
       });
     });
-  }, [visibleSessions, activeSessionId]);
+  }, [visibleSessions, activeSessionId, tabLayout.mode]);
 
-  // Persist the tiling mode (and custom-grid dimensions, if any)
-  // whenever they change. Positions are derived, so we don't store
-  // them — saves are cheap and the next start can rebuild deterministically.
-  const lastPersistedTabLayoutRef = useRef<string>("");
+  // Persist only user changes after preferences have arrived. On a cold
+  // launch the first render still has defaults, even for a saved custom grid.
   useEffect(() => {
-    const snapshot = JSON.stringify({
-      mode: tabLayout.mode,
-      customCols: tabLayout.customCols,
-      customRows: tabLayout.customRows,
-    });
+    if (!appSettingsLoaded || lastPersistedTabLayoutRef.current === null) return;
+    const snapshot = layoutKey(tabLayout);
     if (snapshot === lastPersistedTabLayoutRef.current) return;
     lastPersistedTabLayoutRef.current = snapshot;
     settingsManager
@@ -769,12 +766,7 @@ const AppContent: React.FC = () => {
         { silent: true },
       )
       .catch(console.error);
-  }, [
-    tabLayout.mode,
-    tabLayout.customCols,
-    tabLayout.customRows,
-    settingsManager,
-  ]);
+  }, [appSettingsLoaded, tabLayout, settingsManager]);
 
   // SessionTabs' "Split Right" / "Split Down" context menu items
   // dispatch `split-session` CustomEvents — wire them here so the
@@ -1336,11 +1328,22 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
+    const applySettings = (settings: GlobalSettings) => {
+      if (lastPersistedTabLayoutRef.current === null) {
+        const layout = initialLayout(settings);
+        const key = layoutKey(layout);
+        lastPersistedTabLayoutRef.current = key;
+        setTabLayout((previous) =>
+          layoutKey(previous) === key ? previous : layout,
+        );
+      }
+      setAppSettings(settings);
+    };
     settingsManager
       .loadSettings()
       .then((settings) => {
         if (isMounted) {
-          setAppSettings(settings);
+          applySettings(settings);
         }
       })
       .catch(console.error)
@@ -1351,7 +1354,7 @@ const AppContent: React.FC = () => {
     const handleSettingsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<GlobalSettings>).detail;
       if (detail) {
-        setAppSettings(detail);
+        applySettings(detail);
         // Keep the document text direction in sync with the RTL setting.
         if (typeof document !== "undefined") {
           document.documentElement.dir = detail.rtlLayout ? "rtl" : "ltr";
@@ -1741,7 +1744,13 @@ const AppContent: React.FC = () => {
   // command restores a hidden main window before disabling the icon, so a
   // cross-window settings update cannot strand the application.
   useEffect(() => {
-    if (!appSettingsLoaded || typeof window === "undefined") return;
+    // First application belongs to the launch policy below. Subsequent
+    // preference changes still use the serialized tray command queue.
+    if (
+      !startupWindowAppliedRef.current ||
+      !appSettingsLoaded ||
+      typeof window === "undefined"
+    ) return;
     const isTauri = Boolean(
       (window as any).__TAURI__ || (window as any).__TAURI_INTERNALS__,
     );
@@ -1792,6 +1801,7 @@ const AppContent: React.FC = () => {
           currentWindow,
           () => invoke("close_splash"),
         );
+        perfMark("startup:window-applied");
       } catch (error) {
         console.error("Failed to apply startup window behavior:", error);
         // Best effort escape hatch: never leave only the splash visible.
@@ -1947,7 +1957,7 @@ const AppContent: React.FC = () => {
             isLoading={!isInitialized}
             progress={initProgress}
             status={initStatus}
-            onLoadComplete={() => setShowSplash(false)}
+            onLoadComplete={handleSplashComplete}
           />
         )}
         {!isSessionFullscreen && (

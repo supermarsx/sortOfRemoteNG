@@ -6,11 +6,11 @@ import { preloadCredentialVault } from "../security/credentialVaultCache";
 import {
   ensurePreloadLockListener,
   registerTabPreloader,
-  warmTabsWhenIdle,
+  preloadTab,
 } from "../../utils/preload/tabPreload";
 import { clearAllPreloadCaches } from "../../utils/preload/memoryCache";
 import { registerCache } from "../../utils/perf/safety";
-import { shouldWarmChunksAtIdle } from "../../utils/perf/preloadScheduler";
+import { schedulePreload } from "../../utils/perf/preloadScheduler";
 
 /**
  * Registers the Documents and Credential Vault warmers, then warms them once
@@ -35,33 +35,19 @@ export function useTabPreloaders(enabled = true): void {
     const offPerfCache = registerCache("preload", {
       clear: clearAllPreloadCaches,
     });
-    // Warm the lazily loaded chunks too: the tab then mounts without a network
-    // or parse stall.
-    // (Not under `next dev`: each import compiles the panel graph on demand.)
-    const chunks = () => {
-      if (!shouldWarmChunksAtIdle()) return;
-      void import("../../components/documents/DocumentsWorkspace").catch(
-        () => undefined,
-      );
-      void import("../../components/security/DatabaseCredentialVault").catch(
-        () => undefined,
-      );
-    };
+    // Code warms separately through the sequential startup plan. A data
+    // refresh must never import both workspaces or trigger a dev compile.
     const offDocuments = registerTabPreloader("documents", async () => {
-      chunks();
       await Promise.all([
         preloadDocuments(latest.current.documents),
         preloadDocuments(latest.current.appStore),
       ]);
     });
     const offVault = registerTabPreloader("credentialVault", async () => {
-      chunks();
       const api = latest.current.credentialVault;
       if (api) await preloadCredentialVault(api);
     });
-    const offIdle = warmTabsWhenIdle();
     return () => {
-      offIdle();
       offDocuments();
       offVault();
       offPerfCache();
@@ -78,6 +64,23 @@ export function useTabPreloaders(enabled = true): void {
   const appKey = appStore?.scope ? "app" : "";
   useEffect(() => {
     if (!enabled || (!vaultKey && !documentsKey && !appKey)) return;
-    return warmTabsWhenIdle(5000);
+    // A requestIdleCallback timeout is a deadline, not a startup delay.
+    // Coalesce initial scope changes and cancel obsolete work on lock/switch.
+    let cancel: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      cancel = schedulePreload({
+        id: "workspace-data",
+        priority: 3,
+        requires: "unlocked",
+        run: () => {
+          if (documentsKey || appKey) preloadTab("documents", true);
+          if (vaultKey) preloadTab("credentialVault", true);
+        },
+      });
+    }, 3000);
+    return () => {
+      clearTimeout(timer);
+      cancel?.();
+    };
   }, [enabled, vaultKey, documentsKey, appKey]);
 }

@@ -120,6 +120,26 @@ beforeEach(() => {
 });
 
 describe("useEncryption", () => {
+  it("shares mount status without pulling audit history into lock controls", async () => {
+    invokeImpl = makeInvoke(async (command) =>
+      command === "encryption_status" ? sampleStatus : zeroLockout,
+    );
+    const { result } = renderHook(() => ({
+      guard: useEncryption("status"),
+      shortcut: useEncryption("status"),
+      screen: useEncryption("unlock"),
+    }));
+    await waitFor(() => expect(result.current.screen.loading).toBe(false));
+    const calls = () => invokeImpl.mock.calls.map(([cmd]) => cmd);
+    expect(calls().filter((c) => c === "encryption_status")).toHaveLength(1);
+    expect(
+      calls().filter((c) => c === "encryption_lockout_state"),
+    ).toHaveLength(1);
+    expect(calls()).not.toContain("encryption_audit_read");
+    await act(() => result.current.guard.refresh());
+    expect(calls().filter((c) => c === "encryption_status")).toHaveLength(2);
+  });
+
   it("fetches status on mount and exposes it", async () => {
     invokeImpl = makeInvoke(async (cmd) => {
       if (cmd === "encryption_status") return sampleStatus;

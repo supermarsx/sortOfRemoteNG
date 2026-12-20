@@ -114,9 +114,37 @@ export function resetPerf(): void {
   activeScopes.clear();
 }
 
+// Report on demand so collecting startup marks never schedules extra work.
+// Navigation time starts at the webview time origin, excluding native boot.
+export function startupTimeline(
+  marks: readonly Pick<PerformanceEntry, "name" | "startTime">[] =
+    globalThis.performance?.getEntriesByType?.("mark") ?? [],
+) {
+  const prefix = "sorng:startup:";
+  const seen = new Set<string>();
+  const rows = [];
+  let previous = 0;
+  for (const { name, startTime } of marks) {
+    if (!name.startsWith(prefix) || seen.has(name)) continue;
+    seen.add(name);
+    rows.push({
+      phase: name.slice(prefix.length),
+      navigationMs: Math.round(startTime),
+      deltaMs: Math.round(startTime - previous),
+    });
+    previous = startTime;
+  }
+  return rows;
+}
+
 function installConsole(): void {
   if (typeof window === "undefined") return;
   (window as unknown as Record<string, unknown>).__sorngPerf = {
+    startup: () => {
+      const timeline = startupTimeline();
+      console.table(timeline);
+      return timeline;
+    },
     report: printPerfReport,
     data: perfReport,
     reset: resetPerf,

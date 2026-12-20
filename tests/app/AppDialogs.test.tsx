@@ -152,9 +152,11 @@ describe("AppDialogs", () => {
     expect(screen.queryByTestId("collection-selector")).not.toBeInTheDocument();
   });
 
-  it("shows SettingsDialog when showSettings is true", () => {
-    render(<AppDialogs {...makeProps({ showSettings: true })} />);
-    expect(screen.getByTestId("settings-dialog")).toBeInTheDocument();
+  it("shows SettingsDialog on first open after a closed startup", async () => {
+    const { rerender } = render(<AppDialogs {...makeProps({})} />);
+    expect(screen.queryByTestId("settings-dialog")).not.toBeInTheDocument();
+    rerender(<AppDialogs {...makeProps({ showSettings: true })} />);
+    expect(await screen.findByTestId("settings-dialog")).toBeInTheDocument();
   });
 
   it("shows ConnectionDiagnostics when showDiagnostics and diagnosticsConnection exist", async () => {
@@ -204,12 +206,12 @@ describe("AppDialogs", () => {
     expect(screen.queryByTestId("auto-lock")).not.toBeInTheDocument();
   });
 
-  it("calls setShowSettings(false) when closing SettingsDialog", () => {
+  it("calls setShowSettings(false) when closing SettingsDialog", async () => {
     const setShowSettings = vi.fn();
     render(
       <AppDialogs {...makeProps({ showSettings: true, setShowSettings })} />,
     );
-    fireEvent.click(screen.getByText("close-settings"));
+    fireEvent.click(await screen.findByText("close-settings"));
     expect(setShowSettings).toHaveBeenCalledWith(false);
   });
 });

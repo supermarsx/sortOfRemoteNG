@@ -340,8 +340,13 @@ describe("useAppLifecycle", () => {
     });
 
     expect(mockSettingsManager.initialize).toHaveBeenCalled();
-    expect(mockThemeManager.loadSavedTheme).toHaveBeenCalled();
-    expect(mockThemeManager.injectThemeCSS).toHaveBeenCalled();
+    expect(mockThemeManager.loadSavedTheme).toHaveBeenCalledWith({
+      theme: "dark",
+      colorScheme: "blue",
+      customAccent: undefined,
+    });
+    expect(mockThemeManager.injectThemeCSS).not.toHaveBeenCalled();
+    expect(mockThemeManager.applyTheme).not.toHaveBeenCalled();
   });
 
   it("reattaches database tracking after retained-state effect teardown without initializing or restoring twice", async () => {

@@ -253,6 +253,15 @@ describe("startup quiescence", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 500));
     });
+    const startupCalls = (globalThis as any).__inv as string[];
+    expect(
+      startupCalls.filter((cmd) => cmd === "read_app_settings"),
+    ).toHaveLength(1);
+    expect(startupCalls).not.toContain("write_app_settings");
+    expect(startupCalls).not.toContain("encryption_audit_read");
+    expect(
+      startupCalls.filter((cmd) => cmd === "encryption_lockout_state"),
+    ).toHaveLength(1);
     const N = Number(process.env.NSESS ?? 6);
     const mk = (i: number, proto: string) => ({
       id: "sess-" + i,

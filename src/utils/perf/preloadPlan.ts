@@ -21,6 +21,9 @@ import {
 } from "./preloadScheduler";
 
 export const PANEL_CHUNKS = {
+  documents: () => import("../../components/documents/DocumentsWorkspace"),
+  credentialVault: () =>
+    import("../../components/security/DatabaseCredentialVault"),
   settings: () => import("../../components/SettingsDialog"),
   quickConnect: () => import("../../components/connection/QuickConnect"),
   sessionManager: () =>
@@ -55,6 +58,8 @@ export const IDLE_WARMUP_PANELS: readonly PanelId[] = [
   "quickConnect",
   "importExport",
   "proxyMenu",
+  "documents",
+  "credentialVault",
 ];
 
 const intentHandlers = new Map<PanelId, ReturnType<typeof preloadOnIntent>>();

@@ -176,7 +176,26 @@ export interface UseEncryption {
   clearAudit: () => Promise<void>;
 }
 
-export function useEncryption(): UseEncryption {
+type EncryptionView = "status" | "unlock" | "full";
+
+// Only mount effects in the same JS turn can share a status request. A
+// manual refresh, lock notification or unlock always reads native state anew.
+const readStatus = async (): Promise<EncryptionStatus | null> => {
+  const inv = await getInvoke();
+  return inv ? (inv as InvokeFn)<EncryptionStatus>("encryption_status") : null;
+};
+let mountRead: ReturnType<typeof readStatus> | undefined;
+function initialStatus() {
+  if (!mountRead) {
+    mountRead = readStatus();
+    queueMicrotask(() => {
+      mountRead = undefined;
+    });
+  }
+  return mountRead;
+}
+
+export function useEncryption(view: EncryptionView = "full"): UseEncryption {
   const [status, setStatus] = useState<EncryptionStatus | null>(null);
   const [lifecycleRevision, setLifecycleRevision] = useState(0);
   const [lockout, setLockout] = useState<LockoutSnapshot | null>(null);
@@ -185,19 +204,12 @@ export function useEncryption(): UseEncryption {
   const [error, setError] = useState<string | null>(null);
   const statusGeneration = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const updateStatus = useCallback(async (initial: boolean) => {
     const generation = ++statusGeneration.current;
     setLoading(true);
     setError(null);
     try {
-      const inv = await getInvoke();
-      if (!inv) {
-        if (generation === statusGeneration.current) setStatus(null);
-        return;
-      }
-      const next = await (inv as InvokeFn)<EncryptionStatus>(
-        "encryption_status",
-      );
+      const next = await (initial ? initialStatus() : readStatus());
       if (generation === statusGeneration.current) setStatus(next);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -209,6 +221,8 @@ export function useEncryption(): UseEncryption {
       if (generation === statusGeneration.current) setLoading(false);
     }
   }, []);
+
+  const refresh = useCallback(() => updateStatus(false), [updateStatus]);
 
   const refreshLockout = useCallback(async () => {
     try {
@@ -248,10 +262,10 @@ export function useEncryption(): UseEncryption {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    void refreshLockout();
-    void refreshAudit();
-  }, [refresh, refreshLockout, refreshAudit]);
+    void updateStatus(true);
+    if (view !== "status") void refreshLockout();
+    if (view === "full") void refreshAudit();
+  }, [updateStatus, refreshLockout, refreshAudit, view]);
 
   // Subscribe to cross-window unlock/lock broadcasts so secondary
   // windows refresh status without polling. The dynamic import keeps
@@ -267,7 +281,7 @@ export function useEncryption(): UseEncryption {
         unlistenUnlocked = await mod.listen(ENCRYPTION_EVENT_UNLOCKED, () => {
           setLifecycleRevision((revision) => revision + 1);
           void refresh();
-          void refreshLockout();
+          if (view !== "status") void refreshLockout();
         });
         if (cancelled) {
           unlistenUnlocked();
@@ -287,7 +301,7 @@ export function useEncryption(): UseEncryption {
       unlistenUnlocked?.();
       unlistenLocked?.();
     };
-  }, [refresh, refreshLockout]);
+  }, [refresh, refreshLockout, view]);
 
   // Live-update the cool-down every 250 ms while one is active. Stops
   // ticking when remainingCooldownMs hits zero so the hook isn't a

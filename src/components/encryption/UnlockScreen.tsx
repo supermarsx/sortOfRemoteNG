@@ -104,7 +104,7 @@ export const UnlockScreen: React.FC<UnlockScreenProps> = ({
   onUnlocked,
   labels: labelOverrides,
 }) => {
-  const enc = useEncryption();
+  const enc = useEncryption("unlock");
   const labels: Labels = useMemo(
     () => ({ ...DEFAULT_LABELS, ...(labelOverrides ?? {}) }),
     [labelOverrides],

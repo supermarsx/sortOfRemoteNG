@@ -28,7 +28,7 @@ interface GuardOptions {
 
 /** Every app window blocks immediately on native lock; only main initiates a durable lock. */
 export function useGlobalEncryptionGuard(options: GuardOptions) {
-  const enc = useEncryption();
+  const enc = useEncryption("status");
   const { settingsReady, settings } = useSettings();
   const policyRef = useRef(settings.autoLock);
   policyRef.current = settings.autoLock;

@@ -159,6 +159,16 @@ function fixture(
 }
 
 describe("database startup intent", () => {
+  it("does not rewrite an unchanged open set on every launch", async () => {
+    const f = fixture();
+    f.saved.lastOpenedCollectionId = "active";
+    const task = f.start();
+    await task.restore;
+    expect(f.settings.saveSettings).not.toHaveBeenCalled();
+    expect(f.loadData).toHaveBeenCalledExactlyOnceWith("active");
+    task.dispose();
+  });
+
   it("migrates the legacy active ID but treats explicit empty/invalid new records as authoritative", () => {
     expect(readDatabaseOpenSet({ lastOpenedCollectionId: "old" })).toEqual({
       version: 1,

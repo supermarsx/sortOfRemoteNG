@@ -1,3 +1,5 @@
+import { perfMark } from "../../utils/perf/metrics";
+import { migrateIndexedDbToFiles } from "../../utils/connection/indexedDbMigration";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useConnections } from "../../contexts/useConnections";
@@ -174,6 +176,7 @@ export const useAppLifecycle = ({
   const initializeApp = useCallback(async () => {
     if (initStarted.current) return;
     initStarted.current = true;
+    perfMark("startup:begin");
 
     const safeMode = consumeSafeMode();
     safeModeRef.current = safeMode;
@@ -185,29 +188,26 @@ export const useAppLifecycle = ({
       // Phase 1: Settings (must come first — everything else depends on it)
       setInitStatus("Loading settings...");
       console.log("Initializing app...");
-      await settingsManager.initialize();
-      if (!mountedRef.current) return;
-      // Backend unclean-exit safe mode (fails open); gates restore/preloads.
-      await loadSafeModeStatus();
+      // Safe-mode detection is independent of preferences. Both must settle
+      // before any restore, migration or background work can start.
+      await Promise.all([settingsManager.initialize(), loadSafeModeStatus()]);
       if (!mountedRef.current) return;
       const settings = settingsManager.getSettings();
       setInitProgress(25);
+      perfMark("startup:preferences");
       console.log("Settings manager initialized");
 
       // Phase 2: Theme, language, and crash detection — all independent, run in parallel
       setInitStatus("Applying theme...");
       const parallelTasks: Promise<void>[] = [];
 
-      // Theme loading
       parallelTasks.push(
-        themeManager.loadSavedTheme().then(() => {
-          themeManager.injectThemeCSS();
-          themeManager.applyTheme(
-            settings.theme,
-            settings.colorScheme,
-            settings.useCustomAccent ? settings.primaryAccentColor : undefined,
-          );
-          console.log("Theme manager initialized");
+        themeManager.loadSavedTheme({
+          theme: settings.theme,
+          colorScheme: settings.colorScheme,
+          customAccent: settings.useCustomAccent
+            ? settings.primaryAccentColor
+            : undefined,
         }),
       );
 
@@ -278,6 +278,7 @@ export const useAppLifecycle = ({
       await Promise.all(parallelTasks);
       if (!mountedRef.current) return;
       setInitProgress(60);
+      perfMark("startup:appearance");
 
       // Phase 2.5: One-shot IndexedDB → file migration. Idempotent
       // and cheap on the no-op fast path (just probes the index).
@@ -286,8 +287,6 @@ export const useAppLifecycle = ({
       // `databaseManager.getAllDatabases()` is called.
       if (!safeMode) {
         try {
-          const { migrateIndexedDbToFiles } =
-            await import("../../utils/connection/indexedDbMigration");
           const report = await migrateIndexedDbToFiles();
           if (report.migrated > 0 || report.failed > 0) {
             settingsManager.logAction(
@@ -313,6 +312,7 @@ export const useAppLifecycle = ({
 
       // Phase 3: Collection loading — skipped in safe mode (show collection selector instead)
       setInitStatus("Loading connections...");
+      perfMark("startup:restore");
       if (safeMode) {
         console.log("Safe mode: skipping auto-open collection");
         setShowDatabasePanel(true);
@@ -322,6 +322,7 @@ export const useAppLifecycle = ({
       // Effect cleanup/re-setup may occur while initialization is awaiting restore.
       if (!databaseStartupRef.current) attachDatabaseStartup(false);
       setInitProgress(100);
+      perfMark("startup:ready");
       setInitStatus("Ready!");
 
       initializedRef.current = true;

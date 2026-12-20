@@ -79,6 +79,20 @@ export function startDatabaseStartupSession({
       .catch(() => undefined)
       .then(async () => {
         if (!live()) return;
+        // Recheck inside the serialized queue so a preceding write or a
+        // change from another window cannot turn this into a stale no-op.
+        const saved = settings.getSettings();
+        const open = saved.databaseOpenSet;
+        if (
+          open?.version === next.version &&
+          open.activeDatabaseId === next.activeDatabaseId &&
+          saved.lastOpenedCollectionId ===
+            (next.activeDatabaseId ?? undefined) &&
+          Array.isArray(open.databaseIds) &&
+          open.databaseIds.length === next.databaseIds.length &&
+          next.databaseIds.every((id, index) => open.databaseIds[index] === id)
+        )
+          return;
         await settings.saveSettings(
           {
             databaseOpenSet: next,

@@ -497,24 +497,39 @@ export class ThemeManager {
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
   }
 
-  async loadSavedTheme(): Promise<void> {
-    // Load persisted custom themes and color schemes
-    this.customThemes =
-      (await IndexedDbService.getItem<Record<string, ThemeConfig>>(
+  async loadSavedTheme(preferences?: {
+    theme: Theme;
+    colorScheme: ColorScheme;
+    customAccent?: string;
+  }): Promise<void> {
+    const [themes, schemes] = await Promise.all([
+      IndexedDbService.getItem<Record<string, ThemeConfig>>(
         this.customThemesKey,
-      )) ?? {};
-    this.customColorSchemes =
-      (await IndexedDbService.getItem<Record<string, Record<string, string>>>(
+      ),
+      IndexedDbService.getItem<Record<string, Record<string, string>>>(
         this.customSchemesKey,
-      )) ?? {};
-
+      ),
+    ]);
+    this.customThemes = themes ?? {};
+    this.customColorSchemes = schemes ?? {};
     this.injectThemeCSS();
 
-    const savedTheme =
-      (await IndexedDbService.getItem<Theme>("mremote-theme")) ?? "dark";
-    const savedColorScheme =
-      (await IndexedDbService.getItem<ColorScheme>("mremote-color-scheme")) ??
-      "blue";
+    // Main-window startup already has authoritative preferences. Applying
+    // legacy values first rewrites both keys and broadcasts a transient theme.
+    if (preferences) {
+      this.applyTheme(
+        preferences.theme,
+        preferences.colorScheme,
+        preferences.customAccent,
+      );
+      return;
+    }
+    const [theme, scheme] = await Promise.all([
+      IndexedDbService.getItem<Theme>("mremote-theme"),
+      IndexedDbService.getItem<ColorScheme>("mremote-color-scheme"),
+    ]);
+    const savedTheme = theme ?? "dark";
+    const savedColorScheme = scheme ?? "blue";
 
     // Validate saved values - migrate invalid values to defaults
     const validTheme = this.getAllThemes()[savedTheme] ? savedTheme : "dark";

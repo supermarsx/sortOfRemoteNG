@@ -27,6 +27,23 @@ beforeEach(() => {
 });
 
 describe("ThemeManager", () => {
+  it("loads both custom catalogs together and paints only the authoritative startup theme", async () => {
+    const manager = ThemeManager.getInstance();
+    const apply = vi.spyOn(manager, "applyTheme");
+    const inject = vi.spyOn(manager, "injectThemeCSS");
+    const loading = manager.loadSavedTheme({
+      theme: "light",
+      colorScheme: "green",
+    });
+    expect(IndexedDbService.getItem).toHaveBeenCalledTimes(2);
+    await loading;
+    expect(IndexedDbService.getItem).toHaveBeenCalledTimes(2);
+    expect(IndexedDbService.setItem).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenCalledExactlyOnceWith("light", "green", undefined);
+    expect(inject).toHaveBeenCalledOnce();
+    expect(document.body.classList.contains("theme-light")).toBe(true);
+  });
+
   it("updates native control scheme for built-in, custom and synced theme surfaces", async () => {
     const manager = ThemeManager.getInstance();
     manager.applyThemeFromSync("dark", "blue");
