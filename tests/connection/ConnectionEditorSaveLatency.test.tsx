@@ -388,7 +388,8 @@ describe("save consistency", () => {
   const small = () => library(30);
 
   it("reports a failed background write after an optimistic close and keeps the row", async () => {
-    fixture.save.mockReset().mockRejectedValue(new Error("Disk is full"));
+    const write = deferred();
+    fixture.save.mockReset().mockImplementation(() => write.promise);
     const { onClose } = mount(small());
     fireEvent.change(await screen.findByTestId("editor-name"), {
       target: { value: "Unsaved server" },
@@ -397,7 +398,19 @@ describe("save consistency", () => {
       target: { value: "unsaved.example" },
     });
     fireEvent.click(screen.getByTestId("editor-save"));
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    // Synchronize on the actual write boundary. Closing must precede even a
+    // pending write, and the later rejection must reach the detached caller.
+    await waitFor(() => expect(fixture.save).toHaveBeenCalledTimes(1), {
+      timeout: 3_000,
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(
+      fixture.save.mock.invocationCallOrder[0],
+    );
+    await act(async () => {
+      write.reject(new Error("Disk is full"));
+      await write.promise.catch(() => undefined);
+    });
     await waitFor(() =>
       expect(fixture.toast.error).toHaveBeenCalledWith(
         "Connection was not saved. Disk is full",
