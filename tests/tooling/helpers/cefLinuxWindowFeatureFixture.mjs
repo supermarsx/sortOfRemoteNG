@@ -156,7 +156,9 @@ export function actualFeatureSource(root) {
   let producer = codeTreeDigest(rows);
   assert(
     [
-      WINDOWS_READER_PRODUCER, CURRENT_MAC_IMAGE_PRODUCER, CURRENT_MAC_GCS_BINDING_PRODUCER,
+      WINDOWS_READER_PRODUCER,
+      CURRENT_MAC_IMAGE_PRODUCER,
+      CURRENT_MAC_GCS_BINDING_PRODUCER,
       CURRENT_MAC_SNAPSHOT_PRODUCER,
       CURRENT_AVF_COMPAT_PRODUCER,
       PREVIOUS_FEATURE_PRODUCER,
@@ -194,7 +196,15 @@ export function actualFeatureSource(root) {
   assert.equal(offset, output.length);
   // The newest reviewed layer is rewound here so every older layer keeps its
   // own "current producer" contract.
-  if ([WINDOWS_READER_PRODUCER, CURRENT_MAC_IMAGE_PRODUCER, CURRENT_MAC_GCS_BINDING_PRODUCER, CURRENT_MAC_SNAPSHOT_PRODUCER, CURRENT_AVF_COMPAT_PRODUCER].includes(producer)) {
+  if (
+    [
+      WINDOWS_READER_PRODUCER,
+      CURRENT_MAC_IMAGE_PRODUCER,
+      CURRENT_MAC_GCS_BINDING_PRODUCER,
+      CURRENT_MAC_SNAPSHOT_PRODUCER,
+      CURRENT_AVF_COMPAT_PRODUCER,
+    ].includes(producer)
+  ) {
     ({ rows, files } = beforeAvfCompatDataForHistory(rows, files));
     producer = codeTreeDigest(rows);
   }
