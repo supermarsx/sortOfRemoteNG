@@ -18646,15 +18646,19 @@ test("Windows image whole-file history rejects unrelated reader or producer chan
   const featureRoot = (await reviewedFeatureFixture(ROOT)).root;
   const { withoutWindowsImageOrigin } =
     await import("./helpers/cefWindowsImageProducerRows.mjs");
-  const current = execFileSync(
+  const { beforeReaderFile } =
+    await import("./helpers/cefWindowsReaderHistory.mjs");
+  const file = "scripts/lib/cef-windows-arm-sdk-origin.mjs";
+  const bytes = execFileSync(
     "git",
-    ["cat-file", "blob", "HEAD:scripts/lib/cef-windows-arm-sdk-origin.mjs"],
+    ["cat-file", "blob", "HEAD:" + file],
     {
       cwd: featureRoot,
       timeout: 10000,
       windowsHide: true,
     },
-  ).toString();
+  );
+  const current = beforeReaderFile(bytes, file).toString();
   assert.equal(
     sha(withoutWindowsImageOrigin(current)),
     "4bca898b94165d8c3cfc313326069fe94ab8a54bb2665e278dc651c7e39d0f8a",
