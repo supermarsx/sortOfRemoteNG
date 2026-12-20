@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   probe:
-    if: github.repository == 'supermarsx/sortOfRemoteNG' && github.repository_id == '1010282954' && github.ref == 'refs/heads/winarm-image-315-requal' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'supermarsx/sortOfRemoteNG' && github.repository_id == '1010282954' && github.ref == 'refs/heads/ci/windows-arm-dia-340' && github.event_name == 'workflow_dispatch'
     runs-on: windows-2025-vs2026
     timeout-minutes: 40
     steps:
@@ -95,6 +95,14 @@ jobs:
             Get-ChildItem -LiteralPath $folder -File | ForEach-Object { $r = Row $folder $_.FullName; $r['folder'] = $folder; $redist += $r }
           }
           $report['redistRows'] = $redist
+          $dia = "$vs/DIA SDK"
+          $report['dia'] = @(
+            foreach ($sub in 'include','lib','lib/arm64','lib/amd64') {
+              if (Test-Path -LiteralPath "$dia/$sub") {
+                Get-ChildItem -LiteralPath "$dia/$sub" -File | ForEach-Object { Row $dia $_.FullName }
+              }
+            }
+          )
           $report | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 (Join-Path $out 'msvc-pin-probe.json')
           Write-Output ("image " + $env:ImageVersion + " toolsets " + ($report.toolsets -join ','))
       - name: Regenerate the image-dependent pins from the real bytes
