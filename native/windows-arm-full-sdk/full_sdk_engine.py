@@ -214,6 +214,49 @@ def approve_engine_job_command(argv, cwd):
     return state['context']['role']
 
 
+# Dawn's DXC target uses visual_studio_path/DIA SDK/include directly. Keep
+# the VS adapter self-contained and include these bytes in checkpoint inputs.
+# Observed on windows-2025-vs2026 image 20261213.340.1, run 50577585367.
+DIA_SOURCE = Path('C:/Program Files/Microsoft Visual Studio/18/Enterprise/DIA SDK/include')
+DIA_HEADERS = (
+    ('cvconst.h', 127988, '1a247ac6a27ab120c64f7ce1ce69d5c1e74edb58eb0ce32cd5114921decbbbef'),
+    ('dia2.h', 1348994, '7e7a66da1a625b30f7acf0e5c264d4ff2bd43d8382829170c9800e600e576060'),
+    ('diacreate.h', 1364, '3a74e280ae76b7c7751b16796efc2341a54dc8a38a47a2fabfe99ca8dab518f8'),
+)
+
+def _bind_dia_headers(state):
+    root, data, clock = state['root'], state['data'], state['clock']
+    create = state['context']['role'] == 'probe-clang'
+    sdk = root / 'custom-vs' / 'DIA SDK'
+    include = sdk / 'include'
+    for folder in (sdk, include):
+        _state(root=root)
+        if create:
+            data.plain(folder, exists=False)
+            folder.mkdir()
+        info = data.plain(folder).lstat()
+        need(stat.S_ISDIR(info.st_mode), 'DIA_DIRECTORY')
+        state['fence'].append((folder, (info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode),
+                                        getattr(info, 'st_birthtime_ns', None))))
+    for name, size, sha in DIA_HEADERS:
+        _state(root=root)
+        destination = include / name
+        if create:
+            _, body = data.held(DIA_SOURCE / name, clock, size, sha, retain=True, maximum=size)
+            data.plain(destination, exists=False)
+            _state(root=root)
+            with destination.open('xb') as stream:
+                created = os.fstat(stream.fileno())
+                need(stream.write(body) == size, 'DIA_WRITE')
+        _state(root=root)
+        pin, _ = data.held(destination, clock, size, sha, maximum=size)
+        if create:
+            need(os.path.samestat(created, destination.lstat()), 'DIA_REPLACED')
+        state['held'].append((destination, pin))
+    need({p.name for p in include.iterdir()} == {name for name, _, _ in DIA_HEADERS}, 'DIA_CONTENTS')
+    _state(root=root)
+
+
 def _load(root, sha, role):
     need(type(root) is str and Path(root).is_absolute() and Path(root).parent == REPO / '.artifacts' and
          re.fullmatch('windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}', Path(root).name), 'ENTRY_SCOPE')
@@ -295,6 +338,8 @@ def _load(root, sha, role):
                      profileSemantic=digest(canonical(profile)), own=own, creation=creation)
         _BIRTHS[state['birth']] = state
         _ACTIVE[str(root)] = state
+        _verified_active_sources(root)
+        _bind_dia_headers(state)
         _verified_active_sources(root)
         return state
     except BaseException:

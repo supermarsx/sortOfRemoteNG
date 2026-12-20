@@ -324,11 +324,19 @@
     ]
   },
   "native/windows-arm-full-sdk/full_sdk_engine.py": {
-    "bytes": 27168,
-    "sha256": "62888791e87a1e0ebe0f0bb3dec0aef87fe89db39c5a9726a948b20283e2d7d7",
+    "bytes": 29347,
+    "sha256": "69ca74dc24f783ebeda4683e275900624123dce4d6584ddbc7a13c87d07147cd",
     "beforeBytes": 27168,
     "beforeSha256": "969f686d61d1fd6a96d4fb4cf011f047173df48f65b7c326f9f40427cf9fada1",
     "pairs": [
+      {
+        "current": "    return state['context']['role']\n\n\n# Dawn's DXC target uses visual_studio_path/DIA SDK/include directly. Keep\n# the VS adapter self-contained and include these bytes in checkpoint inputs.\n# Observed on windows-2025-vs2026 image 20261213.340.1, run 50577585367.\nDIA_SOURCE = Path('C:/Program Files/Microsoft Visual Studio/18/Enterprise/DIA SDK/include')\nDIA_HEADERS = (\n    ('cvconst.h', 127988, '1a247ac6a27ab120c64f7ce1ce69d5c1e74edb58eb0ce32cd5114921decbbbef'),\n    ('dia2.h', 1348994, '7e7a66da1a625b30f7acf0e5c264d4ff2bd43d8382829170c9800e600e576060'),\n    ('diacreate.h', 1364, '3a74e280ae76b7c7751b16796efc2341a54dc8a38a47a2fabfe99ca8dab518f8'),\n)\n\ndef _bind_dia_headers(state):\n    root, data, clock = state['root'], state['data'], state['clock']\n    create = state['context']['role'] == 'probe-clang'\n    sdk = root / 'custom-vs' / 'DIA SDK'\n    include = sdk / 'include'\n    for folder in (sdk, include):\n        _state(root=root)\n        if create:\n            data.plain(folder, exists=False)\n            folder.mkdir()\n        info = data.plain(folder).lstat()\n        need(stat.S_ISDIR(info.st_mode), 'DIA_DIRECTORY')\n        state['fence'].append((folder, (info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode),\n                                        getattr(info, 'st_birthtime_ns', None))))\n    for name, size, sha in DIA_HEADERS:\n        _state(root=root)\n        destination = include / name\n        if create:\n            _, body = data.held(DIA_SOURCE / name, clock, size, sha, retain=True, maximum=size)\n            data.plain(destination, exists=False)\n            _state(root=root)\n            with destination.open('xb') as stream:\n                created = os.fstat(stream.fileno())\n                need(stream.write(body) == size, 'DIA_WRITE')\n        _state(root=root)\n        pin, _ = data.held(destination, clock, size, sha, maximum=size)\n        if create:\n            need(os.path.samestat(created, destination.lstat()), 'DIA_REPLACED')\n        state['held'].append((destination, pin))\n    need({p.name for p in include.iterdir()} == {name for name, _, _ in DIA_HEADERS}, 'DIA_CONTENTS')\n    _state(root=root)\n\n\ndef _load(root, sha, role):\n    need(type(root) is str and Path(root).is_absolute() and Path(root).parent == REPO / '.artifacts' and\n         re.fullmatch('windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}', Path(root).name), 'ENTRY_SCOPE')\n",
+        "previous": "    return state['context']['role']\n\n\ndef _load(root, sha, role):\n    need(type(root) is str and Path(root).is_absolute() and Path(root).parent == REPO / '.artifacts' and\n         re.fullmatch('windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}', Path(root).name), 'ENTRY_SCOPE')\n"
+      },
+      {
+        "current": "                     profileSemantic=digest(canonical(profile)), own=own, creation=creation)\n        _BIRTHS[state['birth']] = state\n        _ACTIVE[str(root)] = state\n        _verified_active_sources(root)\n        _bind_dia_headers(state)\n        _verified_active_sources(root)\n        return state\n    except BaseException:\n",
+        "previous": "                     profileSemantic=digest(canonical(profile)), own=own, creation=creation)\n        _BIRTHS[state['birth']] = state\n        _ACTIVE[str(root)] = state\n        _verified_active_sources(root)\n        return state\n    except BaseException:\n"
+      },
       {
         "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
         "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
@@ -845,10 +853,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "cff54d362649b2c4565504aa4d50af1010a37f626c4f878e7842aa3a765b8e7a",
+    "sha256": "8c5ecc8e35bc9b82f9d4137dd90fdd3348ef00c5a3223c23f50db0c1539f42d4",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":29347,\"path\":\"native/windows-arm-full-sdk/full_sdk_engine.py\",\"sha256\":\"69ca74dc24f783ebeda4683e275900624123dce4d6584ddbc7a13c87d07147cd\"}",
+        "previous": "{\"bytes\":27168,\"path\":\"native/windows-arm-full-sdk/full_sdk_engine.py\",\"sha256\":\"62888791e87a1e0ebe0f0bb3dec0aef87fe89db39c5a9726a948b20283e2d7d7\"}"
+      },
       {
         "current": "ileSha256\":\"dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253\"}},\"target\"",
         "previous": "ileSha256\":\"e3a3088f7f0ab18b605a2556f01f5d3317fff80b6d3bf9b9f7604976ad741a26\"}},\"target\""
@@ -1020,11 +1032,15 @@
     ]
   },
   "native/windows-arm-full-sdk/test_full_sdk_engine.py": {
-    "bytes": 51971,
-    "sha256": "11bc06e9a69602a20e590d3a0a345db3b55991ae654e9fdefd0de8cdff416ba9",
+    "bytes": 53874,
+    "sha256": "f0f7e6d79f4e84db6e761b05f26ec874347739456947f5d1864771cccbab0d3d",
     "beforeBytes": 51582,
     "beforeSha256": "3b90948d906029135d94400d3b97124e9970ae509d5cbffe7f8b88c01f25bc6a",
     "pairs": [
+      {
+        "current": "        self.assertEqual(engine.CAPS['checkpoint-seal'], 6000)\n\n\nclass DiaHeaders(unittest.TestCase):\n    def test_owned_header_creation_and_later_verification(self):\n        import acquire\n        with tempfile.TemporaryDirectory() as folder:\n            root = Path(folder).resolve()\n            (root / 'custom-vs').mkdir()\n            source = root / 'installed'\n            source.mkdir()\n            rows = []\n            self.assertEqual([name for name, _, _ in engine.DIA_HEADERS], ['cvconst.h', 'dia2.h', 'diacreate.h'])\n            for name, _, _ in engine.DIA_HEADERS:\n                content = name.encode()\n                (source / name).write_bytes(content)\n                rows.append((name, len(content), hashlib.sha256(content).hexdigest()))\n            state = dict(root=root, data=acquire, clock=types.SimpleNamespace(remaining=lambda: 60),\n                         context=dict(role='probe-clang'), fence=[], held=[])\n            with patch.object(engine, 'DIA_SOURCE', source), patch.object(engine, 'DIA_HEADERS', rows), \\\n                    patch.object(engine, '_state', side_effect=lambda root: engine._fence(state)):\n                engine._bind_dia_headers(state)\n                target = root / 'custom-vs/DIA SDK/include/dia2.h'\n                self.assertEqual(target.read_bytes(), b'dia2.h')\n                self.assertEqual(len(state['held']), 3)\n                with self.assertRaises(FileExistsError):\n                    engine._bind_dia_headers(state)\n                state['context']['role'] = 'cef-engine'\n                (source / 'dia2.h').unlink()\n                engine._bind_dia_headers(state)\n                target.write_bytes(b'wrong!')\n                with self.assertRaisesRegex(acquire.Denied, 'ACQ_HASH'):\n                    engine._bind_dia_headers(state)\n                target.unlink()\n                with self.assertRaisesRegex(acquire.Denied, 'ACQ_PATH'):\n                    engine._bind_dia_headers(state)\n\n\nclass AssemblyInverse(unittest.TestCase):\n    def test_exact_adapter_branch_inverse_and_tamper_denial(self):\n        raw = Path(engine.__file__).read_bytes()\n",
+        "previous": "        self.assertEqual(engine.CAPS['checkpoint-seal'], 6000)\n\n\nclass AssemblyInverse(unittest.TestCase):\n    def test_exact_adapter_branch_inverse_and_tamper_denial(self):\n        raw = Path(engine.__file__).read_bytes()\n"
+      },
       {
         "current": "        self.assertEqual(engine.canonical_root_name('20261213.340.1', engine.SOURCES['20261213.340.1']),\n                         'windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad')\n",
         "previous": "        self.assertEqual(engine.canonical_root_name('20261129.326.1', engine.SOURCES['20261129.326.1']),\n                         'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')\n"

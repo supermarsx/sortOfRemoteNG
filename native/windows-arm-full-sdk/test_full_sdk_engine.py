@@ -474,6 +474,41 @@ class SealDeadlineFlushTests(unittest.TestCase):
         self.assertEqual(engine.CAPS['checkpoint-seal'], 6000)
 
 
+class DiaHeaders(unittest.TestCase):
+    def test_owned_header_creation_and_later_verification(self):
+        import acquire
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / 'custom-vs').mkdir()
+            source = root / 'installed'
+            source.mkdir()
+            rows = []
+            self.assertEqual([name for name, _, _ in engine.DIA_HEADERS], ['cvconst.h', 'dia2.h', 'diacreate.h'])
+            for name, _, _ in engine.DIA_HEADERS:
+                content = name.encode()
+                (source / name).write_bytes(content)
+                rows.append((name, len(content), hashlib.sha256(content).hexdigest()))
+            state = dict(root=root, data=acquire, clock=types.SimpleNamespace(remaining=lambda: 60),
+                         context=dict(role='probe-clang'), fence=[], held=[])
+            with patch.object(engine, 'DIA_SOURCE', source), patch.object(engine, 'DIA_HEADERS', rows), \
+                    patch.object(engine, '_state', side_effect=lambda root: engine._fence(state)):
+                engine._bind_dia_headers(state)
+                target = root / 'custom-vs/DIA SDK/include/dia2.h'
+                self.assertEqual(target.read_bytes(), b'dia2.h')
+                self.assertEqual(len(state['held']), 3)
+                with self.assertRaises(FileExistsError):
+                    engine._bind_dia_headers(state)
+                state['context']['role'] = 'cef-engine'
+                (source / 'dia2.h').unlink()
+                engine._bind_dia_headers(state)
+                target.write_bytes(b'wrong!')
+                with self.assertRaisesRegex(acquire.Denied, 'ACQ_HASH'):
+                    engine._bind_dia_headers(state)
+                target.unlink()
+                with self.assertRaisesRegex(acquire.Denied, 'ACQ_PATH'):
+                    engine._bind_dia_headers(state)
+
+
 class AssemblyInverse(unittest.TestCase):
     def test_exact_adapter_branch_inverse_and_tamper_denial(self):
         raw = Path(engine.__file__).read_bytes()
