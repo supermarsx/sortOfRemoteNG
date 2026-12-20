@@ -194,8 +194,17 @@ opened handle, generated inputs or an inventory recheck differed.
 
 The Windows-only diagnostic now reports which inventory check failed while
 preserving rejection of changed files. The [December 19 run](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50547492521)
-uses the reviewed Windows image `20261213.340.1`. Verify the final seal result
-before selecting a restore run. A compile slice alone cannot be resumed.
+sealed a checkpoint on Windows image `20261213.340.1`. The
+[restore run](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50562077735)
+restored it and failed during compilation. Six Dawn DXC translation units
+could not find `dia2.h` under `custom-vs/DIA SDK/include`.
+
+The [MSVC inventory](https://github.com/supermarsx/sortOfRemoteNG/actions/runs/50577585367)
+provided the installed DIA header sizes and SHA-256 hashes. The engine stages
+the three pinned headers before the Clang probe and checks them again in
+subsequent phases. Start with `restore_run=0` after this change. The earlier
+checkpoint lacks those inputs. Resume only from a new successful seal with
+the same producer, image and source identity.
 
 ## Local validation
 
