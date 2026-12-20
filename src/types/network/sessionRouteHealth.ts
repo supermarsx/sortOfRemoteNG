@@ -104,6 +104,7 @@ export interface SessionRouteHealth {
     evidence: (typeof routeHealthEvidence)[number];
     stage: (typeof routeHealthStages)[number];
     updatedAtUnixMs: number | null;
+    setupMs?: number;
   }[];
 }
 const object = (value: unknown): Record<string, unknown> => {
@@ -169,6 +170,7 @@ export function parseSessionRouteHealth(
       evidence: row.evidence,
       stage: row.stage,
       updatedAtUnixMs: row.updatedAtUnixMs,
+      ...(time(row.setupMs) ? { setupMs: row.setupMs } : {}),
     } as SessionRouteHealth["hops"][number];
   });
   return {

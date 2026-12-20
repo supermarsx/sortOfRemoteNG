@@ -37,6 +37,21 @@ const report = () => ({
   ],
 });
 describe("sanitized per-component runtime route health", () => {
+  it("keeps measured hop timings including sub-millisecond setup and ignores invalid values", () => {
+    const raw = report();
+    const parsed = parseSessionRouteHealth(
+      {
+        ...raw,
+        hops: raw.hops.map((hop, i) => ({ ...hop, setupMs: [0, 217, -1][i] })),
+      },
+      "actor",
+    );
+    expect(observedSessionRouteHops(parsed).map((hop) => hop.setupMs)).toEqual([
+      0,
+      217,
+      undefined,
+    ]);
+  });
   it("retains the complete actual ordered route and distinguishes historical negotiation from active components", () => {
     const raw = report();
     raw.hops.reverse();

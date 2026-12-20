@@ -76,6 +76,7 @@ export function observedSessionRouteHops(
   };
   const hops: OriginConnectionHealth["hops"] = report.hops.map((hop) => ({
     key: `runtime-${hop.index}`,
+    setupMs: hop.setupMs,
     label: labels.has(hop.index)
       ? `${labels.get(hop.index)} · ${names[hop.kind]}${endpointLabel(hop)}`
       : `${names[hop.kind]} · component ${hop.index + 1}${endpointLabel(hop)}`,

@@ -284,6 +284,7 @@ pub(crate) fn snapshot(session: &SshSession, alive: bool) -> RouteHealthSnapshot
             },
             stage: HopStage::ForwardListener,
             updated_at_unix_ms: None,
+            setup_ms: None,
             endpoint: HopEndpoint::new(
                 &forward.config.local_host,
                 forward.config.local_port,

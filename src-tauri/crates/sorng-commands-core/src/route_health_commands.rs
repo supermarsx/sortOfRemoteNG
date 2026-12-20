@@ -118,6 +118,7 @@ pub async fn get_rdp_route_health(
                     evidence: HopEvidence::NotObserved,
                     stage: HopStage::ForwardListener,
                     updated_at_unix_ms: None,
+                    setup_ms: None,
                     endpoint: HopEndpoint::new(&session.host, session.port, HopProtocol::Tcp),
                 });
             }

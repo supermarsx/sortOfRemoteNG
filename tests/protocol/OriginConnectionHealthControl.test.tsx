@@ -27,6 +27,7 @@ const health = (
     {
       key: "relay",
       label: "Internal proxy",
+      setupMs: 42,
       kind: "App proxy",
       status: "healthy",
       detail: "Observed during the last load.",
@@ -82,10 +83,10 @@ describe("native browser connection health control", () => {
     expect(view.getAllByRole("listitem").map((row) => row.textContent)).toEqual(
       [
         expect.stringContaining(
-          "SSH connectionunknownSSH tunnelNo current per-hop observation",
+          "SSH connectionSetup —unknownSSH tunnelNo current per-hop observation",
         ),
         expect.stringContaining(
-          "Internal proxyhealthyApp proxyObserved during the last load",
+          "Internal proxySetup 42 mshealthyApp proxyObserved during the last load",
         ),
       ],
     );

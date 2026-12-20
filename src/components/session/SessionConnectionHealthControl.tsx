@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HopLatency } from "./HopLatency";
 import { Cable, X } from "lucide-react";
 import type { OriginConnectionHealth } from "../../utils/protocol/originConnectionHealth";
 import { useSessionRenderActivity } from "../../contexts/SessionRenderActivityContext";
@@ -116,7 +117,7 @@ export default function SessionConnectionHealthControl({
                         key={hop.key}
                         className="rounded border border-[var(--color-border)] p-2 text-xs"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`h-2 w-2 shrink-0 rounded-full ${colors[hop.status]}`}
                             aria-hidden="true"
@@ -124,6 +125,7 @@ export default function SessionConnectionHealthControl({
                           <span className="min-w-0 break-words font-medium">
                             {hop.label}
                           </span>
+                          <HopLatency ms={hop.setupMs} />
                           <span className="ml-auto shrink-0 capitalize">
                             {hop.stateLabel ?? hop.status}
                           </span>

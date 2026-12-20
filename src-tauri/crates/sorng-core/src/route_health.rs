@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -110,6 +110,9 @@ pub struct HopObservation {
     pub stage: HopStage,
     /// Event time, not snapshot receipt time; absent if the clock is invalid.
     pub updated_at_unix_ms: Option<u64>,
+    /// Elapsed negotiation time on this actor, never inferred from event timestamps.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub setup_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub endpoint: Option<HopEndpoint>,
 }
@@ -122,7 +125,7 @@ pub struct RouteHealthSnapshot {
     pub truncated: bool,
 }
 pub type RouteHealthReader = Arc<dyn Fn(&str) -> RouteHealthSnapshot + Send + Sync>;
-type HopRows = BTreeMap<usize, (HopObservation, Arc<()>)>;
+type HopRows = BTreeMap<usize, (HopObservation, Arc<Instant>)>;
 pub fn now_unix_ms() -> Option<u64> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -159,6 +162,16 @@ impl RouteHealth {
         }
         if let Ok(mut rows) = self.rows.lock() {
             let endpoint = rows.get(&index).and_then(|(row, _)| row.endpoint.clone());
+            let previous = rows
+                .get(&index)
+                .filter(|(row, _)| row.kind == kind && row.evidence == HopEvidence::Negotiating);
+            let start = previous
+                .map(|(_, start)| **start)
+                .unwrap_or_else(Instant::now);
+            let setup_ms = previous.and_then(|_| {
+                matches!(state, HopState::Connected | HopState::Failed)
+                    .then(|| start.elapsed().as_millis() as u64)
+            });
             rows.insert(
                 index,
                 (
@@ -169,9 +182,10 @@ impl RouteHealth {
                         state,
                         evidence,
                         updated_at_unix_ms: now_unix_ms(),
+                        setup_ms,
                         endpoint,
                     },
-                    Arc::new(()),
+                    Arc::new(start),
                 ),
             );
         }
@@ -191,10 +205,20 @@ impl RouteHealth {
     }
     /// A dropped in-flight operation is cancellation, never successful negotiation.
     pub fn begin(&self, index: usize, kind: HopKind, stage: HopStage) -> HopOperation {
-        let token = Arc::new(());
+        let mut token = Arc::new(Instant::now());
         if index < 64 {
             if let Ok(mut rows) = self.rows.lock() {
                 let endpoint = rows.get(&index).and_then(|(row, _)| row.endpoint.clone());
+                // Consecutive phases of one setup share a clock, but every
+                // operation retains its own token to reject late completions.
+                if let Some((row, start)) = rows.get(&index) {
+                    if row.kind == kind
+                        && row.evidence == HopEvidence::Negotiating
+                        && row.stage != stage
+                    {
+                        token = Arc::new(**start);
+                    }
+                }
                 rows.insert(
                     index,
                     (
@@ -205,6 +229,7 @@ impl RouteHealth {
                             state: HopState::Waiting,
                             evidence: HopEvidence::Negotiating,
                             updated_at_unix_ms: now_unix_ms(),
+                            setup_ms: None,
                             endpoint,
                         },
                         token.clone(),
@@ -228,7 +253,7 @@ pub struct HopOperation {
     index: usize,
     stage: HopStage,
     settled: bool,
-    token: Arc<()>,
+    token: Arc<Instant>,
 }
 impl HopOperation {
     pub fn set_endpoint(&self, endpoint: Option<HopEndpoint>) {
@@ -244,6 +269,8 @@ impl HopOperation {
         if let Ok(mut rows) = self.health.rows.lock() {
             if let Some((row, token)) = rows.get_mut(&self.index) {
                 if Arc::ptr_eq(token, &self.token) {
+                    row.setup_ms = matches!(state, HopState::Connected | HopState::Failed)
+                        .then(|| self.token.elapsed().as_millis() as u64);
                     row.state = state;
                     row.evidence = evidence;
                     row.updated_at_unix_ms = now_unix_ms();
@@ -339,6 +366,32 @@ mod tests {
         assert_eq!(snapshot.hops[0].state, HopState::Failed);
         assert_eq!(snapshot.hops[1].evidence, HopEvidence::Negotiated);
         assert!(snapshot.hops[0].updated_at_unix_ms.is_some());
+        assert!(snapshot.hops.iter().all(|hop| hop.setup_ms.is_some()));
+    }
+    #[test]
+    fn setup_duration_is_actor_bound_and_clears_on_reconnect() {
+        let health = RouteHealth::default();
+        let start = || {
+            health.record(
+                0,
+                HopKind::Rdp,
+                HopStage::Tcp,
+                HopState::Waiting,
+                HopEvidence::Negotiating,
+            )
+        };
+        start();
+        assert_eq!(health.snapshot("a").hops[0].setup_ms, None);
+        health.record(
+            0,
+            HopKind::Rdp,
+            HopStage::Transport,
+            HopState::Connected,
+            HopEvidence::RuntimeActive,
+        );
+        assert!(health.snapshot("a").hops[0].setup_ms.is_some());
+        start();
+        assert_eq!(health.snapshot("a").hops[0].setup_ms, None);
     }
     #[test]
     fn cancellation_and_bounds_cannot_fabricate_success() {

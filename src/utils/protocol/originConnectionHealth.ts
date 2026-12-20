@@ -30,6 +30,7 @@ export interface OriginConnectionHealth {
       | "Could not confirm";
     status: OriginConnectionHealthStatus;
     detail: string;
+    setupMs?: number;
   }[];
 }
 const object = (value: unknown): Record<string, unknown> =>
