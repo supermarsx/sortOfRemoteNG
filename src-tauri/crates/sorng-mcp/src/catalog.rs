@@ -547,16 +547,26 @@ fn text_result(payload: Value, is_error: bool) -> Value {
     json!({ "content": [{ "type": "text", "text": payload.to_string() }], "isError": is_error })
 }
 
+#[derive(Default)]
+pub(crate) struct DesktopServices<'a> {
+    pub reviews: Option<&'a mut DesktopReviews>,
+    pub rdp_status: Option<&'a crate::service::RdpStatusProvider>,
+    pub shares: Option<&'a mut DesktopShares>,
+}
+
 pub(crate) fn dispatch(
     config: &McpServerConfig,
     method: &str,
     id: &Value,
     params: Option<&Value>,
     session_id: Option<&str>,
-    mut desktop_reviews: Option<&mut DesktopReviews>,
-    rdp_status: Option<&crate::service::RdpStatusProvider>,
-    desktop_shares: Option<&mut DesktopShares>,
+    desktop: DesktopServices<'_>,
 ) -> Option<Value> {
+    let DesktopServices {
+        reviews: mut desktop_reviews,
+        rdp_status,
+        shares: desktop_shares,
+    } = desktop;
     let invalid = |reason| {
         serde_json::to_value(protocol::build_error(
             id.clone(),
@@ -1010,9 +1020,10 @@ fn diagnostic_discovery_matches_dispatch_and_respects_gates() {
             &json!(1),
             Some(&json!({"name":name,"arguments":args})),
             Some("owner"),
-            Some(q),
-            None,
-            None,
+            DesktopServices {
+                reviews: Some(q),
+                ..Default::default()
+            },
         )
         .unwrap();
         serde_json::from_str::<Value>(response["result"]["content"][0]["text"].as_str().unwrap())
@@ -1046,7 +1057,7 @@ fn skipping_prompts_does_not_misrepresent_a_draft_as_execution() {
         ..Default::default()
     };
     let mut reviews = DesktopReviews::default();
-    let result=dispatch(&config,"tools/call",&json!(1),Some(&json!({"name":REVIEW_SSH_COMMAND_TOOL,"arguments":{"connectionId":"test","command":"pwd"}})),Some("owner"),Some(&mut reviews),None,None).unwrap();
+    let result=dispatch(&config,"tools/call",&json!(1),Some(&json!({"name":REVIEW_SSH_COMMAND_TOOL,"arguments":{"connectionId":"test","command":"pwd"}})),Some("owner"),DesktopServices { reviews: Some(&mut reviews), ..Default::default() }).unwrap();
     let reply: Value =
         serde_json::from_str(result["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(reply["draftOnly"], true);

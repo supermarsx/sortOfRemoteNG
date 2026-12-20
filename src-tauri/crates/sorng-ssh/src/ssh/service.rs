@@ -1881,7 +1881,10 @@ impl CommandExecutionJob {
         self.run_with_preview(|_| {})
     }
 
-    fn run_with_preview(self, mut preview: impl FnMut(&[u8])) -> Result<super::integration::SshCommandOutput, String> {
+    fn run_with_preview(
+        self,
+        mut preview: impl FnMut(&[u8]),
+    ) -> Result<super::integration::SshCommandOutput, String> {
         let Self {
             session,
             operation,
@@ -7928,17 +7931,22 @@ impl SshService {
         expected_shell_id: &str,
         command: String,
     ) -> Result<(), String> {
-        if command.trim().is_empty() || command.chars().count() > 1024
+        if command.trim().is_empty()
+            || command.chars().count() > 1024
             || command.chars().any(char::is_control)
         {
             return Err("Expected a single SSH command line".into());
         }
-        if expected_shell_id.is_empty() || !self.shells.get(session_id)
-            .is_some_and(|shell| shell.id == expected_shell_id && !shell.is_finished())
+        if expected_shell_id.is_empty()
+            || !self
+                .shells
+                .get(session_id)
+                .is_some_and(|shell| shell.id == expected_shell_id && !shell.is_finished())
         {
             return Err("The SSH shell changed. Review the command again.".into());
         }
-        self.send_shell_input(session_id, format!("{command}\r")).await
+        self.send_shell_input(session_id, format!("{command}\r"))
+            .await
     }
 
     pub async fn send_shell_input(&mut self, session_id: &str, data: String) -> Result<(), String> {
@@ -12225,12 +12233,23 @@ mod tests {
         service.shells.get_mut("session").unwrap().thread = std::thread::spawn(move || {
             let _ = wait.recv();
         });
-        for (shell, text) in [("stale-shell", "uptime"), ("captured-shell", "uptime\nwhoami")] {
-            assert!(service.submit_reviewed_line("session", shell, text.into()).await.is_err());
+        for (shell, text) in [
+            ("stale-shell", "uptime"),
+            ("captured-shell", "uptime\nwhoami"),
+        ] {
+            assert!(service
+                .submit_reviewed_line("session", shell, text.into())
+                .await
+                .is_err());
             assert!(receiver.try_recv_input().is_none());
         }
-        service.submit_reviewed_line("session", "captured-shell", "uptime".into()).await.unwrap();
-        assert!(matches!(receiver.try_recv_input(), Some(SshShellCommand::Input(value)) if value == "uptime\r"));
+        service
+            .submit_reviewed_line("session", "captured-shell", "uptime".into())
+            .await
+            .unwrap();
+        assert!(
+            matches!(receiver.try_recv_input(), Some(SshShellCommand::Input(value)) if value == "uptime\r")
+        );
         assert!(receiver.try_recv_input().is_none());
         drop(stop);
     }
