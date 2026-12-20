@@ -1,3 +1,10 @@
+---
+title: MCP and API sessions
+eyebrow: Automation
+description: Configure tool permissions, inspect active clients, and revoke MCP and API sessions.
+permalink: /mcp-session-management/
+---
+
 # MCP and API sessions
 
 ## Why a client sees fewer tools

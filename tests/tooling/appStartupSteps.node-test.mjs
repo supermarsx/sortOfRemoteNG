@@ -230,13 +230,30 @@ test("setup keeps its fatal steps fatal and lets the browser route services, the
     /letSome\(routes\)=super::recoverable\(STAGE,EFFECT,services\(app,app_dir\)\)else\{super::report_startup_failure\(app\.handle\(\),"native_browser_routes",NOTICE\.to_owned\(\)\);return;\};/u,
   );
   assert.doesNotMatch(bind, /\?;|returnErr|panic!|unwrap\(\)|expect\(/u);
-  // Exactly the one registration this file has always had; none in lib.rs.
-  assert.equal(registry.split(".manage(").length - 1, 1);
+  // The browser route and API session controls are the only registrations
+  // owned here. Both session operations must use the live service monitor.
+  assert.equal(registry.split(".manage(").length - 1, 2);
+  assert.match(bind, /if!app\.manage\(routes\)\{/u);
+  assert.ok(
+    dense(registry).includes(
+      "letsession_list=api_service.session_monitor.clone();" +
+        "letsession_revoke=session_list.clone();" +
+        "app.manage(sorng_commands_core::api_server_commands::ApiSessionCommands{" +
+        "list:Box::new(move||serde_json::json!(session_list.list()))," +
+        "revoke:Box::new(move|id|session_revoke.revoke(id))});",
+    ),
+  );
   assert.equal(lib.split(".manage(").length - 1, 0);
 
   // What the shell is told goes through the held queue, never a bare emit
   // that fires before the shell can listen.
-  assert.equal(registry.split(".emit(").length - 1, 1);
+  // Only runtime activity can be emitted independently of startup notices.
+  assert.deepEqual(
+    [...dense(registry).matchAll(/\.emit\(([^,]+),/gu)]
+      .map((match) => match[1])
+      .sort(),
+    ['"automation-activity"', "STARTUP_FAILURE_EVENT"],
+  );
   assert.match(
     dense(between(registry, "fn emit_startup_notice(", "\n}\n")),
     /app\.emit\(STARTUP_FAILURE_EVENT,payload\)/u,
