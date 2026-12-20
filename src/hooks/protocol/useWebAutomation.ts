@@ -1,6 +1,7 @@
 import {
   useCallback,
   useContext,
+  useMemo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -1301,24 +1302,31 @@ export function useWebAutomation(options: Options) {
     libraryScope === accessKey && libraryReady
       ? library
       : EMPTY_WEB_AUTOMATION_LIBRARY;
-  const allItems: ScopedWebAutomationItem[] = [
-    ...visibleLibrary.macros,
-    ...visibleLibrary.scripts,
-    ...(databaseLibrary?.access === accessKey &&
+  const databaseItems =
+    databaseLibrary?.access === accessKey &&
     databaseLibrary.scope === databaseScopeKey &&
     !revoked.current
       ? databaseLibrary.items
-      : []),
-  ];
-  const favorites = (() => {
+      : undefined;
+  const allItems = useMemo<ScopedWebAutomationItem[]>(
+    () => [
+      ...visibleLibrary.macros,
+      ...visibleLibrary.scripts,
+      ...(databaseItems ?? []),
+    ],
+    [visibleLibrary, databaseItems],
+  );
+  const favorites = useMemo(() => {
     try {
+      const byKey = new Map<string, ScopedWebAutomationItem>();
+      for (const item of allItems) {
+        const key = quickActionReferenceKey(item);
+        if (!byKey.has(key)) byKey.set(key, item);
+      }
       return normalizeHttpAutomation(
         options.connection?.httpAutomation,
       ).items.flatMap((ref) => {
-        const item = allItems.find(
-          (candidate) =>
-            quickActionReferenceKey(candidate) === quickActionReferenceKey(ref),
-        );
+        const item = byKey.get(quickActionReferenceKey(ref));
         return item
           ? [{ ...item, ...(ref.folderId ? { folderId: ref.folderId } : {}) }]
           : [];
@@ -1326,7 +1334,7 @@ export function useWebAutomation(options: Options) {
     } catch {
       return [];
     }
-  })();
+  }, [options.connection?.httpAutomation, allItems]);
   const recordedMacro = (name: string): WebInteractionMacro => {
     const date = new Date().toISOString();
     return {

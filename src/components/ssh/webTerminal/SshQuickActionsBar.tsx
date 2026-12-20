@@ -721,7 +721,7 @@ export default function SshQuickActionsBar({
               className="max-h-60 space-y-1 overflow-auto"
               aria-label="Available SSH actions"
             >
-              {actions.loading ? (
+              {actions.loading && !actions.available.length ? (
                 <p className="text-sm">Loading protected libraries…</p>
               ) : available.length ? (
                 available.map((item) => (

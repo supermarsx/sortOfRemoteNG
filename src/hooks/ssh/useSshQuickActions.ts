@@ -41,7 +41,9 @@ export const REORDER_SAVE_DEBOUNCE_MS = 250;
 // Display-only (names/descriptions, never bodies) library listing per owning
 // database, kept across SSH tab mounts so favorites render instantly and the
 // background refresh only reconciles. Dropped on any database/access change.
-const libraryCache = new Map<string, SshQuickActionItem[]>();
+type Listing = { access: string; items: SshQuickActionItem[] };
+const libraryCache = new Map<string, Listing>();
+const emptyItems: SshQuickActionItem[] = [];
 /** @internal test hook */
 export const __clearSshLibraryCache = () => libraryCache.clear();
 // A saved/deleted/renamed script or macro invalidates the listing at once, even
@@ -170,9 +172,7 @@ export function useSshQuickActions(options: Options) {
   const manager = useMemo(() => DatabaseManager.getInstance(), []);
   const ownerId = options.session.ownerDatabaseId;
   const [accessEpoch, setAccessEpoch] = useState(0);
-  const [library, setLibrary] = useState<SshQuickActionItem[]>(
-    () => (ownerId ? libraryCache.get(ownerId) : undefined) ?? [],
-  );
+  const [listing, setListing] = useState<Listing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -249,7 +249,7 @@ export function useSshQuickActions(options: Options) {
       generation.current++;
       libraryRead.current?.abort();
       libraryCache.clear();
-      setLibrary([]);
+      setListing(null);
       setAccessEpoch((value) => value + 1);
     };
     const stopDatabase = manager.onCurrentDatabaseChange(changed);
@@ -301,6 +301,17 @@ export function useSshQuickActions(options: Options) {
     ownerAccess.status,
     sessionAccessKey,
   ]);
+
+  const cached = ownerId ? libraryCache.get(ownerId) : undefined;
+  const snapshot = listing?.access === ownerAccess.key ? listing : cached;
+  const library =
+    enabled &&
+    options.active !== false &&
+    !configuration.unavailable &&
+    ownerAccess.status === "ready" &&
+    snapshot?.access === ownerAccess.key
+      ? snapshot.items
+      : emptyItems;
 
   const hasConnection = context.state.connections.some(
     (item) => item.id === options.session.connectionId,
@@ -375,18 +386,18 @@ export function useSshQuickActions(options: Options) {
     libraryRead.current?.abort();
     if (!mounted.current) return;
     if (!enabled || options.active === false) {
-      setLibrary([]);
+      setListing(null);
       setLoading(false);
       return;
     }
     if (ownerAccess.status === "loading") {
-      setLibrary([]);
+      setListing(null);
       setError(null);
       setLoading(true);
       return;
     }
     if (ownerAccess.status === "conflict") {
-      setLibrary([]);
+      setListing(null);
       setError(null);
       setLoading(false);
       return;
@@ -476,11 +487,14 @@ export function useSshQuickActions(options: Options) {
           })),
         );
       }
-      // Structural sharing: an unchanged library keeps its identity (no rerender).
-      setLibrary((previous) =>
-        JSON.stringify(previous) === JSON.stringify(items) ? previous : items,
+      const next = { access: ownerAccess.key, items };
+      setListing((previous) =>
+        previous?.access === next.access &&
+        JSON.stringify(previous.items) === JSON.stringify(items)
+          ? previous
+          : next,
       );
-      if (ownerId) libraryCache.set(ownerId, items);
+      if (ownerId) libraryCache.set(ownerId, next);
       setError(null);
     } catch (failure) {
       if (
@@ -490,7 +504,7 @@ export function useSshQuickActions(options: Options) {
         return;
       controller.abort();
       if (ownerId) libraryCache.delete(ownerId);
-      setLibrary([]);
+      setListing(null);
       setError(
         failure instanceof AutomationLibraryAccessError
           ? failure.diagnostic.message
@@ -512,6 +526,7 @@ export function useSshQuickActions(options: Options) {
     hasConnection,
     ownerId,
     ownerAccess.status,
+    ownerAccess.key,
     readDatabase,
     sessionAccessKey,
   ]);
@@ -524,8 +539,10 @@ export function useSshQuickActions(options: Options) {
       if (
         storeKey === managedScriptsStore.key ||
         storeKey === TERMINAL_MACROS_STORE_KEY
-      )
+      ) {
+        setListing(null);
         void refresh();
+      }
     };
     window.addEventListener(APP_DATA_STORE_CHANGED_EVENT, changed);
     const invalidate = () => {
@@ -536,7 +553,7 @@ export function useSshQuickActions(options: Options) {
       invalidate();
       window.removeEventListener(APP_DATA_STORE_CHANGED_EVENT, changed);
     };
-  }, [accessEpoch, refresh, sessionAccessKey]);
+  }, [accessEpoch, options.ready, refresh, sessionAccessKey]);
 
   const mutate = useCallback(
     async (
@@ -784,6 +801,20 @@ export function useSshQuickActions(options: Options) {
     );
   }, [configuration.references, library, pendingOrder]);
   const normalizedQuery = query.trim().toLowerCase();
+  const { available, visibleFavorites } = useMemo(() => {
+    const favoriteKeys = new Set(favorites.map(key));
+    const matches = (item: SshQuickActionItem) =>
+      !normalizedQuery ||
+      `${item.name} ${item.description} ${item.kind}`
+        .toLowerCase()
+        .includes(normalizedQuery);
+    return {
+      available: library.filter(
+        (item) => !favoriteKeys.has(key(item)) && matches(item),
+      ),
+      visibleFavorites: favorites.filter(matches),
+    };
+  }, [library, favorites, normalizedQuery]);
   const effectiveLoading = loading || ownerAccess.status === "loading";
   const visibleError = ownerAccess.status === "ready" ? error : null;
   return {
@@ -797,21 +828,8 @@ export function useSshQuickActions(options: Options) {
     query,
     setQuery,
     favorites,
-    available: library.filter(
-      (item) =>
-        !favorites.some((favorite) => key(favorite) === key(item)) &&
-        (!normalizedQuery ||
-          `${item.name} ${item.description} ${item.kind}`
-            .toLowerCase()
-            .includes(normalizedQuery)),
-    ),
-    visibleFavorites: favorites.filter(
-      (item) =>
-        !normalizedQuery ||
-        `${item.name} ${item.description} ${item.kind}`
-          .toLowerCase()
-          .includes(normalizedQuery),
-    ),
+    available,
+    visibleFavorites,
     canRun:
       options.ready && !busy && !configuration.unavailable && !effectiveLoading,
     add,

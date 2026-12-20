@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Folder, MoreHorizontal, Star } from "lucide-react";
 import type {
@@ -87,13 +87,13 @@ export default function OriginBookmarkBar({
     review: OriginBookmarkReview;
     path: BookmarkPath;
   } | null>(null);
-  let tree: HttpBookmarkItem[] = [];
-  let validTree = true;
-  try {
-    tree = cloneOriginBookmarks(bookmarks);
-  } catch {
-    validTree = false;
-  }
+  const { tree, validTree } = useMemo(() => {
+    try {
+      return { tree: cloneOriginBookmarks(bookmarks), validTree: true };
+    } catch {
+      return { tree: [], validTree: false };
+    }
+  }, [bookmarks]);
   const current = currentUrl
     ? resolveHttpBookmarkUrl(currentUrl, initialUrl)
     : "";

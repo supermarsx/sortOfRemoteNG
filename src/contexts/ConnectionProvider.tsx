@@ -54,6 +54,7 @@ import type {
   DatabaseAutomationApi,
   DatabaseAutomationScope,
 } from "../types/recording/automationLibrary";
+import { watchLibraryUpdates } from "../utils/recording/libraryUpdates";
 import { normalizeDatabaseAutomationLibrary } from "../utils/recording/automationLibraryValidation";
 import type {
   DatabaseDocumentStore,
@@ -606,6 +607,17 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
   const [vaultChangeRevision, setVaultChangeRevision] = useState(0);
   const [documentsChangeRevision, setDocumentsChangeRevision] = useState(0);
   const [automationChangeRevision, setAutomationChangeRevision] = useState(0);
+  const updates = useRef<ReturnType<typeof watchLibraryUpdates>>(undefined);
+  useEffect(() => {
+    const subscription = watchLibraryUpdates(() =>
+      setAutomationChangeRevision((value) => value + 1),
+    );
+    updates.current = subscription;
+    return () => {
+      updates.current = undefined;
+      subscription?.close();
+    };
+  }, []);
   const recycleReviewsRef = useRef(
     new Map<
       string,
@@ -2283,6 +2295,7 @@ export const ConnectionProvider: React.FC<{ children: React.ReactNode }> = ({
                 automationLibrary: proposed,
               };
               setAutomationChangeRevision((value) => value + 1);
+              updates.current?.databaseSaved();
             } catch (error) {
               if (
                 expectedScope.generation === loadGenerationRef.current &&

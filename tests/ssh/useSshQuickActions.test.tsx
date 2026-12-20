@@ -606,6 +606,58 @@ describe("SSH connection favorites", () => {
       missing: false,
     });
   });
+  it("resumes a background tab with current metadata before its refresh finishes", async () => {
+    const view = setup({ active: true });
+    await waitFor(() =>
+      expect(view.result.current.favorites[0]?.name).toBe("Inspect"),
+    );
+    view.rerender({ ...view.options, active: false });
+    fixture.scripts.mockReturnValue(new Promise(() => {}));
+    view.rerender({ ...view.options, active: true });
+    expect(view.result.current.favorites[0]?.name).toBe("Inspect");
+    expect(view.result.current.canRun).toBe(false);
+  });
+  it("does not display cached metadata from a prior library revision", async () => {
+    const view = setup();
+    await waitFor(() =>
+      expect(view.result.current.favorites[0]?.name).toBe("Inspect"),
+    );
+    fixture.scripts.mockReturnValue(new Promise(() => {}));
+    fixture.databaseLibrary!.changeRevision = 1;
+    view.rerender();
+    expect(view.result.current.favorites[0]?.missing).toBe(true);
+  });
+  it("refreshes active tabs after an external rename and reads the new name when reconnecting", async () => {
+    const first = setup();
+    const second = setup({ session: { ...session, id: "session-b" } });
+    await waitFor(() => {
+      expect(first.result.current.favorites[0]?.name).toBe("Inspect");
+      expect(second.result.current.favorites[0]?.name).toBe("Inspect");
+    });
+    fixture.scripts.mockResolvedValue({
+      value: [{ ...script, name: "Renamed" }],
+    });
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(APP_DATA_STORE_CHANGED_EVENT, {
+          detail: { key: "scripts", remote: true },
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(first.result.current.favorites[0]?.name).toBe("Renamed");
+      expect(second.result.current.favorites[0]?.name).toBe("Renamed");
+    });
+    second.rerender({ ...second.options, ready: false });
+    fixture.scripts.mockResolvedValue({
+      value: [{ ...script, name: "Latest" }],
+    });
+    second.rerender(second.options);
+    await waitFor(() =>
+      expect(second.result.current.favorites[0]?.name).toBe("Latest"),
+    );
+    expect(second.options.runScript).not.toHaveBeenCalled();
+  });
   it("drops the cached listing when a script is saved or renamed", async () => {
     const first = setup();
     await waitFor(() =>
