@@ -198,11 +198,21 @@ class Progress:
             return None
         try:
             with self._lock:
-                self.last = time.monotonic()
+                now = time.monotonic()
+                # A tick and the daemon can both see an expired interval before taking the lock.
+                if reason in ('heartbeat', 'progress') and now - self.last < self.interval:
+                    return None
+                self.last = now
                 self.seq += 1
                 report = self.snapshot(reason)
                 raw = json.dumps(report, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
-                print(self.prefix + ' ' + raw, file=sys.stderr, flush=True)
+                # Restore shares the engine's 128 KiB stdout/stderr budget. Keep the complete
+                # snapshot on disk and report only live counters until the final summary.
+                line = raw
+                if self.kind == RESTORE_PROGRESS_KIND and reason != 'final':
+                    line = json.dumps({k: report[k] for k in ('seq', 'stage', 'entries', 'elapsedSeconds')},
+                                      separators=(',', ':'))
+                print(self.prefix + ' ' + line, file=sys.stderr, flush=True)
                 temporary = self.path.with_name(self.path.name + '.tmp')
                 with temporary.open('wb') as stream:
                     stream.write(raw.encode('ascii') + bytes((10,)))
@@ -612,15 +622,23 @@ def _walk(guard):
         yield from visit(guard.root / namespace, namespace)
 
 
+@functools.lru_cache(maxsize=256)
+def _ancestor_paths(parent_text, root_text):
+    # Cache only path arithmetic, keyed by exact spelling even on case-insensitive Windows.
+    parent, root = Path(parent_text), Path(root_text)
+    result = []
+    while parent != root:
+        result.append((parent, parent.relative_to(root).as_posix()))
+        parent = parent.parent
+    return tuple(result)
+
+
 @contextmanager
 def _hash(path, guard, expected=None, timestamp=False, content=True):
     # content=False opens the same pinned handle and re-proves it by metadata only (apply's mutation pass; the
     # bytes were hashed moments earlier by the complete verify, and every identity/size/mtime field must match).
-    parent = path.parent
-    while parent != guard.root:
-        relative = parent.relative_to(guard.root).as_posix()
+    for parent, relative in _ancestor_paths(str(path.parent), str(guard.root)):
         need(relative in guard.directories and _directory(parent.lstat()) == guard.directories[relative], 'DIRECTORY_CHANGED')
-        parent = parent.parent
     before = _signature(path.lstat())
     if expected is not None:
         need(before == expected, 'CHANGED')
@@ -713,6 +731,15 @@ class _Ordered:
             self.pool.shutdown(wait=True, cancel_futures=True)
 
 
+@functools.lru_cache(maxsize=1)
+def _kernel_set_time():
+    import ctypes as c
+    from ctypes import wintypes as w
+    call = c.WinDLL('kernel32', use_last_error=True).SetFileTime
+    call.argtypes, call.restype = (w.HANDLE, c.c_void_p, c.c_void_p, c.POINTER(w.FILETIME)), w.BOOL
+    return call
+
+
 def _set_mtime(stream, nanoseconds):
     need(type(nanoseconds) is int and 0 <= nanoseconds <= 253402300799999999999, 'MTIME')
     if os.name == 'nt':
@@ -722,9 +749,7 @@ def _set_mtime(stream, nanoseconds):
         need(nanoseconds % 100 == 0, 'MTIME_PRECISION')
         ticks = nanoseconds // 100 + 116444736000000000
         value = w.FILETIME(ticks & 0xffffffff, ticks >> 32)
-        call = c.WinDLL('kernel32', use_last_error=True).SetFileTime
-        call.argtypes, call.restype = (w.HANDLE, c.c_void_p, c.c_void_p, c.POINTER(w.FILETIME)), w.BOOL
-        need(call(msvcrt.get_osfhandle(stream.fileno()), None, None, c.byref(value)), 'SET_MTIME')
+        need(_kernel_set_time()(msvcrt.get_osfhandle(stream.fileno()), None, None, c.byref(value)), 'SET_MTIME')
     else:
         os.utime(stream.fileno(), ns=(os.fstat(stream.fileno()).st_atime_ns, nanoseconds))
 

@@ -108,11 +108,27 @@
     ]
   },
   "native/windows-arm-full-sdk/checkpoint_inputs.py": {
-    "bytes": 49685,
-    "sha256": "b3b982d4f10ce92adfd5f020fcae7b902997f0a513b1b32a8aa3935cea4e392d",
+    "bytes": 50856,
+    "sha256": "d129fed3125760283e26b0a794d7832d9439f927f98dc01319b3a048e658d6fd",
     "beforeBytes": 49685,
     "beforeSha256": "0a8dc310660edb723b7265473d79990ca4479bcec45a08387e61f3508b29ee8b",
     "pairs": [
+      {
+        "current": "            return None\n        try:\n            with self._lock:\n                now = time.monotonic()\n                # A tick and the daemon can both see an expired interval before taking the lock.\n                if reason in ('heartbeat', 'progress') and now - self.last < self.interval:\n                    return None\n                self.last = now\n                self.seq += 1\n                report = self.snapshot(reason)\n                raw = json.dumps(report, sort_keys=True, separators=(',', ':'), ensure_ascii=True)\n                # Restore shares the engine's 128 KiB stdout/stderr budget. Keep the complete\n                # snapshot on disk and report only live counters until the final summary.\n                line = raw\n                if self.kind == RESTORE_PROGRESS_KIND and reason != 'final':\n                    line = json.dumps({k: report[k] for k in ('seq', 'stage', 'entries', 'elapsedSeconds')},\n                                      separators=(',', ':'))\n                print(self.prefix + ' ' + line, file=sys.stderr, flush=True)\n                temporary = self.path.with_name(self.path.name + '.tmp')\n                with temporary.open('wb') as stream:\n                    stream.write(raw.encode('ascii') + bytes((10,)))\n",
+        "previous": "            return None\n        try:\n            with self._lock:\n                self.last = time.monotonic()\n                self.seq += 1\n                report = self.snapshot(reason)\n                raw = json.dumps(report, sort_keys=True, separators=(',', ':'), ensure_ascii=True)\n                print(self.prefix + ' ' + raw, file=sys.stderr, flush=True)\n                temporary = self.path.with_name(self.path.name + '.tmp')\n                with temporary.open('wb') as stream:\n                    stream.write(raw.encode('ascii') + bytes((10,)))\n"
+      },
+      {
+        "current": "        yield from visit(guard.root / namespace, namespace)\n\n\n@functools.lru_cache(maxsize=256)\ndef _ancestor_paths(parent_text, root_text):\n    # Cache only path arithmetic, keyed by exact spelling even on case-insensitive Windows.\n    parent, root = Path(parent_text), Path(root_text)\n    result = []\n    while parent != root:\n        result.append((parent, parent.relative_to(root).as_posix()))\n        parent = parent.parent\n    return tuple(result)\n\n\n@contextmanager\ndef _hash(path, guard, expected=None, timestamp=False, content=True):\n    # content=False opens the same pinned handle and re-proves it by metadata only (apply's mutation pass; the\n    # bytes were hashed moments earlier by the complete verify, and every identity/size/mtime field must match).\n    for parent, relative in _ancestor_paths(str(path.parent), str(guard.root)):\n        need(relative in guard.directories and _directory(parent.lstat()) == guard.directories[relative], 'DIRECTORY_CHANGED')\n    before = _signature(path.lstat())\n    if expected is not None:\n        need(before == expected, 'CHANGED')\n",
+        "previous": "        yield from visit(guard.root / namespace, namespace)\n\n\n@contextmanager\ndef _hash(path, guard, expected=None, timestamp=False, content=True):\n    # content=False opens the same pinned handle and re-proves it by metadata only (apply's mutation pass; the\n    # bytes were hashed moments earlier by the complete verify, and every identity/size/mtime field must match).\n    parent = path.parent\n    while parent != guard.root:\n        relative = parent.relative_to(guard.root).as_posix()\n        need(relative in guard.directories and _directory(parent.lstat()) == guard.directories[relative], 'DIRECTORY_CHANGED')\n        parent = parent.parent\n    before = _signature(path.lstat())\n    if expected is not None:\n        need(before == expected, 'CHANGED')\n"
+      },
+      {
+        "current": "            self.pool.shutdown(wait=True, cancel_futures=True)\n\n\n@functools.lru_cache(maxsize=1)\ndef _kernel_set_time():\n    import ctypes as c\n    from ctypes import wintypes as w\n    call = c.WinDLL('kernel32', use_last_error=True).SetFileTime\n    call.argtypes, call.restype = (w.HANDLE, c.c_void_p, c.c_void_p, c.POINTER(w.FILETIME)), w.BOOL\n    return call\n\n\ndef _set_mtime(stream, nanoseconds):\n    need(type(nanoseconds) is int and 0 <= nanoseconds <= 253402300799999999999, 'MTIME')\n    if os.name == 'nt':\n",
+        "previous": "            self.pool.shutdown(wait=True, cancel_futures=True)\n\n\ndef _set_mtime(stream, nanoseconds):\n    need(type(nanoseconds) is int and 0 <= nanoseconds <= 253402300799999999999, 'MTIME')\n    if os.name == 'nt':\n"
+      },
+      {
+        "current": "        need(nanoseconds % 100 == 0, 'MTIME_PRECISION')\n        ticks = nanoseconds // 100 + 116444736000000000\n        value = w.FILETIME(ticks & 0xffffffff, ticks >> 32)\n        need(_kernel_set_time()(msvcrt.get_osfhandle(stream.fileno()), None, None, c.byref(value)), 'SET_MTIME')\n    else:\n        os.utime(stream.fileno(), ns=(os.fstat(stream.fileno()).st_atime_ns, nanoseconds))\n\n",
+        "previous": "        need(nanoseconds % 100 == 0, 'MTIME_PRECISION')\n        ticks = nanoseconds // 100 + 116444736000000000\n        value = w.FILETIME(ticks & 0xffffffff, ticks >> 32)\n        call = c.WinDLL('kernel32', use_last_error=True).SetFileTime\n        call.argtypes, call.restype = (w.HANDLE, c.c_void_p, c.c_void_p, c.POINTER(w.FILETIME)), w.BOOL\n        need(call(msvcrt.get_osfhandle(stream.fileno()), None, None, c.byref(value)), 'SET_MTIME')\n    else:\n        os.utime(stream.fileno(), ns=(os.fstat(stream.fileno()).st_atime_ns, nanoseconds))\n\n"
+      },
       {
         "current": "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
         "previous": "e66c1c435f112de7ce33eea582a51e1c76b71944884dc67aea0ada956dc8f37d"
@@ -853,10 +869,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "764cee6868db9a11648be5e20e47173c5796e9b5d6843c70132bc5778c270f19",
+    "sha256": "c43abf3a48fbe093c6b9b8a9f02e002c23fd272bb2cb5acd6ef657a63624fd68",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":50856,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"d129fed3125760283e26b0a794d7832d9439f927f98dc01319b3a048e658d6fd\"}",
+        "previous": "{\"bytes\":49685,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"b3b982d4f10ce92adfd5f020fcae7b902997f0a513b1b32a8aa3935cea4e392d\"}"
+      },
       {
         "current": "{\"bytes\":125250,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b\"}",
         "previous": "{\"bytes\":123788,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf\"}"
@@ -988,11 +1008,15 @@
     ]
   },
   "native/windows-arm-full-sdk/test_checkpoint_inputs.py": {
-    "bytes": 52605,
-    "sha256": "d0707a7d9810209f26aa87cbf2478a7f0b777ec7cad84d3b27e029501a30da50",
+    "bytes": 54005,
+    "sha256": "6099352136da0eda09b95836345bc027b1fdf10617c5a820e2b3c6b462b9d6f7",
     "beforeBytes": 52605,
     "beforeSha256": "9d1b0cf34e89f3344d1a7851424c08a651af9d2b73945ecfdbe123afed713e43",
     "pairs": [
+      {
+        "current": "        self.assertTrue(all(json.loads(line[len('seal-progress '):])['kind'] == subject.PROGRESS_KIND for line in lines))\n        self.assertFalse((self.root / (subject.PROGRESS_FILE + '.tmp')).exists())\n\n    def test_restore_six_hours_fits_engine_output_budget_and_keeps_full_snapshots(self):\n        import io\n        from contextlib import redirect_stderr\n        err = io.StringIO()\n        progress = subject.PROGRESS\n        with redirect_stderr(err), patch.object(subject.time, 'monotonic', return_value=0) as now:\n            progress.enable(self.root, restore=True, thread=False)\n            progress.stage('verify-restore')\n            progress.tick(1198023, 1100840, 29154980267)\n            progress.stage('apply-timestamps', total_entries=1100795)\n            for index in range(1, 721):\n                now.return_value = index * 30\n                progress.tick(1051566, 1051566, 0)\n                progress.emit('heartbeat')\n            snapshot = json.loads((self.root / subject.RESTORE_PROGRESS_FILE).read_bytes())\n            self.assertEqual(snapshot['stages'][0]['bytes'], 29154980267)\n            self.assertEqual(snapshot['totalEntries'], 1100795)\n            progress.final('restored')\n        lines = err.getvalue().splitlines()\n        self.assertEqual(len(lines), 723)\n        self.assertLess(len(err.getvalue().replace(chr(10), chr(13) + chr(10)).encode()), 96 * 1024)\n        self.assertEqual(json.loads(lines[-2].removeprefix('restore-progress '))['entries'], 1051566)\n        self.assertEqual(json.loads(lines[-1].removeprefix('restore-progress '))['outcome'], 'restored')\n\n    def test_tick_is_rate_limited_and_final_flushes_last_state(self):\n        subject.PROGRESS.enable(self.root, interval=3600, thread=False)\n        subject.PROGRESS.stage('record-walk-hash', total_entries=10)\n",
+        "previous": "        self.assertTrue(all(json.loads(line[len('seal-progress '):])['kind'] == subject.PROGRESS_KIND for line in lines))\n        self.assertFalse((self.root / (subject.PROGRESS_FILE + '.tmp')).exists())\n\n    def test_tick_is_rate_limited_and_final_flushes_last_state(self):\n        subject.PROGRESS.enable(self.root, interval=3600, thread=False)\n        subject.PROGRESS.stage('record-walk-hash', total_entries=10)\n"
+      },
       {
         "current": "        self.assertEqual(self.root.name, 'windows-arm-full-sdk-98d8464d-b632-4dd4-ab5f-26f2af2464ad')\n",
         "previous": "        self.assertEqual(self.root.name, 'windows-arm-full-sdk-0022825f-07ba-4536-ab0d-7b48629e0586')\n"

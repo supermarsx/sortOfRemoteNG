@@ -868,6 +868,30 @@ class SealProgressTests(CheckpointInputTests):
         self.assertTrue(all(json.loads(line[len('seal-progress '):])['kind'] == subject.PROGRESS_KIND for line in lines))
         self.assertFalse((self.root / (subject.PROGRESS_FILE + '.tmp')).exists())
 
+    def test_restore_six_hours_fits_engine_output_budget_and_keeps_full_snapshots(self):
+        import io
+        from contextlib import redirect_stderr
+        err = io.StringIO()
+        progress = subject.PROGRESS
+        with redirect_stderr(err), patch.object(subject.time, 'monotonic', return_value=0) as now:
+            progress.enable(self.root, restore=True, thread=False)
+            progress.stage('verify-restore')
+            progress.tick(1198023, 1100840, 29154980267)
+            progress.stage('apply-timestamps', total_entries=1100795)
+            for index in range(1, 721):
+                now.return_value = index * 30
+                progress.tick(1051566, 1051566, 0)
+                progress.emit('heartbeat')
+            snapshot = json.loads((self.root / subject.RESTORE_PROGRESS_FILE).read_bytes())
+            self.assertEqual(snapshot['stages'][0]['bytes'], 29154980267)
+            self.assertEqual(snapshot['totalEntries'], 1100795)
+            progress.final('restored')
+        lines = err.getvalue().splitlines()
+        self.assertEqual(len(lines), 723)
+        self.assertLess(len(err.getvalue().replace(chr(10), chr(13) + chr(10)).encode()), 96 * 1024)
+        self.assertEqual(json.loads(lines[-2].removeprefix('restore-progress '))['entries'], 1051566)
+        self.assertEqual(json.loads(lines[-1].removeprefix('restore-progress '))['outcome'], 'restored')
+
     def test_tick_is_rate_limited_and_final_flushes_last_state(self):
         subject.PROGRESS.enable(self.root, interval=3600, thread=False)
         subject.PROGRESS.stage('record-walk-hash', total_entries=10)
