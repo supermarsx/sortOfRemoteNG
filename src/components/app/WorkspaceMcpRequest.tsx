@@ -130,7 +130,7 @@ function inventoryPage<
     typeof label === "string" &&
     label.trim().length > 0 &&
     encoder.encode(label).length <= 128 &&
-    !/[\u0000-\u001f\u007f-\u009f]/u.test(label);
+    !/\p{Cc}/u.test(label);
   const eligible = entries.filter((entry) =>
     Object.values(entry).every(validLabel),
   );
