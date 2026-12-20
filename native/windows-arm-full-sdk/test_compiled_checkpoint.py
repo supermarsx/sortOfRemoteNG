@@ -359,6 +359,7 @@ class CodecTests(unittest.TestCase):
     def test_pack_change_distinguishes_path_and_final_inventory_checks(self):
         helper = subject._helper(self.guard())
         inventory = helper.inventory
+        stamp = helper.stamp
         for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):
             with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:
                 source = Path(tmp) / 'input'
@@ -386,6 +387,11 @@ class CodecTests(unittest.TestCase):
                         with subject.archive_stage(helper, 'pack'):
                             helper.pack(source, Path(tmp) / 'output')
                 self.assertEqual(caught.exception.pack_change, phase)
+                self.assertIs(helper.stamp, stamp)
+                if phase == 'path-stat:0':
+                    self.assertEqual(caught.exception.pack_fields, 'file:mtime')
+                else:
+                    self.assertFalse(hasattr(caught.exception, 'pack_fields'))
 
     def test_original_whole_end_clips_pack_before_any_helper_can_get_new_lease(self):
         guard = self.guard()

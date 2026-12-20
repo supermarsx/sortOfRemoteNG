@@ -853,10 +853,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "8c5ecc8e35bc9b82f9d4137dd90fdd3348ef00c5a3223c23f50db0c1539f42d4",
+    "sha256": "764cee6868db9a11648be5e20e47173c5796e9b5d6843c70132bc5778c270f19",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":125250,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b\"}",
+        "previous": "{\"bytes\":123788,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf\"}"
+      },
       {
         "current": "{\"bytes\":29347,\"path\":\"native/windows-arm-full-sdk/full_sdk_engine.py\",\"sha256\":\"69ca74dc24f783ebeda4683e275900624123dce4d6584ddbc7a13c87d07147cd\"}",
         "previous": "{\"bytes\":27168,\"path\":\"native/windows-arm-full-sdk/full_sdk_engine.py\",\"sha256\":\"62888791e87a1e0ebe0f0bb3dec0aef87fe89db39c5a9726a948b20283e2d7d7\"}"
@@ -1000,11 +1004,19 @@
     ]
   },
   "native/windows-arm-full-sdk/test_compiled_checkpoint.py": {
-    "bytes": 100163,
-    "sha256": "51da348b0b86147e9d70758d52047c45b0f7669d44232a5890b5132813f7c561",
+    "bytes": 100468,
+    "sha256": "8a4af4d4701589c50e9585486bfdb50603c8a1dd9c2f6727ae59bd518d907c15",
     "beforeBytes": 100123,
     "beforeSha256": "0fe9fe5a0eb00573d97f7d3eca42aceecb145864ce8c6f44dfb3ba26142ea2ab",
     "pairs": [
+      {
+        "current": "    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n        inventory = helper.inventory\n        stamp = helper.stamp\n        for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):\n            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:\n                source = Path(tmp) / 'input'\n",
+        "previous": "    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n        inventory = helper.inventory\n        for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):\n            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:\n                source = Path(tmp) / 'input'\n"
+      },
+      {
+        "current": "                        with subject.archive_stage(helper, 'pack'):\n                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase)\n                self.assertIs(helper.stamp, stamp)\n                if phase == 'path-stat:0':\n                    self.assertEqual(caught.exception.pack_fields, 'file:mtime')\n                else:\n                    self.assertFalse(hasattr(caught.exception, 'pack_fields'))\n\n    def test_original_whole_end_clips_pack_before_any_helper_can_get_new_lease(self):\n        guard = self.guard()\n",
+        "previous": "                        with subject.archive_stage(helper, 'pack'):\n                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase)\n\n    def test_original_whole_end_clips_pack_before_any_helper_can_get_new_lease(self):\n        guard = self.guard()\n"
+      },
       {
         "current": "        self.assertIn('20261213.340.1', policy['sources'])\n        self.assertNotIn(reviewed['image'], policy['sources'])\n        with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):\n            subject._reviewed_prior_inputs(current)\n",
         "previous": "        self.assertIn('20261129.326.1', policy['sources'])\n        prior = subject._reviewed_prior_inputs(current)\n        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])\n"
@@ -1388,6 +1400,30 @@
       {
         "current": "20261213.340",
         "previous": "20261129.326"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/compiled_checkpoint.py": {
+    "bytes": 125250,
+    "sha256": "222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b",
+    "beforeBytes": 123788,
+    "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
+    "pairs": [
+      {
+        "current": "    return dict(stage='identity', code='UNKNOWN')\n\n\ndef _pack_change(helper, error, last_stamp=None):\n    \"\"\"Classify only the exact pinned pack predicates, without recording paths or file data.\"\"\"\n    # The helper is hash checked before execution. Do not patch its shared codec\n    # or repeat any reads after a mismatch. Unknown sites remain unclassified.\n",
+        "previous": "    return dict(stage='identity', code='UNKNOWN')\n\n\ndef _pack_change(helper, error):\n    \"\"\"Classify only the exact pinned pack predicates, without recording paths or file data.\"\"\"\n    # The helper is hash checked before execution. Do not patch its shared codec\n    # or repeat any reads after a mismatch. Unknown sites remain unclassified.\n"
+      },
+      {
+        "current": "            else:\n                row = values['row']\n                index = next(i for i, candidate in enumerate(before) if candidate is row)\n            # Classify the actual rejected comparison. A second stat could\n            # race or hide the mismatch. Never include a path or a raw stamp.\n            if phase == 'path-stat' and last_stamp is not None:\n                expected = row['stamp']\n                fields = ('size', 'mtime', 'volume', 'fileid', 'mode', 'links')\n                changed = [key for key, old, new in zip(fields, expected, last_stamp) if old != new]\n                if changed and row['kind'] in ('file', 'directory'):\n                    error.pack_fields = row['kind'] + ':' + '+'.join(changed)\n            return phase + ':' + str(index)\n        trace = trace.tb_next\n    return None\n",
+        "previous": "            else:\n                row = values['row']\n                index = next(i for i, candidate in enumerate(before) if candidate is row)\n            return phase + ':' + str(index)\n        trace = trace.tb_next\n    return None\n"
+      },
+      {
+        "current": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    # The helper is private to this operation. Preserve the exact stat result\n    # consumed by its comparison and restore the original function on all exits.\n    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None\n    last_stamp = None\n\n    def observe(info):\n        nonlocal last_stamp\n        last_stamp = stamp(info)\n        return last_stamp\n\n    try:\n        with stage(name, **counts):\n            if stamp is not None:\n                helper.stamp = observe\n            try:\n                yield\n            finally:\n                if stamp is not None:\n                    helper.stamp = stamp\n    except BaseException as error:\n        if type(error) is helper.CheckpointError and str(error) in ARCHIVE_CODES:\n            context = failure_context(error)\n            context['code'] = ARCHIVE_CODES[str(error)]\n            if name == 'pack' and str(error) == 'source-changed':\n                try:\n                    detail = _pack_change(helper, error, last_stamp)\n                    if detail:\n                        error.pack_change = detail\n                except Exception:\n",
+        "previous": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    try:\n        with stage(name, **counts):\n            yield\n    except BaseException as error:\n        if type(error) is helper.CheckpointError and str(error) in ARCHIVE_CODES:\n            context = failure_context(error)\n            context['code'] = ARCHIVE_CODES[str(error)]\n            if name == 'pack' and str(error) == 'source-changed':\n                try:\n                    detail = _pack_change(helper, error)\n                    if detail:\n                        error.pack_change = detail\n                except Exception:\n"
+      },
+      {
+        "current": "            except BaseException as error:\n                change = vars(error).get('pack_change')\n                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):\n                    fields = vars(error).get('pack_fields')\n                    if type(fields) is str and re.fullmatch(r'(?:file|directory):(?:size|mtime|volume|fileid|mode|links)(?:[+](?:size|mtime|volume|fileid|mode|links)){0,5}', fields):\n                        change += ':' + fields\n                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)\n                else:\n                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n",
+        "previous": "            except BaseException as error:\n                change = vars(error).get('pack_change')\n                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):\n                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)\n                else:\n                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n"
       }
     ]
   }

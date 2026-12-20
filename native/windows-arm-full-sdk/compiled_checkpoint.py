@@ -160,7 +160,7 @@ def failure_context(error):
     return dict(stage='identity', code='UNKNOWN')
 
 
-def _pack_change(helper, error):
+def _pack_change(helper, error, last_stamp=None):
     """Classify only the exact pinned pack predicates, without recording paths or file data."""
     # The helper is hash checked before execution. Do not patch its shared codec
     # or repeat any reads after a mismatch. Unknown sites remain unclassified.
@@ -185,6 +185,14 @@ def _pack_change(helper, error):
             else:
                 row = values['row']
                 index = next(i for i, candidate in enumerate(before) if candidate is row)
+            # Classify the actual rejected comparison. A second stat could
+            # race or hide the mismatch. Never include a path or a raw stamp.
+            if phase == 'path-stat' and last_stamp is not None:
+                expected = row['stamp']
+                fields = ('size', 'mtime', 'volume', 'fileid', 'mode', 'links')
+                changed = [key for key, old, new in zip(fields, expected, last_stamp) if old != new]
+                if changed and row['kind'] in ('file', 'directory'):
+                    error.pack_fields = row['kind'] + ':' + '+'.join(changed)
             return phase + ':' + str(index)
         trace = trace.tb_next
     return None
@@ -192,16 +200,32 @@ def _pack_change(helper, error):
 
 @contextmanager
 def archive_stage(helper, name, **counts):
+    # The helper is private to this operation. Preserve the exact stat result
+    # consumed by its comparison and restore the original function on all exits.
+    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None
+    last_stamp = None
+
+    def observe(info):
+        nonlocal last_stamp
+        last_stamp = stamp(info)
+        return last_stamp
+
     try:
         with stage(name, **counts):
-            yield
+            if stamp is not None:
+                helper.stamp = observe
+            try:
+                yield
+            finally:
+                if stamp is not None:
+                    helper.stamp = stamp
     except BaseException as error:
         if type(error) is helper.CheckpointError and str(error) in ARCHIVE_CODES:
             context = failure_context(error)
             context['code'] = ARCHIVE_CODES[str(error)]
             if name == 'pack' and str(error) == 'source-changed':
                 try:
-                    detail = _pack_change(helper, error)
+                    detail = _pack_change(helper, error, last_stamp)
                     if detail:
                         error.pack_change = detail
                 except Exception:
@@ -1655,6 +1679,9 @@ def main(argv=None):
             except BaseException as error:
                 change = vars(error).get('pack_change')
                 if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):
+                    fields = vars(error).get('pack_fields')
+                    if type(fields) is str and re.fullmatch(r'(?:file|directory):(?:size|mtime|volume|fileid|mode|links)(?:[+](?:size|mtime|volume|fileid|mode|links)){0,5}', fields):
+                        change += ':' + fields
                     inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)
                 else:
                     inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])
