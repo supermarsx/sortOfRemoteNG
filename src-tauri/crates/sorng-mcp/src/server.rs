@@ -385,9 +385,11 @@ pub(crate) fn handle_request_with_desktop(
                 &id,
                 msg.params.as_ref(),
                 session_id.as_deref(),
-                desktop_reviews.as_deref_mut(),
-                rdp_status,
-                desktop_shares.as_deref_mut(),
+                crate::catalog::DesktopServices {
+                    reviews: desktop_reviews.as_deref_mut(),
+                    rdp_status,
+                    shares: desktop_shares.as_deref_mut(),
+                },
             )
             .expect("implemented catalog method"),
 

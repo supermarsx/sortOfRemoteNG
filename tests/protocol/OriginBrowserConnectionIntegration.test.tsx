@@ -111,7 +111,8 @@ vi.mock("../../src/hooks/protocol/useOriginBrowser", async (original) => {
 vi.mock("../../src/contexts/useConnections", () => ({
   useConnections: () => f.context,
 }));
-vi.mock("../../src/contexts/SettingsContext", () => ({
+vi.mock("../../src/contexts/SettingsContext", async () => ({
+  default: (await import("react")).createContext(null),
   useSettings: () => ({
     settings: f.settings,
     settingsReady: f.settingsReady,
@@ -3906,99 +3907,144 @@ describe("real-origin connection-tab integration", () => {
       list: "exchangeOwaMailboxes",
       page: "https://fixture.invalid/owa/current@example.test/",
     },
-  ])("asks on the saved $id page and remembers a mailbox before opening it", async ({ id, ask, list, page }) => {
-    const exchange = {
-      ...connection,
-      httpApplication: {
-        version: 1,
-        id,
-        loginMode: "manual",
-        ...(id === "exchange-owa"
-          ? {
-              exchangeOwaMailbox: "current@example.test",
-              exchangeRememberMailbox: true,
-              exchangeMailboxOrder: "name",
-            }
-          : {}),
-        [ask]: true,
-        [list]: [
-          { name: "Finance", address: "finance@example.test" },
-          { name: "Accounts", address: "finance-team@example.test" },
-        ],
-      },
-    };
-    f.context.state.connections = [exchange];
-    await attached();
-    act(() => f.snapshotListener?.({
-      payload: snapshot("attempt-1", {
-        sequence: 10,
-        currentUrl: "https://fixture.invalid/owa/auth/logon.aspx",
-      }),
-    }));
-    expect(screen.queryByRole("form", { name: "Choose Exchange mailbox" })).toBeNull();
-    act(() => f.snapshotListener?.({
-      payload: snapshot("attempt-1", {
-        sequence: 11,
-        currentUrl: page,
-      }),
-    }));
-    const picker = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
-    const toolbar = screen.getByRole("form", { name: "Native browser navigation" });
-    const mailboxButton = within(toolbar).getByRole("button", { name: "Choose mailbox" });
-    expect(mailboxButton).toHaveAttribute("aria-expanded", "true");
-    expect(toolbar).not.toContainElement(picker);
-    expect(picker.closest(".sor-popover-surface")).not.toBeNull();
-    fireEvent.keyDown(picker, { key: "Escape" });
-    expect(screen.queryByRole("form", { name: "Choose Exchange mailbox" })).toBeNull();
-    fireEvent.click(mailboxButton);
-    const reopened = await screen.findByRole("form", { name: "Choose Exchange mailbox" });
-    await waitFor(() => expect(within(reopened).getByLabelText("Mailbox address")).toHaveFocus());
-    const savedMailbox = within(reopened).getByRole("combobox", { name: "Saved mailbox" });
-    fireEvent.click(savedMailbox);
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Search saved mailboxes" }), { key: "Escape" });
-    expect(savedMailbox).toHaveAttribute("aria-expanded", "false");
-    expect(reopened).toBeInTheDocument();
-    fireEvent.click(savedMailbox);
-    const savedOptions = screen.getAllByRole("option").slice(1);
-    expect(savedOptions[0]).toHaveTextContent(id === "exchange-owa" ? "Accounts" : "Finance");
-    fireEvent.change(screen.getByRole("textbox", { name: "Search saved mailboxes" }), {
-      target: { value: "finance-team@example.test" },
-    });
-    fireEvent.mouseDown(screen.getByRole("option", { name: /Accounts/ }));
-    expect(savedMailbox).toHaveTextContent("Accounts");
-    fireEvent.click(savedMailbox);
-    fireEvent.mouseDown(screen.getByRole("option", { name: "Enter another address" }));
-    fireEvent.change(within(reopened).getByLabelText("Mailbox address"), {
-      target: { value: "shared+ops@example.test" },
-    });
-    const remember = within(reopened).getByRole("checkbox", { name: "Remember this mailbox" });
-    if (id === "exchange-owa") {
-      expect(remember).toBeChecked();
-      fireEvent.click(remember);
-      expect(within(reopened).queryByLabelText("Friendly name")).not.toBeInTheDocument();
-    } else {
-      expect(remember).not.toBeChecked();
-    }
-    fireEvent.click(remember);
-    expect(f.context.dispatchAndFlush).not.toHaveBeenCalled();
-    fireEvent.change(within(reopened).getByLabelText("Friendly name"), { target: { value: "Operations" } });
-    fireEvent.submit(reopened);
-    await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
-    expect(calls("origin_browser_navigate")[0][1].request.url).toBe("https://fixture.invalid/owa/shared+ops@example.test/");
-    expect(f.context.dispatchAndFlush).toHaveBeenCalledWith({
-      type: "UPDATE_CONNECTION",
-      payload: expect.objectContaining({
+  ])(
+    "asks on the saved $id page and remembers a mailbox before opening it",
+    async ({ id, ask, list, page }) => {
+      const exchange = {
+        ...connection,
         httpApplication: {
-          ...exchange.httpApplication,
+          version: 1,
+          id,
+          loginMode: "manual",
+          ...(id === "exchange-owa"
+            ? {
+                exchangeOwaMailbox: "current@example.test",
+                exchangeRememberMailbox: true,
+                exchangeMailboxOrder: "name",
+              }
+            : {}),
+          [ask]: true,
           [list]: [
             { name: "Finance", address: "finance@example.test" },
             { name: "Accounts", address: "finance-team@example.test" },
-            { name: "Operations", address: "shared+ops@example.test" },
           ],
         },
-      }),
-    });
-  });
+      };
+      f.context.state.connections = [exchange];
+      await attached();
+      act(() =>
+        f.snapshotListener?.({
+          payload: snapshot("attempt-1", {
+            sequence: 10,
+            currentUrl: "https://fixture.invalid/owa/auth/logon.aspx",
+          }),
+        }),
+      );
+      expect(
+        screen.queryByRole("form", { name: "Choose Exchange mailbox" }),
+      ).toBeNull();
+      act(() =>
+        f.snapshotListener?.({
+          payload: snapshot("attempt-1", {
+            sequence: 11,
+            currentUrl: page,
+          }),
+        }),
+      );
+      const picker = await screen.findByRole("form", {
+        name: "Choose Exchange mailbox",
+      });
+      const toolbar = screen.getByRole("form", {
+        name: "Native browser navigation",
+      });
+      const mailboxButton = within(toolbar).getByRole("button", {
+        name: "Choose mailbox",
+      });
+      expect(mailboxButton).toHaveAttribute("aria-expanded", "true");
+      expect(toolbar).not.toContainElement(picker);
+      expect(picker.closest(".sor-popover-surface")).not.toBeNull();
+      fireEvent.keyDown(picker, { key: "Escape" });
+      expect(
+        screen.queryByRole("form", { name: "Choose Exchange mailbox" }),
+      ).toBeNull();
+      fireEvent.click(mailboxButton);
+      const reopened = await screen.findByRole("form", {
+        name: "Choose Exchange mailbox",
+      });
+      await waitFor(() =>
+        expect(
+          within(reopened).getByLabelText("Mailbox address"),
+        ).toHaveFocus(),
+      );
+      const savedMailbox = within(reopened).getByRole("combobox", {
+        name: "Saved mailbox",
+      });
+      fireEvent.click(savedMailbox);
+      fireEvent.keyDown(
+        screen.getByRole("textbox", { name: "Search saved mailboxes" }),
+        { key: "Escape" },
+      );
+      expect(savedMailbox).toHaveAttribute("aria-expanded", "false");
+      expect(reopened).toBeInTheDocument();
+      fireEvent.click(savedMailbox);
+      const savedOptions = screen.getAllByRole("option").slice(1);
+      expect(savedOptions[0]).toHaveTextContent(
+        id === "exchange-owa" ? "Accounts" : "Finance",
+      );
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "Search saved mailboxes" }),
+        {
+          target: { value: "finance-team@example.test" },
+        },
+      );
+      fireEvent.mouseDown(screen.getByRole("option", { name: /Accounts/ }));
+      expect(savedMailbox).toHaveTextContent("Accounts");
+      fireEvent.click(savedMailbox);
+      fireEvent.mouseDown(
+        screen.getByRole("option", { name: "Enter another address" }),
+      );
+      fireEvent.change(within(reopened).getByLabelText("Mailbox address"), {
+        target: { value: "shared+ops@example.test" },
+      });
+      const remember = within(reopened).getByRole("checkbox", {
+        name: "Remember this mailbox",
+      });
+      if (id === "exchange-owa") {
+        expect(remember).toBeChecked();
+        fireEvent.click(remember);
+        expect(
+          within(reopened).queryByLabelText("Friendly name"),
+        ).not.toBeInTheDocument();
+      } else {
+        expect(remember).not.toBeChecked();
+      }
+      fireEvent.click(remember);
+      expect(f.context.dispatchAndFlush).not.toHaveBeenCalled();
+      fireEvent.change(within(reopened).getByLabelText("Friendly name"), {
+        target: { value: "Operations" },
+      });
+      fireEvent.submit(reopened);
+      await waitFor(() =>
+        expect(calls("origin_browser_navigate")).toHaveLength(1),
+      );
+      expect(calls("origin_browser_navigate")[0][1].request.url).toBe(
+        "https://fixture.invalid/owa/shared+ops@example.test/",
+      );
+      expect(f.context.dispatchAndFlush).toHaveBeenCalledWith({
+        type: "UPDATE_CONNECTION",
+        payload: expect.objectContaining({
+          httpApplication: {
+            ...exchange.httpApplication,
+            [list]: [
+              { name: "Finance", address: "finance@example.test" },
+              { name: "Accounts", address: "finance-team@example.test" },
+              { name: "Operations", address: "shared+ops@example.test" },
+            ],
+          },
+        }),
+      });
+    },
+  );
   it("opens the saved CEF homepage only after approving the MCP request", async () => {
     f.settings.mcpServer = { enabled: true };
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
@@ -4007,7 +4053,9 @@ describe("real-origin connection-tab integration", () => {
     let pending = true;
     f.invoke.mockImplementation(async (command, args) => {
       if (command === "mcp_pending_cef_request") {
-        return pending ? { id: "request-home", action: "open_saved_home" } : null;
+        return pending
+          ? { id: "request-home", action: "open_saved_home" }
+          : null;
       }
       if (command === "mcp_consume_cef_request" && args.id === "request-home") {
         pending = false;
@@ -4021,7 +4069,9 @@ describe("real-origin connection-tab integration", () => {
     });
     expect(calls("origin_browser_navigate")).toHaveLength(0);
     fireEvent.click(approval);
-    await waitFor(() => expect(calls("origin_browser_navigate")).toHaveLength(1));
+    await waitFor(() =>
+      expect(calls("origin_browser_navigate")).toHaveLength(1),
+    );
     expect(calls("origin_browser_navigate")[0][1].request).toMatchObject({
       identity: { attemptId: "attempt-1", connectionId: connection.id },
       url: "https://fixture.invalid/",
