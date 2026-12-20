@@ -4,6 +4,24 @@ use tauri::{Emitter, Manager};
 /// The shell shows this event as a toast (`useStartupFailureAlerts`).
 const STARTUP_FAILURE_EVENT: &str = "startup-failure";
 
+fn automation_activity_observer(
+    app: &tauri::AppHandle,
+    source: &'static str,
+) -> impl Fn() + Send + Sync + 'static {
+    let app = app.clone();
+    let last = Mutex::new(None::<std::time::Instant>);
+    move || {
+        let Ok(mut last) = last.lock() else { return };
+        let cooldown = if source == "mcp" { std::time::Duration::from_millis(50) } else { std::time::Duration::from_secs(2) };
+        if last.is_some_and(|time| time.elapsed() < cooldown) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+        drop(last);
+        let _ = app.emit("automation-activity", source);
+    }
+}
+
 /// A startup failure the app survived, in the words the shell shows.
 #[derive(Debug, PartialEq, Eq)]
 struct StartupNotice {
@@ -484,6 +502,34 @@ pub(crate) fn register(app: &mut tauri::App<tauri::Wry>) -> Result<(), FatalStep
         sorng_app_domains::ops_startup_state::register(app, &app_dir),
     )?;
     #[cfg(feature = "ops")]
+    if let Some(mcp) = app.try_state::<sorng_app_domains::mcp_server::McpServiceState>() {
+        if let Ok(mut service) = mcp.lock() {
+            service.set_activity_observer(automation_activity_observer(app.handle(), "mcp"));
+        }
+    }
+    #[cfg(all(feature = "ops", feature = "rdp"))]
+    if let (Some(mcp), Some(rdp)) = (
+        app.try_state::<sorng_app_domains::mcp_server::McpServiceState>(),
+        app.try_state::<sorng_app_domains::rdp::RdpServiceState>(),
+    ) {
+        let rdp = rdp.inner().clone();
+        if let Ok(mut service) = mcp.lock() {
+            service.set_rdp_status_provider(move || {
+                let service = rdp.try_lock().ok()?;
+                Some(
+                    service
+                        .connections
+                        .values()
+                        .filter(|row| {
+                            row.stats.get_phase_typed()
+                                == sorng_app_domains::rdp::ConnectionPhase::Active
+                        })
+                        .count(),
+                )
+            });
+        }
+    }
+    #[cfg(feature = "ops")]
     {
         let scheduler = sorng_app_domains::ops_startup_state::register_scheduler(app, &app_dir);
         scheduler_startup::settle(app.handle(), scheduler);
@@ -522,6 +568,7 @@ pub(crate) fn register(app: &mut tauri::App<tauri::Wry>) -> Result<(), FatalStep
         ssh_service.clone(),
         &api_handles,
     );
+    api_service.set_activity_observer(automation_activity_observer(app.handle(), "api"));
 
     // Read the persisted settings once: (1) prime the disabled-capability set
     // so the capability gate is enforced from the very first request, not just
@@ -596,6 +643,12 @@ pub(crate) fn register(app: &mut tauri::App<tauri::Wry>) -> Result<(), FatalStep
     // listener, then spawns the ready axum server and hands back its actual
     // secret-free launch snapshot. Mirrors the DisabledCapsSetter bridge used
     // for live capability updates above.
+    let session_list = api_service.session_monitor.clone();
+    let session_revoke = session_list.clone();
+    app.manage(sorng_commands_core::api_server_commands::ApiSessionCommands {
+        list: Box::new(move || serde_json::json!(session_list.list())),
+        revoke: Box::new(move |id| session_revoke.revoke(id)),
+    });
     let services_for_launcher = Arc::new(api_service.clone());
     let app_handle_for_launcher = app.app_handle().clone();
     let launcher =

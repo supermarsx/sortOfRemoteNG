@@ -21,6 +21,39 @@ pub async fn connect_ssh(
 }
 
 #[tauri::command]
+pub async fn execute_command_with_preview(
+    state: tauri::State<'_, SshServiceState>,
+    session_id: String,
+    command: String,
+    timeout: Option<u64>,
+    channel: tauri::ipc::Channel<Vec<u8>>,
+) -> Result<String, String> {
+    // Bound both transferred bytes and IPC calls, even for byte-at-a-time output.
+    let mut remaining = 8192usize;
+    let mut messages = 128usize;
+    redact_result(
+        super::service::execute_command_with_preview_on_state(
+            state.inner(),
+            &session_id,
+            command,
+            timeout,
+            move |bytes| {
+                let count = bytes.len().min(remaining);
+                if count == 0 || messages == 0 {
+                    return;
+                }
+                remaining -= count;
+                messages -= 1;
+                if channel.send(bytes[..count].to_vec()).is_err() {
+                    messages = 0;
+                }
+            },
+        )
+        .await,
+    )
+}
+
+#[tauri::command]
 pub async fn execute_command(
     state: tauri::State<'_, SshServiceState>,
     session_id: String,
@@ -56,6 +89,22 @@ pub async fn start_shell(
         .clone()
         .ok_or_else(|| "No event emitter configured".to_string())?;
     redact_result(ssh.start_shell(&session_id, emitter).await)
+}
+
+/// Bind an explicitly reviewed single line to the interactive shell the
+/// operator saw. Never replay it into a replacement shell after reconnect.
+#[tauri::command]
+pub async fn submit_reviewed_ssh_line(
+    state: tauri::State<'_, SshServiceState>,
+    session_id: String,
+    expected_shell_id: String,
+    command: String,
+) -> Result<(), String> {
+    let mut ssh = state.lock().await;
+    redact_result(
+        ssh.submit_reviewed_line(&session_id, &expected_shell_id, command)
+            .await,
+    )
 }
 
 #[tauri::command]

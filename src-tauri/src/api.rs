@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::net::SocketAddr;
 use std::pin::Pin;
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Instant;
 use subtle::ConstantTimeEq;
 use tokio::sync::{oneshot, Mutex, Semaphore};
@@ -40,6 +40,7 @@ use crate::{
 
 #[derive(Clone)]
 pub struct ApiService {
+    pub session_monitor: crate::api_sessions::ApiSessionMonitor,
     pub auth_service: Arc<Mutex<AuthService>>,
     pub ssh_service: Arc<Mutex<SshService>>,
     pub db_service: Arc<Mutex<DbService>>,
@@ -65,6 +66,7 @@ pub struct ApiService {
     /// Mandatory capabilities are silently filtered out by the setter
     /// so they can never end up in the set.
     pub disabled_capabilities: Arc<RwLock<HashSet<String>>>,
+    activity_observer: Arc<OnceLock<Box<dyn Fn() + Send + Sync>>>,
 }
 
 impl ApiService {
@@ -110,7 +112,13 @@ impl ApiService {
             vercel_service,
             cloudflare_service,
             disabled_capabilities: Arc::new(RwLock::new(HashSet::new())),
+            activity_observer: Arc::default(),
+            session_monitor: Default::default(),
         }
+    }
+
+    pub fn set_activity_observer(&self, observer: impl Fn() + Send + Sync + 'static) {
+        let _ = self.activity_observer.set(Box::new(observer));
     }
 
     /// Replace the disabled-capability set wholesale. Called from the
@@ -147,6 +155,7 @@ impl ApiService {
 /// against the same instance), and the rate-limit buckets.
 #[derive(Clone)]
 pub struct ApiState {
+    sessions: Arc<crate::api_sessions::ApiSessions>,
     /// The backend service registry (SSH/DB/… handlers).
     pub services: Arc<ApiService>,
     /// Resolved runtime config (bind addr, api key, jwt secret, limits, TLS).
@@ -469,6 +478,7 @@ pub async fn prepare_server(
         .map_err(|e| anyhow::anyhow!("failed to resolve bound REST API address for {bind}: {e}"))?;
 
     let state = ApiState {
+        sessions: services.session_monitor.begin_run(),
         services,
         config: Arc::new(config),
         bearer,
@@ -652,6 +662,7 @@ pub fn create_router(state: ApiState) -> Router {
         .route("/auth/login", post(login))
         .route("/auth/logout", post(logout))
         .route("/auth/whoami", get(whoami))
+        .route("/auth/capabilities", get(discover_api_capabilities))
         .route("/auth/users", get(list_users))
         // SSH
         .route("/ssh/connect", post(connect_ssh))
@@ -1039,6 +1050,12 @@ async fn api_key_gate(State(state): State<ApiState>, mut req: Request, next: Nex
     };
     match decision {
         AuthDecision::Allow(principal) => {
+            if principal.0 != "anonymous" {
+                let token = if principal.0.starts_with("user:") { bearer_token(req.headers()) } else { None };
+                if !state.sessions.observe(token.as_deref(), &principal.0, client_ip(&req)) {
+                    return unauthorized_response();
+                }
+            }
             // Make the authenticated identity available to handlers and future
             // per-resource ownership extractors. Keep the response copy for the
             // outer audit middleware, which cannot see request extensions after
@@ -1079,8 +1096,34 @@ async fn capability_gate(State(svc): State<Arc<ApiService>>, req: Request, next:
             }));
             return (StatusCode::FORBIDDEN, body).into_response();
         }
+        if !matches!(id, "health" | "auth") && req.method() != Method::OPTIONS {
+            if let Some(observer) = svc.activity_observer.get() {
+                observer();
+            }
+        }
     }
     next.run(req).await
+}
+
+async fn discover_api_capabilities(State(svc): State<Arc<ApiService>>) -> Response {
+    let Ok(disabled) = svc.disabled_capabilities.read() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let capabilities: Vec<_> = crate::api_capability::ALL_CAPABILITIES
+        .iter()
+        .map(|capability| {
+            serde_json::json!({
+                "id": capability.id,
+                "label": capability.label,
+                "enabled": !disabled.contains(capability.id),
+            })
+        })
+        .collect();
+    (
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(serde_json::json!({ "capabilities": capabilities })),
+    )
+        .into_response()
 }
 
 async fn health_check() -> Json<serde_json::Value> {
@@ -1152,6 +1195,9 @@ async fn login(
             })?
     };
 
+    if !state.sessions.login(&issued.token, &req.username, issued.expires_at.timestamp()) {
+        return Err(StatusCode::SERVICE_UNAVAILABLE);
+    }
     // `SessionToken` serializes to exactly `{ token, expires_at, role }`.
     serde_json::to_value(&issued)
         .map(Json)
@@ -1174,6 +1220,7 @@ async fn logout(State(state): State<ApiState>, headers: HeaderMap) -> Response {
     match bearer_token(&headers) {
         Some(token) => {
             state.bearer.lock().await.revoke_session_token(&token);
+            state.sessions.logout(&token);
             (StatusCode::OK, Json(serde_json::json!({ "success": true }))).into_response()
         }
         None => (
@@ -3326,14 +3373,52 @@ mod middleware_tests {
             .expect("mint legitimate readonly session token");
         let authorization = format!("Bearer {}", issued.token);
 
+        let monitor = crate::api_sessions::ApiSessionMonitor::default();
         let state = ApiState {
+            sessions: monitor.begin_run(),
             services: real_router_services(),
             rate_limiter: Arc::new(RateLimiter::new(config.rate_limit_per_minute)),
             request_slots: Arc::new(Semaphore::new(config.max_threads)),
             config: Arc::new(config),
             bearer,
         };
+        assert!(state.sessions.login(&issued.token, "guest", issued.expires_at.timestamp()));
+        state.services.set_disabled_capabilities(["db".to_owned()]);
+        let activity_count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let observed = activity_count.clone();
+        state.services.set_activity_observer(move || {
+            observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        });
         let router = create_router(state);
+
+        let discovery = || {
+            Request::builder()
+                .method(Method::GET)
+                .uri("/auth/capabilities")
+        };
+        let unauthorized = router
+            .clone()
+            .oneshot(discovery().body(axum::body::Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+        let response = router
+            .clone()
+            .oneshot(
+                discovery()
+                    .header(header::AUTHORIZATION, authorization.as_str())
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        let payload = response_json(response).await;
+        let capabilities = payload["capabilities"].as_array().unwrap();
+        assert!(capabilities
+            .iter()
+            .any(|entry| entry["id"] == "db" && entry["enabled"] == false));
 
         let forbidden = router
             .clone()
@@ -3349,6 +3434,7 @@ mod middleware_tests {
             .await
             .expect("route readonly mutation request");
         assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
+        assert_eq!(activity_count.load(std::sync::atomic::Ordering::Relaxed), 0);
         assert_eq!(
             response_json(forbidden).await,
             json!({
@@ -3357,12 +3443,26 @@ mod middleware_tests {
             })
         );
 
-        let whoami = router
+        let admitted = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/ssh/sessions")
+                    .header(header::AUTHORIZATION, authorization.as_str())
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(admitted.status(), StatusCode::OK);
+        assert_eq!(activity_count.load(std::sync::atomic::Ordering::Relaxed), 1);
+
+        let whoami = router.clone()
             .oneshot(
                 Request::builder()
                     .method(Method::GET)
                     .uri("/auth/whoami")
-                    .header(header::AUTHORIZATION, authorization)
+                    .header(header::AUTHORIZATION, authorization.as_str())
                     .body(axum::body::Body::empty())
                     .expect("build readonly whoami request"),
             )
@@ -3377,6 +3477,14 @@ mod middleware_tests {
                 "auth": "bearer",
             })
         );
+
+        let rows = serde_json::json!(monitor.list());
+        assert!(monitor.revoke(rows[0]["id"].as_str().unwrap()));
+        let revoked = router.oneshot(
+            discovery().header(header::AUTHORIZATION, authorization)
+                .body(axum::body::Body::empty()).unwrap()
+        ).await.unwrap();
+        assert_eq!(revoked.status(), StatusCode::UNAUTHORIZED);
     }
 
     #[tokio::test]

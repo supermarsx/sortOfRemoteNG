@@ -1878,6 +1878,10 @@ pub(crate) struct CommandExecutionJob {
 
 impl CommandExecutionJob {
     pub(crate) fn run(self) -> Result<super::integration::SshCommandOutput, String> {
+        self.run_with_preview(|_| {})
+    }
+
+    fn run_with_preview(self, mut preview: impl FnMut(&[u8])) -> Result<super::integration::SshCommandOutput, String> {
         let Self {
             session,
             operation,
@@ -1953,6 +1957,7 @@ impl CommandExecutionJob {
                         let remaining = max_output_bytes.saturating_sub(
                             output.stdout.len().saturating_add(output.stderr.len()),
                         );
+                        preview(&stdout_buffer[..bytes_read.min(remaining)]);
                         SshService::append_captured_output(
                             &mut output.stdout,
                             &stdout_buffer[..bytes_read],
@@ -1977,6 +1982,7 @@ impl CommandExecutionJob {
                             let remaining = max_output_bytes.saturating_sub(
                                 output.stdout.len().saturating_add(output.stderr.len()),
                             );
+                            preview(&stderr_buffer[..bytes_read.min(remaining)]);
                             SshService::append_captured_output(
                                 &mut output.stderr,
                                 &stderr_buffer[..bytes_read],
@@ -2043,12 +2049,24 @@ pub async fn execute_command_on_state(
     command: String,
     timeout: Option<u64>,
 ) -> Result<String, String> {
+    execute_command_with_preview_on_state(state, session_id, command, timeout, |_| {}).await
+}
+
+/// Deliver a local preview while draining both streams. The final result still
+/// uses the same exit-status, truncation and encoding checks as normal exec.
+pub async fn execute_command_with_preview_on_state(
+    state: &SshServiceState,
+    session_id: &str,
+    command: String,
+    timeout: Option<u64>,
+    preview: impl FnMut(&[u8]) + Send + 'static,
+) -> Result<String, String> {
     let limit = super::integration::DEFAULT_COMMAND_OUTPUT_LIMIT_BYTES;
     let job = {
         let mut service = state.lock().await;
         service.prepare_command_execution(session_id, command, timeout, limit, None)?
     };
-    let output = tokio::task::spawn_blocking(move || job.run())
+    let output = tokio::task::spawn_blocking(move || job.run_with_preview(preview))
         .await
         .map_err(|_| "SSH command worker ended unexpectedly".to_string())??;
     SshService::command_output_into_string(output)
@@ -7904,6 +7922,25 @@ impl SshService {
         Ok(shell_id)
     }
 
+    pub async fn submit_reviewed_line(
+        &mut self,
+        session_id: &str,
+        expected_shell_id: &str,
+        command: String,
+    ) -> Result<(), String> {
+        if command.trim().is_empty() || command.chars().count() > 1024
+            || command.chars().any(char::is_control)
+        {
+            return Err("Expected a single SSH command line".into());
+        }
+        if expected_shell_id.is_empty() || !self.shells.get(session_id)
+            .is_some_and(|shell| shell.id == expected_shell_id && !shell.is_finished())
+        {
+            return Err("The SSH shell changed. Review the command again.".into());
+        }
+        self.send_shell_input(session_id, format!("{command}\r")).await
+    }
+
     pub async fn send_shell_input(&mut self, session_id: &str, data: String) -> Result<(), String> {
         let shell = self.shells.get(session_id).ok_or("Shell not started")?;
         shell
@@ -12178,6 +12215,24 @@ mod tests {
             },
         );
         (Arc::new(tokio::sync::Mutex::new(service)), receiver)
+    }
+
+    #[tokio::test]
+    async fn reviewed_line_is_bound_to_one_shell_and_has_one_enter() {
+        let (state, mut receiver) = credential_input_fixture();
+        let mut service = state.lock().await;
+        let (stop, wait) = std::sync::mpsc::channel::<()>();
+        service.shells.get_mut("session").unwrap().thread = std::thread::spawn(move || {
+            let _ = wait.recv();
+        });
+        for (shell, text) in [("stale-shell", "uptime"), ("captured-shell", "uptime\nwhoami")] {
+            assert!(service.submit_reviewed_line("session", shell, text.into()).await.is_err());
+            assert!(receiver.try_recv_input().is_none());
+        }
+        service.submit_reviewed_line("session", "captured-shell", "uptime".into()).await.unwrap();
+        assert!(matches!(receiver.try_recv_input(), Some(SshShellCommand::Input(value)) if value == "uptime\r"));
+        assert!(receiver.try_recv_input().is_none());
+        drop(stop);
     }
 
     #[tokio::test]

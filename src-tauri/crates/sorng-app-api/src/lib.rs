@@ -12,6 +12,7 @@ pub use sorng_app_domains::*;
 
 #[path = "../../../src/api.rs"]
 pub mod api;
+pub mod api_sessions;
 #[path = "../../../src/api_capability.rs"]
 pub mod api_capability;
 #[path = "../../../src/api_config.rs"]

@@ -10,6 +10,9 @@
 //! | DELETE  | `/mcp`  | Session termination                          |
 //! | GET     | `/health` | Health check endpoint                      |
 //! | OPTIONS | `*`     | CORS preflight                               |
+//!
+//! Stateful clients reuse the assigned session ID for approval retries and
+//! send DELETE when finished. Stateless protocol requests use no session slots.
 
 use crate::auth::{AuthManager, AuthResult};
 use crate::capabilities::{build_initialize_result, is_prompt_enabled, negotiate_version};
@@ -52,15 +55,17 @@ pub fn handle_request(
     auth: &mut AuthManager,
     _log_buffer: &mut McpLogBuffer,
 ) -> RequestOutcome {
-    handle_request_with_cef(req, config, sessions, auth, None)
+    handle_request_with_desktop(req, config, sessions, auth, None, None, None)
 }
 
-pub(crate) fn handle_request_with_cef(
+pub(crate) fn handle_request_with_desktop(
     req: &McpHttpRequest,
     config: &McpServerConfig,
     sessions: &mut SessionManager,
     auth: &mut AuthManager,
-    mut cef_requests: Option<&mut crate::cef_requests::CefRequests>,
+    mut desktop_reviews: Option<&mut crate::cef_requests::DesktopReviews>,
+    rdp_status: Option<&crate::service::RdpStatusProvider>,
+    mut desktop_shares: Option<&mut crate::desktop_shares::DesktopShares>,
 ) -> RequestOutcome {
     let notifications = Vec::new();
     let mut events = Vec::new();
@@ -133,10 +138,24 @@ pub(crate) fn handle_request_with_cef(
     }
 
     // ── DELETE /mcp (session termination) ────────────────────────
-    sessions.cleanup_expired();
+    for session_id in sessions.cleanup_expired() {
+        if let Some(reviews) = desktop_reviews.as_deref_mut() {
+            reviews.end_session(&session_id);
+        }
+        events.push(McpEvent {
+            id: uuid::Uuid::new_v4().to_string(),
+            event_type: McpEventType::SessionEnded,
+            timestamp: chrono::Utc::now(),
+            session_id: Some(session_id),
+            details: json!({ "reason": "expired" }),
+        });
+    }
     if req.method == HttpMethod::Delete {
         let response = match req.headers.get("mcp-session-id") {
             Some(sid) if sessions.remove_session(sid).is_some() => {
+                if let Some(reviews) = desktop_reviews.as_deref_mut() {
+                    reviews.end_session(sid);
+                }
                 info!("MCP session terminated");
                 events.push(McpEvent {
                     id: uuid::Uuid::new_v4().to_string(),
@@ -291,6 +310,12 @@ pub(crate) fn handle_request_with_cef(
                 "Use server/discover with this protocol version.",
                 None,
             )),
+            MethodCategory::Initialize if session_id.is_some() => rpc_json(protocol::build_error(
+                id,
+                error_codes::INVALID_REQUEST,
+                "Reuse the existing MCP session or close it with DELETE /mcp before initializing again.",
+                None,
+            )),
             MethodCategory::Initialize => {
                 // Parse client info from params
                 let (client_info, capabilities, protocol_version) =
@@ -342,7 +367,7 @@ pub(crate) fn handle_request_with_cef(
                     Err(e) => rpc_json(protocol::build_error(
                         id,
                         error_codes::INTERNAL_ERROR,
-                        &e,
+                        &format!("{e}. Reuse your existing session or close it with DELETE /mcp."),
                         None,
                     )),
                 }
@@ -359,20 +384,15 @@ pub(crate) fn handle_request_with_cef(
                 method,
                 &id,
                 msg.params.as_ref(),
-                cef_requests.as_deref_mut(),
+                session_id.as_deref(),
+                desktop_reviews.as_deref_mut(),
+                rdp_status,
+                desktop_shares.as_deref_mut(),
             )
             .expect("implemented catalog method"),
 
             MethodCategory::PromptsList => {
-                let prompts = crate::prompts::get_all_prompts();
-                let filtered: Vec<&McpPrompt> = if config.enabled_prompts.is_empty() {
-                    prompts.iter().collect()
-                } else {
-                    prompts
-                        .iter()
-                        .filter(|p| crate::capabilities::is_prompt_enabled(config, &p.name))
-                        .collect()
-                };
+                let filtered: Vec<_> = crate::prompts::enabled_prompts(config).collect();
                 rpc_json(protocol::build_response(id, json!({ "prompts": filtered })))
             }
 
@@ -387,8 +407,13 @@ pub(crate) fn handle_request_with_cef(
                     let messages = is_prompt_enabled(config, name)
                         .then(|| crate::prompts::generate_prompt_messages(name, &args))
                         .flatten();
-                    match messages {
-                        Some(messages) => {
+                    let denied = if messages.is_some() && !config.skip_permission_prompts &&
+                        config.prompts_requiring_approval.iter().any(|n| n == name) {
+                        crate::catalog::access_error(&id, name, true, params, session_id.as_deref(), desktop_reviews.as_deref_mut())
+                    } else { None };
+                    match (messages, denied) {
+                        (_, Some(error)) => error,
+                        (Some(messages), None) => {
                             let description =
                                 crate::prompts::get_prompt(name).and_then(|p| p.description);
                             rpc_json(protocol::build_response(
@@ -399,7 +424,7 @@ pub(crate) fn handle_request_with_cef(
                                 }),
                             ))
                         }
-                        None => rpc_json(protocol::build_error(
+                        (None, None) => rpc_json(protocol::build_error(
                             id,
                             error_codes::INVALID_PARAMS,
                             &format!("Unknown prompt or missing required arguments: {}", name),
@@ -458,8 +483,25 @@ pub(crate) fn handle_request_with_cef(
         responses.push(response);
 
         // Touch session to update last_active
-        if let Some(sid) = session_id.as_ref().or(created_session.as_ref()) {
+        if let Some(sid) = session_id
+            .as_ref()
+            .filter(|_| category != MethodCategory::Initialize)
+        {
             sessions.touch_session(sid);
+        }
+    }
+
+    // Count failed calls even when the HTTP transport succeeded. Pending
+    // permission tickets are expected control flow. Never log client arguments.
+    for response in &responses {
+        if response["error"].is_object() && !response["error"]["data"]["requestId"].is_string() {
+            events.push(McpEvent {
+                id: uuid::Uuid::new_v4().to_string(),
+                event_type: McpEventType::Error,
+                timestamp: chrono::Utc::now(),
+                session_id: session_id.clone(),
+                details: json!({"code": response["error"]["code"]}),
+            });
         }
     }
 

@@ -140,7 +140,11 @@ pub const ALL_CAPABILITIES: &[CapabilityMeta] = &[
         description: "Login and user lookup. Required for any authenticated capability.",
         group: CapabilityGroup::CoreApi,
         prefix: "/auth",
-        endpoints: &["POST /auth/login", "GET /auth/users"],
+        endpoints: &[
+            "POST /auth/login",
+            "GET /auth/users",
+            "GET /auth/capabilities",
+        ],
         mandatory: true,
     },
     // ── Protocols ──────────────────────────────────────────────────
@@ -452,6 +456,7 @@ mod tests {
         "/health",
         "/auth/login",
         "/auth/users",
+        "/auth/capabilities",
         "/ssh/connect",
         "/ssh/execute",
         "/ssh/sessions",

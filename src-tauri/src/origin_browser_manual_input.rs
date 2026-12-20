@@ -56,7 +56,7 @@ pub(crate) async fn operate(
         .map_err(|_| "System clock is unavailable.")?
         .as_millis() as u64;
     request.validate(now).map_err(|_| STALE)?;
-    if matches!(&request.action, ManualInputAction::Capture { .. })
+    if matches!(&request.action, ManualInputAction::Capture { .. } | ManualInputAction::CapturePassword { .. })
         && !owner_window_has_focus(&window)
     {
         return Err("focus-lost".into());

@@ -457,15 +457,83 @@ pub struct McpServerConfig {
     /// Tools to expose (empty = all tools).
     #[serde(alias = "enabled_tools")]
     pub enabled_tools: Vec<String>,
-    /// Resources to expose (empty = all resources).
+    /// Interpret an empty tool allowlist as denying every tool.
+    #[serde(alias = "use_tool_allowlist")]
+    pub use_tool_allowlist: bool,
+    #[serde(alias = "skip_permission_prompts")]
+    pub skip_permission_prompts: bool,
+    #[serde(alias = "denied_tools")]
+    pub denied_tools: Vec<String>,
+    #[serde(alias = "denied_prompts")]
+    pub denied_prompts: Vec<String>,
+    #[serde(alias = "prompts_requiring_approval")]
+    pub prompts_requiring_approval: Vec<String>,
+    /// Explicit opt-ins for notification-only actions.
+    #[serde(alias = "notify_only_tools")]
+    pub notify_only_tools: Vec<String>,
+    /// Tools that require a one-time desktop approval before returning data.
+    #[serde(alias = "tools_requiring_approval")]
+    pub tools_requiring_approval: Vec<String>,
+    /// Resources to expose. An explicit empty allowlist disables all resources.
+    #[serde(alias = "use_resource_allowlist")]
+    pub use_resource_allowlist: bool,
     #[serde(alias = "enabled_resources")]
     pub enabled_resources: Vec<String>,
-    /// Prompts to expose (empty = all prompts).
+    /// Prompts to expose.
     #[serde(alias = "enabled_prompts")]
     pub enabled_prompts: Vec<String>,
+    /// Interpret an empty prompt allowlist as denying every prompt.
+    #[serde(alias = "use_prompt_allowlist")]
+    pub use_prompt_allowlist: bool,
     /// Whether to include sensitive data (passwords, keys) in resources.
     #[serde(alias = "expose_sensitive_data")]
     pub expose_sensitive_data: bool,
+    #[serde(alias = "allow_vault_metadata")]
+    pub allow_vault_metadata: bool,
+    #[serde(alias = "allow_vault_changes")]
+    pub allow_vault_changes: bool,
+    #[serde(alias = "allow_vault_fill")]
+    pub allow_vault_fill: bool,
+    #[serde(alias = "allow_vault_delete")]
+    pub allow_vault_delete: bool,
+    #[serde(alias = "allow_document_read")]
+    pub allow_document_read: bool,
+    #[serde(alias = "allow_document_changes")]
+    pub allow_document_changes: bool,
+    #[serde(alias = "allow_document_delete")]
+    pub allow_document_delete: bool,
+    #[serde(alias = "allow_automation_read")]
+    pub allow_automation_read: bool,
+    #[serde(alias = "allow_automation_changes")]
+    pub allow_automation_changes: bool,
+    #[serde(alias = "allow_automation_delete")]
+    pub allow_automation_delete: bool,
+    #[serde(alias = "allow_session_channels")]
+    pub allow_session_channels: bool,
+    #[serde(alias = "allow_session_input")]
+    pub allow_session_input: bool,
+    #[serde(alias = "allow_diagnostics")]
+    pub allow_diagnostics: bool,
+    #[serde(alias = "allow_cef_devtools")]
+    pub allow_cef_devtools: bool,
+    /// Share the count of active RDP sessions with authenticated clients.
+    #[serde(alias = "allow_rdp_status")]
+    pub allow_rdp_status: bool,
+    /// Permit the desktop user to offer individual screenshots to MCP clients.
+    #[serde(alias = "allow_rdp_snapshot")]
+    pub allow_rdp_snapshot: bool,
+    /// Permit one-time sharing of selected terminal text by the desktop user.
+    #[serde(alias = "allow_terminal_sharing")]
+    pub allow_terminal_sharing: bool,
+    /// Accept desktop requests to connect to a saved server or open the database picker.
+    #[serde(alias = "allow_workspace_requests")]
+    pub allow_workspace_requests: bool,
+    /// Open eligible panels with a notification after workspace access is granted.
+    #[serde(alias = "notify_only_panel_navigation")]
+    pub notify_only_panel_navigation: bool,
+    /// Accept desktop requests to change a saved connection's name or favorite flag.
+    #[serde(alias = "allow_connection_edits")]
+    pub allow_connection_edits: bool,
     /// Custom server instructions sent to clients.
     #[serde(alias = "server_instructions")]
     pub server_instructions: String,
@@ -487,17 +555,46 @@ impl Default for McpServerConfig {
             api_key: String::new(),
             allow_remote: false,
             max_sessions: 10,
-            session_timeout_secs: 3600,
+            session_timeout_secs: 900,
             cors_enabled: true,
             cors_origins: vec![],
             rate_limit_per_minute: 120,
             logging_enabled: true,
             log_level: McpLogLevel::Info,
             enabled_tools: vec![],
+            use_tool_allowlist: false,
+            skip_permission_prompts: false,
+            denied_tools: vec![],
+            denied_prompts: vec![],
+            prompts_requiring_approval: vec![],
+            notify_only_tools: vec![],
+            tools_requiring_approval: vec![],
+            use_resource_allowlist: false,
             enabled_resources: vec![],
             enabled_prompts: vec![],
+            use_prompt_allowlist: false,
             expose_sensitive_data: false,
-            server_instructions: "Use the capability lists to discover available SortOfRemote NG operations. CEF requests require a desktop decision.".to_string(),
+            allow_vault_metadata: false,
+            allow_vault_changes: false,
+            allow_vault_fill: false,
+            allow_vault_delete: false,
+            allow_document_read: false,
+            allow_document_changes: false,
+            allow_document_delete: false,
+            allow_automation_read: false,
+            allow_automation_changes: false,
+            allow_automation_delete: false,
+            allow_session_channels:false,
+            allow_session_input:false,
+            allow_diagnostics: false,
+            allow_cef_devtools: false,
+            allow_rdp_status: false,
+            allow_rdp_snapshot: false,
+            allow_terminal_sharing: false,
+            allow_workspace_requests: false,
+            notify_only_panel_navigation: false,
+            allow_connection_edits: false,
+            server_instructions: "Use tools/list, resources/list, and prompts/list to discover enabled SortOfRemote NG capabilities. A queued desktop request is awaiting a decision.".to_string(),
             sse_enabled: false,
             auto_start: false,
         }

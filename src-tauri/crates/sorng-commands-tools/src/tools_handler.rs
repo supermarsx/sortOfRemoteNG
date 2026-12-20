@@ -133,6 +133,13 @@ pub fn is_command(command: &str) -> bool {
             | "mcp_get_status"
             | "mcp_pending_cef_request"
             | "mcp_consume_cef_request"
+            | "mcp_report_channel"
+            | "mcp_report_cef_result"
+            | "mcp_report_ssh_review"
+            | "mcp_pending_workspace_request"
+            | "mcp_consume_workspace_request"
+            | "mcp_share_rdp_snapshot"
+            | "mcp_share_terminal_selection"
             | "mcp_start_server"
             | "mcp_stop_server"
             | "mcp_get_config"
@@ -140,6 +147,7 @@ pub fn is_command(command: &str) -> bool {
             | "mcp_generate_api_key"
             | "mcp_list_sessions"
             | "mcp_disconnect_session"
+            | "mcp_cleanup_sessions"
             | "mcp_get_metrics"
             | "mcp_get_tools"
             | "mcp_get_resources"
@@ -535,6 +543,13 @@ pub fn build() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync 
         mcp_server_commands::mcp_get_status,
         mcp_server_commands::mcp_pending_cef_request,
         mcp_server_commands::mcp_consume_cef_request,
+        mcp_server_commands::mcp_report_channel,
+        mcp_server_commands::mcp_report_cef_result,
+        mcp_server_commands::mcp_report_ssh_review,
+        mcp_server_commands::mcp_pending_workspace_request,
+        mcp_server_commands::mcp_consume_workspace_request,
+        mcp_server_commands::mcp_share_rdp_snapshot,
+        mcp_server_commands::mcp_share_terminal_selection,
         mcp_server_commands::mcp_start_server,
         mcp_server_commands::mcp_stop_server,
         mcp_server_commands::mcp_get_config,
@@ -542,6 +557,7 @@ pub fn build() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync 
         mcp_server_commands::mcp_generate_api_key,
         mcp_server_commands::mcp_list_sessions,
         mcp_server_commands::mcp_disconnect_session,
+        mcp_server_commands::mcp_cleanup_sessions,
         mcp_server_commands::mcp_get_metrics,
         mcp_server_commands::mcp_get_tools,
         mcp_server_commands::mcp_get_resources,

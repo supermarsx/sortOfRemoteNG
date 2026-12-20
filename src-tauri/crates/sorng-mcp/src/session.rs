@@ -4,9 +4,12 @@
 //! Each session tracks client info, capabilities, subscriptions, and metrics.
 
 use crate::types::*;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use std::collections::HashMap;
 use uuid::Uuid;
+
+const INITIALIZE_TIMEOUT_SECS: u64 = 30;
+const UNUSED_SESSION_TIMEOUT_SECS: u64 = 60;
 
 /// Manages all active MCP sessions.
 #[derive(Debug)]
@@ -32,13 +35,10 @@ impl SessionManager {
         client_capabilities: ClientCapabilities,
         protocol_version: String,
     ) -> Result<String, String> {
-        // Enforce max sessions
+        // The server prunes expired sessions before dispatch so it can also
+        // release their desktop approvals and record the cleanup.
         if self.sessions.len() as u32 >= self.max_sessions {
-            // Try to clean up expired sessions first
-            self.cleanup_expired();
-            if self.sessions.len() as u32 >= self.max_sessions {
-                return Err("Maximum number of MCP sessions reached".to_string());
-            }
+            return Err("Maximum number of MCP sessions reached".to_string());
         }
 
         let id = Uuid::new_v4().to_string();
@@ -83,6 +83,7 @@ impl SessionManager {
     /// Record activity on a session (updates last_active and request_count).
     pub fn touch_session(&mut self, session_id: &str) {
         if let Some(session) = self.sessions.get_mut(session_id) {
+            session.initialized = true;
             session.last_active = Utc::now();
             session.request_count += 1;
         }
@@ -95,39 +96,28 @@ impl SessionManager {
 
     /// Check if a session exists and is valid.
     pub fn is_valid(&self, session_id: &str) -> bool {
-        if let Some(session) = self.sessions.get(session_id) {
-            if self.session_timeout_secs > 0 {
-                let elapsed = Utc::now()
-                    .signed_duration_since(session.last_active)
-                    .num_seconds();
-                elapsed < self.session_timeout_secs as i64
-            } else {
-                true
-            }
-        } else {
-            false
-        }
+        self.sessions
+            .get(session_id)
+            .is_some_and(|session| !is_expired(session, self.session_timeout_secs, Utc::now()))
     }
 
     /// Remove expired sessions.
     pub fn cleanup_expired(&mut self) -> Vec<String> {
-        if self.session_timeout_secs == 0 {
-            return vec![];
-        }
         let now = Utc::now();
         let expired: Vec<String> = self
             .sessions
             .iter()
-            .filter(|(_, s)| {
-                now.signed_duration_since(s.last_active).num_seconds()
-                    >= self.session_timeout_secs as i64
-            })
+            .filter(|(_, session)| is_expired(session, self.session_timeout_secs, now))
             .map(|(id, _)| id.clone())
             .collect();
         for id in &expired {
             self.sessions.remove(id);
         }
         expired
+    }
+
+    pub(crate) fn remove_all(&mut self) -> Vec<String> {
+        self.sessions.drain().map(|(id, _)| id).collect()
     }
 
     /// Get count of active sessions.
@@ -186,6 +176,17 @@ impl SessionManager {
         self.max_sessions = max_sessions;
         self.session_timeout_secs = session_timeout_secs;
     }
+}
+
+fn is_expired(session: &McpSession, idle_timeout_secs: u64, now: DateTime<Utc>) -> bool {
+    let elapsed =
+        |started| u64::try_from(now.signed_duration_since(started).num_seconds()).unwrap_or(0);
+    if !session.initialized && elapsed(session.created_at) >= INITIALIZE_TIMEOUT_SECS {
+        return true;
+    }
+    let idle = elapsed(session.last_active);
+    (session.request_count == 0 && idle >= UNUSED_SESSION_TIMEOUT_SECS)
+        || (idle_timeout_secs > 0 && idle >= idle_timeout_secs)
 }
 
 #[cfg(test)]
@@ -293,5 +294,31 @@ mod tests {
             .unwrap();
         mgr.touch_session(&id);
         assert_eq!(mgr.get_session(&id).unwrap().request_count, 1);
+    }
+
+    #[test]
+    fn cleanup_reaps_abandoned_and_idle_sessions_but_keeps_live_clients() {
+        let mut manager = SessionManager::new(4, 120);
+        let mut create = || {
+            manager
+                .create_session(None, ClientCapabilities::default(), "2025-03-26".into())
+                .unwrap()
+        };
+        let pending = create();
+        let unused = create();
+        let idle = create();
+        let live = create();
+        manager.get_session_mut(&pending).unwrap().created_at -= chrono::Duration::seconds(31);
+        manager.mark_initialized(&unused);
+        manager.get_session_mut(&unused).unwrap().last_active -= chrono::Duration::seconds(61);
+        manager.touch_session(&idle);
+        manager.get_session_mut(&idle).unwrap().last_active -= chrono::Duration::seconds(121);
+        manager.touch_session(&live);
+        let removed = manager.cleanup_expired();
+        assert_eq!(removed.len(), 3);
+        assert!(removed.contains(&pending) && removed.contains(&unused) && removed.contains(&idle));
+        assert!(manager.is_valid(&live));
+        assert_eq!(manager.remove_all(), [live]);
+        assert_eq!(manager.active_count(), 0);
     }
 }

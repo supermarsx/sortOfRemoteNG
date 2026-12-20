@@ -223,7 +223,7 @@ pub(super) fn operate(
     let browser = host.check(identity)?;
     let owner = key(&host.shared);
     match action {
-        ManualInputAction::Capture {} => {
+        ManualInputAction::Capture {} | ManualInputAction::CapturePassword { .. } => {
             invalidate(&host.shared);
             if !(guard)() || host.shared.input_blocked.load(Ordering::Acquire) {
                 completion(Err(STALE));
@@ -241,12 +241,18 @@ pub(super) fn operate(
                 return Ok(());
             };
             let url = CefString::from(&frame.url()).to_string();
+            if let ManualInputAction::CapturePassword { origin } = action {
+                if !url::Url::parse(&url).is_ok_and(|page| page.scheme()=="https" && page.origin().ascii_serialization()==*origin) {
+                    completion(Err(STALE));
+                    return Ok(());
+                }
+            }
             if !host.shared.session.lock().is_ok_and(|session| {
                 wire::document_allowed_with_override(
                     session.policy().source_origin(),
                     session.policy().http_typing_origins(),
                     &url,
-                    session.policy().manual_typing_any_origin(),
+                    !matches!(action, ManualInputAction::CapturePassword { .. }) && session.policy().manual_typing_any_origin(),
                 )
             }) {
                 completion(Err(wire::refusal_for_document(&url).unwrap_or(FIELD)));
@@ -288,7 +294,12 @@ pub(super) fn operate(
                 interval_ms: 20,
                 receipt_deadline: Instant::now(),
             };
-            if !dispatch(&mut slot, "capture") {
+            let capture_action = if matches!(action, ManualInputAction::CapturePassword { .. }) {
+                "capturePassword"
+            } else {
+                "capture"
+            };
+            if !dispatch(&mut slot, capture_action) {
                 retire(slot, Some(STALE));
                 return Ok(());
             }

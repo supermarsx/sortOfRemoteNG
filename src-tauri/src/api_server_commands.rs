@@ -34,6 +34,21 @@ use serde::Serialize;
 use tokio::sync::{oneshot, Mutex as AsyncMutex};
 use tokio::task::JoinHandle;
 
+pub struct ApiSessionCommands {
+    pub list: Box<dyn Fn() -> serde_json::Value + Send + Sync>,
+    pub revoke: Box<dyn Fn(&str) -> bool + Send + Sync>,
+}
+
+#[tauri::command]
+pub fn api_list_sessions(commands: tauri::State<'_, ApiSessionCommands>) -> serde_json::Value {
+    (commands.list)()
+}
+
+#[tauri::command]
+pub fn api_revoke_session(commands: tauri::State<'_, ApiSessionCommands>, session_id: String) -> bool {
+    (commands.revoke)(&session_id)
+}
+
 /// How long `stop`/`restart` wait for a graceful shutdown before aborting the
 /// server task outright. Generous enough for in-flight requests to drain, but
 /// bounded so the UI never hangs on a wedged server.

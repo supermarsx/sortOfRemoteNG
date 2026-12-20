@@ -41,6 +41,8 @@ function fixture(url = "https://example.test/login") {
       this.disabled = false;
       this.readOnly = false;
     }
+    get type() { return this._type; }
+    set type(type) { this._type = type; }
     get value() {
       return this._value;
     }
@@ -90,6 +92,19 @@ function fixture(url = "https://example.test/login") {
     },
   };
 }
+
+test("vault password capture requires an empty HTTPS password field for every receipt", () => {
+  const f = fixture();
+  assert.equal(f.run("capturePassword","p",0),false);
+  f.input.type="password";
+  assert.equal(f.run("capturePassword","p",0),true);
+  assert.equal(f.run("restore","p",0),true);
+  f.input.type="text";
+  assert.equal(f.run("check","p",0),false);
+  const insecure = fixture("http://example.test");
+  insecure.input.type="password";
+  assert.equal(insecure.run("capturePassword","p",0),false);
+});
 
 // Real DOM focus retargeting matters here: focusin between fields under the
 // same shadow host does not reach document. Only the native window blur and

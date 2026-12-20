@@ -62,13 +62,27 @@ impl Listener {
                     let router = Router::new()
                         .route("/mcp", any(dispatch))
                         .route("/health", any(dispatch))
-                        .with_state(ListenerState { owner, address });
+                        .with_state(ListenerState {
+                            owner: owner.clone(),
+                            address,
+                        });
                     if ready.send(()).is_err() {
                         return;
                     }
                     tokio::select! {
                         _ = stop => {},
                         _ = axum::serve(socket, router) => {},
+                        _ = async {
+                            let mut interval = tokio::time::interval(Duration::from_secs(1));
+                            loop {
+                                interval.tick().await;
+                                let Some(owner) = owner.upgrade() else { break };
+                                if let Ok(mut service) = owner.try_lock() {
+                                    service.expire_desktop_shares();
+                                    service.cleanup_sessions(false);
+                                };
+                            }
+                        } => {},
                     }
                 });
             })
@@ -103,6 +117,30 @@ fn local_authority(value: &str, address: SocketAddr) -> bool {
         .trim_end_matches(']');
     (host.eq_ignore_ascii_case("localhost") || host.parse::<IpAddr>() == Ok(address.ip()))
         && authority.port_u16().unwrap_or(80) == address.port()
+}
+
+// Only successful, single JSON-RPC channel calls can opt into inline completion.
+// Keep the original ticket on timeout. A waiter never resubmits an action.
+fn inline_ticket(body: &str, response: &str) -> Option<(Duration, String, serde_json::Value)> {
+    let request: serde_json::Value = serde_json::from_str(body).ok()?;
+    if request["method"] != "tools/call" {
+        return None;
+    }
+    let ms = request["params"]["arguments"]["waitMs"].as_u64()?;
+    if !(1..=20000).contains(&ms) {
+        return None;
+    }
+    let rpc: serde_json::Value = serde_json::from_str(response).ok()?;
+    let payload: serde_json::Value =
+        serde_json::from_str(rpc["result"]["content"][0]["text"].as_str()?).ok()?;
+    if payload["next"]["tool"] != "get_request_status" {
+        return None;
+    }
+    Some((
+        Duration::from_millis(ms),
+        payload["requestId"].as_str()?.to_owned(),
+        rpc,
+    ))
 }
 
 async fn dispatch(State(state): State<ListenerState>, request: Request) -> Response {
@@ -155,15 +193,48 @@ async fn dispatch(State(state): State<ListenerState>, request: Request) -> Respo
     let Some(owner) = state.owner.upgrade() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let Ok(mut service) = owner.try_lock() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    let session = headers.get("mcp-session-id").cloned().unwrap_or_default();
+    let ((mut response_text, status, headers), mut changes, inline_allowed) = {
+        let Ok(mut service) = owner.try_lock() else {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        };
+        let response = service.handle_request(
+            parts.method.as_str(),
+            text.as_deref(),
+            headers,
+            Some(parts.uri.path()),
+        );
+        (
+            response,
+            service.channel_change.subscribe(),
+            service.can_collect_inline(),
+        )
     };
-    let (text, status, headers) = service.handle_request(
-        parts.method.as_str(),
-        text.as_deref(),
-        headers,
-        Some(parts.uri.path()),
-    );
+    if let Some((duration, ticket, mut rpc)) = text
+        .as_deref()
+        .filter(|s| inline_allowed && status == 200 && s.contains("waitMs"))
+        .and_then(|body| inline_ticket(body, &response_text))
+    {
+        // Never hold the desktop mutex across an await. Other clients and
+        // desktop review callbacks must remain free to complete requests.
+        let result = tokio::time::timeout(duration, async {
+            while changes.changed().await.is_ok() {
+                if let Ok(mut service) = owner.try_lock() {
+                    if let Some(value) = service.collect_completed(&ticket, &session) {
+                        return Some(value);
+                    }
+                } else {
+                    return None;
+                }
+            }
+            None
+        })
+        .await;
+        if let Ok(Some(value)) = result {
+            rpc["result"] = value;
+            response_text = rpc.to_string();
+        }
+    }
     let mut response = Response::builder()
         .status(status)
         .header(header::CACHE_CONTROL, "no-store");
@@ -171,6 +242,6 @@ async fn dispatch(State(state): State<ListenerState>, request: Request) -> Respo
         response = response.header(key, value);
     }
     response
-        .body(Body::from(text))
+        .body(Body::from(response_text))
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }

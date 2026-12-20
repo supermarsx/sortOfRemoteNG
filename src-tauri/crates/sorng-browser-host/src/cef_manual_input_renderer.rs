@@ -84,7 +84,7 @@ pub(super) fn receive(
         return true;
     };
     if !wire::valid_token(&id)
-        || !matches!(action.as_str(), "capture" | "restore" | "check" | "cancel")
+        || !matches!(action.as_str(), "capture" | "capturePassword" | "restore" | "check" | "cancel")
         || args.get_type(2) != ValueType::INT
         || !(0..=4096).contains(&args.int(2))
     {

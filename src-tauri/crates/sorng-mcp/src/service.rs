@@ -8,7 +8,10 @@
 //! `Arc<Mutex<McpService>>` for thread-safe sharing across Tauri commands.
 
 use crate::auth::AuthManager;
-use crate::cef_requests::{CefAction, CefRequest, CefRequests};
+use crate::cef_requests::{
+    CefAction, CefRequest, DesktopReviews, WorkspaceAction, WorkspaceInventory, WorkspaceRequest,
+};
+use crate::desktop_shares::{DesktopShares, ShareKind};
 use crate::listener::Listener;
 use crate::logging::McpLogBuffer;
 use crate::server;
@@ -25,6 +28,7 @@ use std::time::{Duration, Instant};
 
 /// Thread-safe shared state handle for the MCP service.
 pub type McpServiceState = Arc<Mutex<McpService>>;
+pub(crate) type RdpStatusProvider = dyn Fn() -> Option<usize> + Send + Sync;
 
 /// Central MCP service that coordinates all subsystems.
 pub struct McpService {
@@ -51,7 +55,11 @@ pub struct McpService {
     owner: Weak<Mutex<McpService>>,
     listener: Option<Listener>,
     rate_window: (Instant, u32),
-    cef_requests: CefRequests,
+    desktop_reviews: DesktopReviews,
+    pub(crate) channel_change: tokio::sync::watch::Sender<()>,
+    rdp_status: Option<Box<RdpStatusProvider>>,
+    desktop_shares: DesktopShares,
+    activity_observer: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl McpService {
@@ -80,8 +88,43 @@ impl McpService {
             owner: Weak::new(),
             listener: None,
             rate_window: (Instant::now(), 0),
-            cef_requests: CefRequests::default(),
+            desktop_reviews: DesktopReviews::default(),
+            channel_change: tokio::sync::watch::channel(()).0,
+            rdp_status: None,
+            desktop_shares: DesktopShares::default(),
+            activity_observer: None,
         }
+    }
+
+    pub fn set_rdp_status_provider(
+        &mut self,
+        provider: impl Fn() -> Option<usize> + Send + Sync + 'static,
+    ) {
+        self.rdp_status = Some(Box::new(provider));
+    }
+
+    pub fn share_rdp_snapshot(&mut self, data: String) -> Result<String, String> {
+        self.share_desktop_content(ShareKind::RdpScreenshot, data)
+    }
+
+    pub fn share_terminal_selection(&mut self, data: String) -> Result<String, String> {
+        self.share_desktop_content(ShareKind::TerminalSelection, data)
+    }
+
+    fn share_desktop_content(&mut self, kind: ShareKind, data: String) -> Result<String, String> {
+        let tool = crate::catalog::share_tool(kind);
+        if !self.get_status().running || !crate::catalog::tool_allowed(&self.config, tool) {
+            return Err("Start the MCP server and enable the matching sharing tool first".into());
+        }
+        self.desktop_shares.create(kind, data)
+    }
+
+    pub(crate) fn expire_desktop_shares(&mut self) {
+        self.desktop_shares.expire();
+    }
+
+    pub fn set_activity_observer(&mut self, observer: impl Fn() + Send + Sync + 'static) {
+        self.activity_observer = Some(Box::new(observer));
     }
 
     // ── Server Lifecycle ─────────────────────────────────────────
@@ -153,7 +196,8 @@ impl McpService {
             listener.stop();
         }
         self.started_at = None;
-        self.cef_requests = CefRequests::default();
+        self.desktop_reviews = DesktopReviews::default();
+        self.desktop_shares = DesktopShares::default();
 
         // Cleanup sessions
         let session_count = self.sessions.active_count();
@@ -227,8 +271,42 @@ impl McpService {
         }
         if self.config.api_key != config.api_key
             || self.config.enabled_tools != config.enabled_tools
+            || self.config.use_tool_allowlist != config.use_tool_allowlist
+            || self.config.denied_tools != config.denied_tools
+            || self.config.allow_workspace_requests != config.allow_workspace_requests
+            || self.config.allow_connection_edits != config.allow_connection_edits
+            || self.config.allow_vault_metadata != config.allow_vault_metadata
+            || self.config.allow_vault_changes != config.allow_vault_changes
+            || self.config.allow_vault_fill != config.allow_vault_fill
+            || self.config.allow_vault_delete != config.allow_vault_delete
+            || self.config.allow_document_read != config.allow_document_read
+            || self.config.allow_document_changes != config.allow_document_changes
+            || self.config.allow_document_delete != config.allow_document_delete
+            || self.config.allow_automation_read != config.allow_automation_read
+            || self.config.allow_automation_changes != config.allow_automation_changes
+            || self.config.allow_automation_delete != config.allow_automation_delete
+            || self.config.allow_session_channels != config.allow_session_channels
+            || self.config.allow_session_input != config.allow_session_input
+            || self.config.allow_diagnostics != config.allow_diagnostics
+            || self.config.allow_cef_devtools != config.allow_cef_devtools
+            || self.config.allow_rdp_status != config.allow_rdp_status
+            || self.config.allow_rdp_snapshot != config.allow_rdp_snapshot
+            || self.config.allow_terminal_sharing != config.allow_terminal_sharing
         {
-            self.cef_requests = CefRequests::default();
+            self.desktop_reviews = DesktopReviews::default();
+            self.desktop_shares = DesktopShares::default();
+        } else if self.config.skip_permission_prompts != config.skip_permission_prompts
+            || self.config.notify_only_panel_navigation != config.notify_only_panel_navigation
+            || self.config.notify_only_tools != config.notify_only_tools
+            || self.config.tools_requiring_approval != config.tools_requiring_approval
+            || self.config.prompts_requiring_approval != config.prompts_requiring_approval
+            || self.config.enabled_prompts != config.enabled_prompts
+            || self.config.denied_prompts != config.denied_prompts
+            || self.config.use_prompt_allowlist != config.use_prompt_allowlist
+        {
+            // Invalidate queued automatic actions. A page already approved by
+            // the operator remains collectable once after "Always allow".
+            self.desktop_reviews.reset_pending();
         }
         self.config = config.clone();
         self.sessions
@@ -273,7 +351,8 @@ impl McpService {
         let key = AuthManager::generate_api_key();
         self.config.api_key = key.clone();
         self.auth = AuthManager::new(self.config.api_key.clone(), self.config.require_auth);
-        self.cef_requests = CefRequests::default();
+        self.desktop_reviews = DesktopReviews::default();
+        self.desktop_shares = DesktopShares::default();
         self.sessions =
             SessionManager::new(self.config.max_sessions, self.config.session_timeout_secs);
 
@@ -337,12 +416,27 @@ impl McpService {
             self.rate_window.1 += 1;
         }
 
-        let outcome = server::handle_request_with_cef(
+        if self.config.allow_diagnostics {
+            self.desktop_reviews.health = serde_json::json!({
+                "activeSessions":self.sessions.active_count(), "maxSessions":self.config.max_sessions,
+                "idleTimeoutSeconds":self.config.session_timeout_secs, "peakSessions":self.metrics.peak_sessions,
+                "requests":self.metrics.total_requests, "errors":self.metrics.total_errors,
+                "rateLimited":self.metrics.total_rate_limited, "authFailures":self.metrics.total_auth_failures,
+                "meanResponseMs":self.metrics.avg_response_time_ms,
+                "workspacePending":self.desktop_reviews.workspace.pending().is_some(),
+                "permissionPending":self.desktop_reviews.permissions.pending().is_some(),
+                "browserPending":self.desktop_reviews.cef.pending().is_some()
+            });
+        }
+        self.desktop_reviews.replies.prune();
+        let outcome = server::handle_request_with_desktop(
             &req,
             &self.config,
             &mut self.sessions,
             &mut self.auth,
-            Some(&mut self.cef_requests),
+            Some(&mut self.desktop_reviews),
+            self.rdp_status.as_deref(),
+            Some(&mut self.desktop_shares),
         );
 
         // Update metrics
@@ -351,8 +445,22 @@ impl McpService {
         self.metrics.avg_response_time_ms +=
             (elapsed_ms - self.metrics.avg_response_time_ms) / self.metrics.total_requests as f64;
         self.metrics.peak_sessions = self.metrics.peak_sessions.max(self.sessions.active_count());
-        if outcome.response.status >= 400 {
+        if outcome.response.status >= 400
+            || outcome.events.iter().any(|e| {
+                matches!(e.event_type, McpEventType::Error) || e.details["success"] == false
+            })
+        {
             self.metrics.total_errors += 1;
+        }
+        if outcome.events.iter().any(|event| {
+            matches!(
+                event.event_type,
+                McpEventType::ToolCalled | McpEventType::ResourceRead
+            )
+        }) {
+            if let Some(observer) = &self.activity_observer {
+                observer();
+            }
         }
         for event in &outcome.events {
             match event.event_type {
@@ -403,11 +511,150 @@ impl McpService {
     // ── Sessions ─────────────────────────────────────────────────
 
     pub fn pending_cef_request(&self) -> Option<CefRequest> {
-        self.cef_requests.pending().cloned()
+        self.desktop_reviews.cef.pending().cloned()
     }
 
     pub fn consume_cef_request(&mut self, id: &str) -> Option<CefAction> {
-        self.cef_requests.consume(id)
+        self.desktop_reviews.begin_browser(id)
+    }
+
+    pub fn consume_automatic_cef_request(&mut self, id: &str) -> Option<CefAction> {
+        let pending = self.desktop_reviews.cef.pending()?;
+        let tool = match pending.action {
+            CefAction::DevToolsStatus => crate::catalog::CEF_STATUS,
+            CefAction::OpenDevTools => crate::catalog::CEF_OPEN,
+            CefAction::ReviewSavedScript => crate::catalog::CEF_SCRIPT_TOOL,
+            CefAction::OpenSavedHome => crate::catalog::CEF_HOME_TOOL,
+        };
+        if !crate::catalog::notify_only(&self.config, tool)
+            || !pending.notify_only
+            || !crate::catalog::tool_allowed(&self.config, tool)
+        {
+            return None;
+        }
+        self.desktop_reviews.begin_browser(id)
+    }
+
+    pub fn report_channel(&mut self, id: &str, reply: crate::cef_requests::ChannelReply) -> bool {
+        let accepted = self.desktop_reviews.replies.report(id, reply);
+        if accepted {
+            self.channel_change.send_replace(());
+        }
+        accepted
+    }
+
+    pub(crate) fn can_collect_inline(&self) -> bool {
+        self.running
+            && !crate::catalog::asks(&self.config, "get_request_status")
+            && crate::catalog::tool_allowed(&self.config, "get_request_status")
+    }
+
+    pub(crate) fn collect_completed(&mut self, id: &str, session: &str) -> Option<Value> {
+        if !self.can_collect_inline() {
+            return None;
+        }
+        self.desktop_reviews.replies.completed(id, session)
+    }
+
+    pub fn report_cef_result(
+        &mut self,
+        id: &str,
+        status: &str,
+        data: Option<crate::cef_requests::CefDiagnostics>,
+    ) -> bool {
+        self.desktop_reviews.report_browser(id, status, data)
+    }
+
+    pub fn report_ssh_review(&mut self, id: &str, status: &str) -> bool {
+        self.desktop_reviews.report_ssh(id, status)
+    }
+
+    pub fn pending_workspace_request(&self) -> Option<WorkspaceRequest> {
+        self.desktop_reviews
+            .permissions
+            .pending()
+            .or_else(|| self.desktop_reviews.workspace.pending())
+            .cloned()
+    }
+
+    pub fn consume_automatic_inventory(
+        &mut self,
+        id: &str,
+        inventory: WorkspaceInventory,
+    ) -> Option<WorkspaceAction> {
+        use crate::cef_requests::ReadTool;
+        let pending = self.desktop_reviews.workspace.pending()?;
+        if pending.id != id || !pending.notify_only {
+            return None;
+        }
+        let name = match &pending.action {
+            WorkspaceAction::ApproveRead {
+                tool: ReadTool::SavedConnections,
+                ..
+            } => crate::catalog::LIST_CONNECTIONS_TOOL,
+            WorkspaceAction::ApproveRead {
+                tool: ReadTool::ActiveSessions,
+                ..
+            } => crate::catalog::LIST_SESSIONS_TOOL,
+            _ => return None,
+        };
+        if !crate::catalog::notify_only(&self.config, name)
+            || !crate::catalog::tool_allowed(&self.config, name)
+        {
+            return None;
+        }
+        self.desktop_reviews
+            .decide_workspace(id, true, Some(inventory))
+    }
+
+    pub fn consume_automatic_workspace_request(&mut self, id: &str) -> Option<WorkspaceAction> {
+        use crate::cef_requests::ConnectionSelector;
+        let pending = self.desktop_reviews.workspace.pending()?;
+        let tool = match &pending.action {
+            WorkspaceAction::Channel { tool, .. } if pending.notify_only => tool.as_str(),
+            WorkspaceAction::ConnectSaved {
+                by: ConnectionSelector::Id(_),
+            } if pending.notify_only => crate::catalog::CONNECT_TOOL,
+            WorkspaceAction::EditSavedConnection {
+                by: ConnectionSelector::Id(_),
+                ..
+            } if pending.notify_only => crate::catalog::EDIT_CONNECTION_TOOL,
+            WorkspaceAction::OpenDatabases { notify_only: true } => crate::catalog::DATABASES_TOOL,
+            WorkspaceAction::OpenPanel {
+                panel,
+                notify_only: true,
+            } if panel.supports_notification_only() => crate::catalog::OPEN_PANEL_TOOL,
+            _ => return None,
+        };
+        if !crate::catalog::notify_only(&self.config, tool)
+            || !crate::catalog::tool_allowed(&self.config, tool)
+        {
+            return None;
+        }
+        self.desktop_reviews.decide_workspace(id, true, None)
+    }
+
+    pub fn consume_workspace_request(
+        &mut self,
+        id: &str,
+        approve: bool,
+    ) -> Option<WorkspaceAction> {
+        self.consume_workspace_request_with_inventory(id, approve, None)
+    }
+
+    pub fn consume_workspace_request_with_inventory(
+        &mut self,
+        id: &str,
+        approve: bool,
+        inventory: Option<WorkspaceInventory>,
+    ) -> Option<WorkspaceAction> {
+        let result = self
+            .desktop_reviews
+            .decide_workspace(id, approve, inventory);
+        if !approve {
+            self.channel_change.send_replace(());
+        }
+        result
     }
 
     /// List all active sessions.
@@ -417,15 +664,31 @@ impl McpService {
 
     /// Disconnect a specific session.
     pub fn disconnect_session(&mut self, session_id: &str) -> Result<(), String> {
-        if self.sessions.get_session(session_id).is_none() {
+        if self.sessions.remove_session(session_id).is_none() {
             return Err(format!("Session not found: {}", session_id));
         }
-        self.sessions.remove_session(session_id);
+        self.finish_session(session_id, "disconnected");
+        Ok(())
+    }
+
+    pub fn cleanup_sessions(&mut self, all: bool) -> usize {
+        let (sessions, reason) = if all {
+            (self.sessions.remove_all(), "disconnected")
+        } else {
+            (self.sessions.cleanup_expired(), "expired")
+        };
+        for id in &sessions {
+            self.finish_session(id, reason);
+        }
+        sessions.len()
+    }
+
+    fn finish_session(&mut self, session_id: &str, reason: &str) {
+        self.desktop_reviews.end_session(session_id);
         self.record_event(
             McpEventType::SessionEnded,
-            json!({ "session_id": session_id }),
+            json!({ "session_id": session_id, "reason": reason }),
         );
-        Ok(())
     }
 
     // ── Metrics & Events ─────────────────────────────────────────
@@ -505,14 +768,23 @@ impl McpService {
 
     // ── Tools / Resources / Prompts listing ──────────────────────
 
+    /// Implemented tools available to the desktop settings editor.
+    pub fn configurable_tools(&self) -> Vec<McpTool> {
+        crate::catalog::tools(&self.config).collect()
+    }
+
     /// Get the filtered list of available tools.
     pub fn get_tools(&self) -> Vec<McpTool> {
-        crate::catalog::tools()
-            .filter(|tool| crate::capabilities::is_tool_enabled(&self.config, &tool.name))
+        crate::catalog::tools(&self.config)
+            .filter(|tool| crate::catalog::tool_allowed(&self.config, &tool.name))
             .collect()
     }
 
-    /// Get the filtered list of available resources.
+    /// Include disabled resources so the desktop can re-enable them.
+    pub fn configurable_resources(&self) -> Vec<McpResource> {
+        vec![crate::catalog::resource()]
+    }
+
     pub fn get_resources(&self) -> Vec<McpResource> {
         crate::catalog::has_resources(&self.config)
             .then(crate::catalog::resource)
@@ -522,14 +794,11 @@ impl McpService {
 
     /// Get the filtered list of available prompts.
     pub fn get_prompts(&self) -> Vec<McpPrompt> {
-        let all = crate::prompts::get_all_prompts();
-        if self.config.enabled_prompts.is_empty() {
-            all
-        } else {
-            all.into_iter()
-                .filter(|p| crate::capabilities::is_prompt_enabled(&self.config, &p.name))
-                .collect()
-        }
+        crate::prompts::enabled_prompts(&self.config).collect()
+    }
+
+    pub fn configurable_prompts(&self) -> Vec<McpPrompt> {
+        crate::prompts::get_all_prompts()
     }
 
     // ── Helpers ──────────────────────────────────────────────────
@@ -676,7 +945,10 @@ mod tests {
     fn test_get_tools_filtered() {
         let service = McpService::new();
         let tools = service.get_tools();
-        assert_eq!(tools.len(), 3);
+        assert_eq!(tools.len(), 5);
+        for name in ["get_request_status", "cancel_request"] {
+            assert!(tools.iter().any(|tool| tool.name == name));
+        }
 
         let service2 = McpService::with_config(McpServerConfig {
             enabled_tools: vec!["server_status".to_string(), "dns_lookup".to_string()],

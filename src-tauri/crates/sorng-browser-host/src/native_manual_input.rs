@@ -104,6 +104,7 @@ pub struct ManualInputRequest {
 )]
 pub enum ManualInputAction {
     Capture {},
+    CapturePassword { origin: String },
     Type {
         capture_id: String,
         text: String,
@@ -178,6 +179,9 @@ impl ManualInputRequest {
         }
         match &self.action {
             ManualInputAction::Capture {} => Ok(()),
+            ManualInputAction::CapturePassword { origin }
+                if self.view_id.is_none() && origin.len() <= 512 &&
+                url::Url::parse(origin).is_ok_and(|url|url.scheme()=="https" && url.origin().ascii_serialization()==*origin) => Ok(()),
             ManualInputAction::Cancel { capture_id } if valid_token(capture_id) => Ok(()),
             ManualInputAction::Type {
                 capture_id,
@@ -356,6 +360,15 @@ mod tests {
         serde_json::from_str(&format!(
             r#"{{"identity":{{"ownerDatabaseId":"db","connectionId":"connection","sessionId":"session","attemptId":"11111111-1111-4111-8111-111111111111"}},"action":{action}}}"#
         ))
+    }
+    #[test]
+    fn password_capture_is_origin_bound() {
+        for origin in ["http://example.test","https://example.test/path","file:///tmp","https://user@example.test"]{
+            let action=serde_json::json!({"kind":"capturePassword","origin":origin});
+            assert!(request(&action.to_string()).unwrap().validate(0).is_err());
+        }
+        let action=serde_json::json!({"kind":"capturePassword","origin":"https://example.test"});
+        assert!(request(&action.to_string()).unwrap().validate(0).is_ok());
     }
     #[test]
     fn request_schema_is_closed_and_values_are_bounded() {
