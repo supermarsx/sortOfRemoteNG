@@ -43,14 +43,15 @@ export function buildConnectionDocumentRows(options: {
   const { connections, filteredConnections, buildTree, mode, documentType } =
     options;
   const search = options.searchTerm.trim().toLowerCase();
-  const groups = new Map(
-    connections
-      .filter((entry) => entry.isGroup)
-      .map((entry) => [entry.id, entry]),
-  );
-  const included = new Set(
-    mode === "documents" ? [] : filteredConnections.map((entry) => entry.id),
-  );
+  // Keep the original array identity for unfiltered trees. This lets a
+  // document-only refresh reuse the connection index and sibling ordering.
+  const included =
+    mode === "documents"
+      ? new Set<string>()
+      : filteredConnections === connections
+        ? null
+        : new Set(filteredConnections.map((entry) => entry.id));
+  let groups: Map<string, Connection> | undefined;
   const expandedForDocuments = new Set<string>();
   const byParent = new Map<string | undefined, TreeDocumentMetadata[]>();
   for (const document of mode === "connections" ? [] : options.documents) {
@@ -69,9 +70,15 @@ export function buildConnectionDocumentRows(options: {
     const ancestors: Connection[] = [];
     const visited = new Set<string>();
     let parentId = document.parentFolderId ?? undefined;
+    if (parentId && !groups) {
+      groups = new Map();
+      for (const entry of connections) {
+        if (entry.isGroup) groups.set(entry.id, entry);
+      }
+    }
     while (parentId && !visited.has(parentId)) {
       visited.add(parentId);
-      const parent = groups.get(parentId);
+      const parent = groups?.get(parentId);
       if (!parent) break;
       ancestors.push(parent);
       parentId = parent.parentId;
@@ -80,7 +87,7 @@ export function buildConnectionDocumentRows(options: {
     const owner = parentId ? undefined : (document.parentFolderId ?? undefined);
     if (owner)
       for (const ancestor of ancestors) {
-        included.add(ancestor.id);
+        included?.add(ancestor.id);
         if (mode === "documents" || search || documentType !== "all")
           expandedForDocuments.add(ancestor.id);
       }
@@ -88,16 +95,18 @@ export function buildConnectionDocumentRows(options: {
     siblings.push(document);
     byParent.set(owner, siblings);
   }
-  for (const siblings of byParent.values())
-    siblings.sort(
-      (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-    );
-  const collection = connections.filter((entry) => included.has(entry.id));
+  const collection = included
+    ? connections.filter((entry) => included.has(entry.id))
+    : connections;
   const rows: ConnectionDocumentTreeRow[] = [];
   const visited = new Set<string>();
   const visit = (parentId: string | undefined, level: number) => {
     const connectionSiblings = buildTree(collection, parentId);
     const documentSiblings = byParent.get(parentId) ?? [];
+    if (documentSiblings.length > 1)
+      documentSiblings.sort(
+        (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+      );
     const setSize = connectionSiblings.length + documentSiblings.length;
     const parentKey = parentId ? connectionRowKey(parentId) : undefined;
     connectionSiblings.forEach((connection, index) => {

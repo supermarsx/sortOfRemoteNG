@@ -103,6 +103,48 @@ export function createSiblingComparator(
   };
 }
 
+/** Index membership once, but only sort a folder when its rows are requested. */
+export function createConnectionTreeLookup(
+  source: Connection[],
+  sortBy: ConnectionFilter["sortBy"],
+  sortDirection: ConnectionFilter["sortDirection"],
+) {
+  type Parent = string | undefined;
+  type Branch = { rows: Connection[]; sorted: boolean };
+  const collections = new WeakMap<Connection[], Map<Parent, Branch>>();
+  // Filtered collections may omit a folder with a saved sort override.
+  const overrides = new Map<string, Connection>();
+  for (const row of source) {
+    if (row.isGroup && row.childSort) overrides.set(row.id, row);
+  }
+  return (connections: Connection[], parentId?: string): Connection[] => {
+    let index = collections.get(connections);
+    if (!index) {
+      index = new Map<Parent, Branch>();
+      for (const row of connections) {
+        const branch = index.get(row.parentId);
+        if (branch) branch.rows.push(row);
+        else index.set(row.parentId, { rows: [row], sorted: false });
+      }
+      collections.set(connections, index);
+    }
+    const branch = index.get(parentId);
+    if (!branch) return [];
+    if (!branch.sorted && branch.rows.length > 1) {
+      const order = resolveSiblingSort(
+        parentId ? overrides.get(parentId) : undefined,
+        {
+          sortBy,
+          sortDirection,
+        },
+      );
+      branch.rows.sort(createSiblingComparator(order.by, order.direction));
+      branch.sorted = true;
+    }
+    return branch.rows;
+  };
+}
+
 /* ── Hook ──────────────────────────────────────────────────────── */
 
 export function useConnectionTree(
@@ -342,49 +384,14 @@ export function useConnectionTree(
 
   /* ── Tree building ── */
 
-  // Each collection is indexed once per sort configuration. Expanding a folder
-  // is then a lookup, rather than a scan of the entire collection per group.
-  const treeIndexes = useMemo(
-    () => new WeakMap<Connection[], Map<string | undefined, Connection[]>>(),
-    // The cached sibling arrays are sorted, so changing the sort invalidates them.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const buildTree = useMemo(
+    () =>
+      createConnectionTreeLookup(
+        state.connections,
+        state.filter.sortBy,
+        state.filter.sortDirection,
+      ),
     [state.connections, state.filter.sortBy, state.filter.sortDirection],
-  );
-  const buildTree = useCallback(
-    (connections: Connection[], parentId?: string): Connection[] => {
-      const cached = treeIndexes.get(connections);
-      if (cached) return cached.get(parentId) ?? [];
-      const folders = new Map(
-        state.connections
-          .filter((item) => item.isGroup)
-          .map((item) => [item.id, item]),
-      );
-
-      const index = new Map<string | undefined, Connection[]>();
-      for (const connection of connections) {
-        const siblings = index.get(connection.parentId);
-        if (siblings) siblings.push(connection);
-        else index.set(connection.parentId, [connection]);
-      }
-      for (const [parent, siblings] of index) {
-        const order = resolveSiblingSort(
-          parent ? folders.get(parent) : undefined,
-          {
-            sortBy: state.filter.sortBy,
-            sortDirection: state.filter.sortDirection,
-          },
-        );
-        siblings.sort(createSiblingComparator(order.by, order.direction));
-      }
-      treeIndexes.set(connections, index);
-      return index.get(parentId) ?? [];
-    },
-    [
-      treeIndexes,
-      state.connections,
-      state.filter.sortBy,
-      state.filter.sortDirection,
-    ],
   );
 
   const hasActiveConnectionFilter = useMemo(() => {

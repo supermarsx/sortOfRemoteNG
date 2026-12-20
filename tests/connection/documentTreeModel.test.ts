@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createConnectionTreeLookup } from "../../src/hooks/connection/useConnectionTree";
 import type { Connection } from "../../src/types/connection/connection";
 import {
   buildConnectionDocumentRows,
@@ -64,6 +65,44 @@ const build = (
 const keys = (rows: ReturnType<typeof build>) => rows.map((row) => row.key);
 
 describe("connection/document tree rows", () => {
+  it("reuses the unfiltered index across document changes and sorts only visited branches", () => {
+    let comparisons = 0;
+    const folder = connection("root");
+    folder.childSort = { by: "name", direction: "desc" };
+    const children = ["alpha", "zulu"].map((id) => ({
+      ...connection(id, folder.id, false),
+      get name() {
+        comparisons++;
+        return id;
+      },
+    }));
+    const source = [folder, ...children];
+    const lookup = createConnectionTreeLookup(source, "name", "asc");
+    for (const documents of [[], docs]) {
+      build({
+        connections: source,
+        filteredConnections: source,
+        documents,
+        buildTree: (collection, parent) => {
+          expect(collection).toBe(source);
+          return lookup(collection, parent);
+        },
+      });
+    }
+    expect(comparisons).toBe(0);
+    const ordered = lookup(source, folder.id);
+    expect(ordered.map((row) => row.id)).toEqual(["zulu", "alpha"]);
+    const count = comparisons;
+    expect(count).toBeGreaterThan(0);
+    expect(lookup(source, folder.id)).toBe(ordered);
+    expect(comparisons).toBe(count);
+    expect(lookup(children, folder.id).map((row) => row.id)).toEqual([
+      "zulu",
+      "alpha",
+    ]);
+    expect(children.map((row) => row.id)).toEqual(["alpha", "zulu"]);
+  });
+
   it("keeps the connection-only path and respects collapsed folders", () => {
     expect(keys(build({ mode: "connections" }))).toEqual([
       "connection:Office",
