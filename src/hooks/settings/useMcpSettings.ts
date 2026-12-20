@@ -15,7 +15,9 @@ function normalizeMcpConfig(config: Partial<McpServerConfig> | undefined): McpSe
 }
 
 function configsEqual(a: McpServerConfig, b: McpServerConfig): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return (Object.keys(DEFAULT_MCP_CONFIG) as (keyof McpServerConfig)[]).every(
+    (key) => JSON.stringify(a[key]) === JSON.stringify(b[key]),
+  );
 }
 
 export type UseMcpSettingsResult = Omit<
@@ -29,11 +31,13 @@ export type UseMcpSettingsResult = Omit<
 };
 
 export function useMcpSettings(
-  settings: GlobalSettings,
-  updateSettings: UpdateSettings,
+  settings?: GlobalSettings,
+  updateSettings?: UpdateSettings,
+  isOpen = true,
+  initialTab: UseMcpServerResult["activeTab"] = "overview",
 ): UseMcpSettingsResult {
   const { t } = useTranslation();
-  const server = useMcpServer(true);
+  const server = useMcpServer(isOpen, initialTab);
   const translate = useCallback(
     (key: string, fallback?: string) => t(key, fallback ?? key),
     [t],
@@ -44,49 +48,55 @@ export function useMcpSettings(
     generateApiKey: generateServerApiKey,
   } = server;
 
-  const settingsConfig = useMemo(
-    () => normalizeMcpConfig(settings.mcpServer),
-    [settings.mcpServer],
+  const savedConfig = settings?.mcpServer;
+  const hasSettings = settings !== undefined;
+  const persistentConfig = useMemo(
+    () => (hasSettings ? normalizeMcpConfig(savedConfig) : undefined),
+    [hasSettings, savedConfig],
   );
 
   useEffect(() => {
-    if (!settings.mcpServer) {
-      void updateSettings({ mcpServer: settingsConfig });
+    if (isOpen && persistentConfig && !savedConfig) {
+      void updateSettings?.({ mcpServer: persistentConfig });
     }
-  }, [settings.mcpServer, settingsConfig, updateSettings]);
+  }, [isOpen, savedConfig, persistentConfig, updateSettings]);
 
   useEffect(() => {
-    if (!configsEqual(serverConfig, settingsConfig)) {
-      void updateServerConfig(settingsConfig);
+    if (
+      isOpen &&
+      persistentConfig &&
+      !configsEqual(serverConfig, persistentConfig)
+    ) {
+      void updateServerConfig(persistentConfig);
     }
-  }, [serverConfig, settingsConfig, updateServerConfig]);
+  }, [isOpen, serverConfig, persistentConfig, updateServerConfig]);
 
   const updateConfig = useCallback(
     async (config: McpServerConfig) => {
       const nextConfig = normalizeMcpConfig(config);
-      await updateSettings({ mcpServer: nextConfig });
+      if (persistentConfig) await updateSettings?.({ mcpServer: nextConfig });
       await updateServerConfig(nextConfig);
     },
-    [updateServerConfig, updateSettings],
+    [persistentConfig, updateServerConfig, updateSettings],
   );
 
   const generateApiKey = useCallback(async () => {
     const key = await generateServerApiKey();
-    if (key) {
-      await updateSettings({
+    if (key && persistentConfig) {
+      await updateSettings?.({
         mcpServer: {
-          ...settingsConfig,
+          ...persistentConfig,
           api_key: key,
         },
       });
     }
     return key;
-  }, [generateServerApiKey, settingsConfig, updateSettings]);
+  }, [generateServerApiKey, persistentConfig, updateSettings]);
 
   return {
     ...server,
     t: translate,
-    config: settingsConfig,
+    config: persistentConfig ?? serverConfig,
     updateConfig,
     generateApiKey,
   };

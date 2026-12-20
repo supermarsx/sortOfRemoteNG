@@ -6,6 +6,7 @@ import {
   type SessionVpnLeaseCleanupQuarantine,
   type SessionVpnLeaseReleaseTombstone,
 } from "../../types/connection/connection";
+import { isTabColor } from "./tabColors";
 
 export const MAX_PERSISTED_SESSIONS = 128;
 export const MAX_PERSISTED_SESSION_STORAGE_CHARS = 2_097_152;
@@ -43,6 +44,7 @@ export interface PersistedConnectionSession {
   lifecycleActorGeneration?: number;
   lifecycleWriterId?: string;
   zoomLevel?: number;
+  tabColor?: string;
   group?: string;
   startTime?: string;
   lastActivity?: string;
@@ -490,6 +492,7 @@ export const parsePersistedConnectionSession = (
       ...(typeof raw.zoomLevel === "number"
         ? { zoomLevel: raw.zoomLevel }
         : {}),
+      ...(isTabColor(raw.tabColor) ? { tabColor: raw.tabColor.toLowerCase() } : {}),
       ...(typeof raw.group === "string" ? { group: raw.group } : {}),
       ...(typeof raw.startTime === "string"
         ? { startTime: raw.startTime }
@@ -548,6 +551,7 @@ export const serializePersistedConnectionSession = (
     lifecycleActorGeneration: session.lifecycleActorGeneration,
     lifecycleWriterId: session.lifecycleWriterId,
     zoomLevel: session.zoomLevel,
+    tabColor: session.tabColor,
     group: session.group,
     startTime:
       session.startTime instanceof Date

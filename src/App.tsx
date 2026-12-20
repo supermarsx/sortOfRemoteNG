@@ -114,6 +114,9 @@ import { useWindowManager } from "./hooks/window/useWindowManager";
 import { useBehaviorWindowLifecycle } from "./hooks/window/useBehaviorWindowLifecycle";
 import { AppToolbar } from "./components/app/AppToolbar";
 import { AppBottomBars } from "./components/app/AppBottomBars";
+import { WorkspaceMcpRequest } from "./components/app/WorkspaceMcpRequest";
+import { AUTOMATION_INDICATOR_COLORS } from "./types/settings/automationActivity";
+import { announceMcpAction } from "./hooks/app/useAutomationActivity";
 import { useResizeHandlers } from "./hooks/window/useResizeHandlers";
 import { useSessionDetach } from "./hooks/session/useSessionDetach";
 import { useNativeDisplayedSessionIds } from "./utils/session/nativeBrowserDisplay";
@@ -203,6 +206,9 @@ const AppContent: React.FC = () => {
     saveData,
     flushPendingSave,
     recycleBin,
+    credentialVault,
+    automationLibrary,
+    documents,
     databaseAvailability,
   } = useConnections();
   const sessionFullscreen = useSessionFullscreenController();
@@ -2208,8 +2214,103 @@ const AppContent: React.FC = () => {
           {!isSessionFullscreen && renderSidebar("right")}
         </div>
 
+        {isInitialized &&
+          (appSettings.mcpServer?.allow_automation_read ||
+            appSettings.mcpServer?.allow_automation_changes ||
+            appSettings.mcpServer?.allow_automation_delete ||
+            appSettings.mcpServer?.allow_document_read ||
+            appSettings.mcpServer?.allow_document_changes ||
+            appSettings.mcpServer?.allow_document_delete ||
+            appSettings.mcpServer?.allow_vault_metadata ||
+            appSettings.mcpServer?.allow_vault_changes ||
+            appSettings.mcpServer?.allow_vault_delete ||
+            appSettings.mcpServer?.allow_session_channels ||
+            appSettings.mcpServer?.allow_workspace_requests ||
+            appSettings.mcpServer?.allow_connection_edits ||
+            !!appSettings.mcpServer?.tools_requiring_approval?.length ||
+            !!appSettings.mcpServer?.prompts_requiring_approval?.length) && (
+            <WorkspaceMcpRequest
+              vault={credentialVault}
+              automationLibrary={automationLibrary}
+              documents={documents}
+              configureMcp={() => handleOpenSettings("mcpServer")}
+              highlightTarget={appSettings.automationActivity.mcpOutline}
+              flashCommands={appSettings.automationActivity.mcpCommandFlash}
+              indicatorColor={AUTOMATION_INDICATOR_COLORS[appSettings.automationActivity.indicatorColor]}
+              visibleSeconds={appSettings.automationActivity.visibleSeconds}
+              activeTabId={activeSessionId}
+              revealTab={handleRevealSession}
+              databaseScope={
+                databaseAvailability?.status === "ready" &&
+                databaseAvailability.databaseId &&
+                databaseAvailability.databaseId ===
+                  databaseManager.getCurrentDatabase()?.id
+                  ? JSON.stringify([
+                      databaseAvailability.databaseId,
+                      databaseAvailability.generation,
+                    ])
+                  : null
+              }
+              connections={state.connections}
+              sessions={state.sessions}
+              connect={handleConnect}
+              openDatabases={() => toolShowSetters.current.database(true)}
+              notify={(message, review) => announceMcpAction(
+                appSettings.automationActivity,
+                message,
+                () => toast.info(message),
+                review,
+              )}
+              editConnection={(connection, edit) => {
+                dispatch({
+                  type: "UPDATE_CONNECTION",
+                  payload: {
+                    ...connection,
+                    ...(edit.name === undefined ? {} : { name: edit.name }),
+                    ...(edit.favorite === undefined
+                      ? {}
+                      : { favorite: edit.favorite }),
+                    updatedAt: new Date().toISOString(),
+                  },
+                });
+              }}
+              openPanel={(panel) => {
+                switch (panel) {
+                  case "connections":
+                    toolShowSetters.current.bulkEditor(true);
+                    break;
+                  case "settings":
+                    handleOpenSettings();
+                    break;
+                  case "documents":
+                    openDocuments({ allowUnavailable: true });
+                    break;
+                  case "credential_vault":
+                    openCredentialVault();
+                    break;
+                  case "scripts":
+                    toolShowSetters.current.scriptManager(true);
+                    break;
+                  case "macros":
+                    toolShowSetters.current.macroManager(true);
+                    break;
+                  case "recordings":
+                    toolShowSetters.current.recordingManager(true);
+                    break;
+                  case "vpn":
+                    handleOpenSettings("vpn");
+                    break;
+                  case "trust_center":
+                    openTrustCenter();
+                    break;
+                }
+              }}
+            />
+          )}
         <AppBottomBars
+          configureMcp={() => handleOpenSettings("mcpServer")}
           activeSessionId={activeSessionId}
+          automationActivity={appSettings.automationActivity}
           showStatusBar={!isSessionFullscreen}
           showErrorLog={showErrorLog || appSettings.showErrorLogBar}
           onToggleErrorLog={() => setShowErrorLog(!showErrorLog)}

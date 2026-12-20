@@ -29,6 +29,7 @@ import {
   ChevronRight,
   NotebookText,
 } from "lucide-react";
+import { ApiSessionsView, McpSessionsView } from "./AutomationSessions";
 import { ErrorBanner, EmptyState } from "../../ui/display";
 import { Checkbox } from "../../ui/forms";
 import { Connection } from "../../../types/connection/connection";
@@ -121,6 +122,8 @@ function formatSessionSourceSummary(mgr: Mgr): string {
 
 export type SessionManagerView =
   | "sessions"
+  | "mcp-sessions"
+  | "api-sessions"
   | "ssh-sessions"
   | "rdp-logs"
   | "rdp-history"
@@ -1228,6 +1231,8 @@ const SESSION_MANAGER_VIEW_GROUPS: {
     views: [
       { id: "sessions", label: "Sessions", icon: LayoutGrid },
       { id: "ssh-sessions", label: "SSH Sessions", icon: SshProtocolIcon },
+      { id: "mcp-sessions", label: "MCP sessions", icon: PlugZap },
+      { id: "api-sessions", label: "API sessions", icon: Server },
       { id: "browser-logs", label: "Browser sessions", icon: Globe },
     ],
   },
@@ -1479,6 +1484,8 @@ export const SessionManager: React.FC<SessionManagerProps> = ({
           {view === "application-logs" && (
             <ApplicationLogsView isActive={mgr.observationActive} />
           )}
+          {view === "mcp-sessions" && <McpSessionsView active={mgr.observationActive} />}
+          {view === "api-sessions" && <ApiSessionsView active={mgr.observationActive} />}
           {view === "browser-logs" && (
             <BrowserSessionsView
               view={browserLogView}

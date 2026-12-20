@@ -37,6 +37,7 @@ function makeServer(overrides: Partial<UseMcpServerResult> = {}): UseMcpServerRe
     sessions: [],
     refreshSessions: vi.fn().mockResolvedValue(undefined),
     disconnectSession: vi.fn().mockResolvedValue(undefined),
+    cleanupSessions: vi.fn().mockResolvedValue(0),
     tools: [],
     resources: [],
     prompts: [],
@@ -85,7 +86,13 @@ describe("useMcpSettings", () => {
     const updateSettings = vi.fn().mockResolvedValue(undefined);
     const settings = makeSettings();
     mockServer = makeServer({ config: settings.mcpServer });
-    const nextConfig = { ...settings.mcpServer, enabled: true, port: 3300 };
+    const nextConfig = {
+      ...settings.mcpServer,
+      enabled: true,
+      port: 3300,
+      enabled_tools: [],
+      use_tool_allowlist: true,
+    };
 
     const { result } = renderHook(() => useMcpSettings(settings, updateSettings));
 

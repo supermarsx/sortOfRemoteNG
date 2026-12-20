@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { debugLog } from "../../utils/core/debugLogger";
+import { signalMcpPointer } from "../window/mcpInputFeedback";
+import { channelFailure, desktopEvents, useLiveMcpTab, useMcpVirtualFocus } from "../window/useLiveMcpTab";
 import { captureSessionDatabaseAccess } from "../../utils/session/sessionDatabaseOwnership";
 import { captureNativeCredentialTarget } from "../../utils/security/credentialTyping";
 import {
@@ -17,7 +19,8 @@ import { assertRdpBinaryIpcPreflight } from "../../utils/rdp/rdpBinaryIpcPreflig
 import { createRdpFrameDeliveryChannel } from "../../utils/rdp/rdpFrameDeliveryChannel";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import { save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { ask, message, save as saveDialog } from "@tauri-apps/plugin-dialog";
+import { copySecretToClipboard } from "../../utils/security/credentialClipboard";
 import { writeFile } from "@tauri-apps/plugin-fs";
 import * as macroService from "../../utils/recording/macroService";
 import { useConnections } from "../../contexts/useConnections";
@@ -215,6 +218,7 @@ export const DEAD_VIEWER_SETTLE_MS = 2000;
 
 export function useRDPClient(session: ConnectionSession) {
   const { isActive: isRenderActive } = useSessionRenderActivity();
+  const mcpFocused=useMcpVirtualFocus(session.id);
   const connectionContext = useConnections();
   const connectionContextRef = useRef(connectionContext);
   connectionContextRef.current = connectionContext;
@@ -352,7 +356,7 @@ export function useRDPClient(session: ConnectionSession) {
     enabled: isConnected && !!rdpSessionId,
     getMetrics: () => pipelineRef.current?.getMetrics() ?? null,
     renderer: activeFrontendRenderer,
-    isVisible: isRenderActive,
+    isVisible: isRenderActive || mcpFocused,
     isDetached: !pipelineRef.current?.getCanvas(),
     sender: async (update) => {
       await invoke("rdp_report_frame_telemetry", {
@@ -1052,6 +1056,46 @@ export function useRDPClient(session: ConnectionSession) {
       toast.error("Failed to copy screenshot to clipboard");
     }
   }, [desktopSize, toast, frameBufferRef]);
+
+  const shareScreenshotWithMcp = useCallback(async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
+    try {
+      const thumbnail = document.createElement("canvas");
+      const scale = Math.min(1, 1280 / Math.max(canvas.width, canvas.height));
+      thumbnail.width = Math.max(1, Math.round(canvas.width * scale));
+      thumbnail.height = Math.max(1, Math.round(canvas.height * scale));
+      const context = thumbnail.getContext("2d");
+      if (!context) return;
+      context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height);
+      const data = thumbnail.toDataURL("image/jpeg", 0.8).split(",")[1];
+      if (!data) return;
+      if (
+        !(await ask(
+          "Share one screenshot of this RDP session? The MCP client needs the one-time code and has 60 seconds to retrieve it.",
+          { title: "Share RDP screenshot", kind: "warning" },
+        ))
+      )
+        return;
+      const code = await invoke<string>("mcp_share_rdp_snapshot", { data });
+      const copied = await copySecretToClipboard(code, "secret");
+      if (copied.ok) {
+        toast.success(
+          "One-time screenshot code copied. Give it to the intended MCP client.",
+        );
+      } else {
+        await message(`Give this code to the intended MCP client: ${code}`, {
+          title: "RDP screenshot share code",
+        });
+      }
+    } catch (error) {
+      toast.error(
+        typeof error === "string"
+          ? error
+          : "Could not share the screenshot with MCP.",
+      );
+    }
+  }, [toast]);
 
   const handleStartRecording = useCallback(
     (format: string) => {
@@ -2569,15 +2613,13 @@ export function useRDPClient(session: ConnectionSession) {
 
   useEffect(() => {
     const updateActivity = () => {
-      const active = isRenderActive && document.visibilityState !== "hidden";
+      const active = mcpFocused || (isRenderActive && document.visibilityState !== "hidden");
       if (effectiveRenderActivityRef.current !== active)
         clipboardOwnerGenerationRef.current++;
       effectiveRenderActivityRef.current = active;
       const pipeline = pipelineRef.current;
-      if (!active) {
-        clearH264RecoveryTimers();
-        releaseClipboardModifiers();
-      }
+      if (!active) clearH264RecoveryTimers();
+      if (!isRenderActive || document.visibilityState === "hidden") releaseClipboardModifiers();
       pipeline?.setVisibility(active);
 
       if (!rdpSessionId || !isConnected) {
@@ -2625,6 +2667,7 @@ export function useRDPClient(session: ConnectionSession) {
     clearH264RecoveryTimers,
     isConnected,
     isRenderActive,
+    mcpFocused,
     releaseClipboardModifiers,
     rdpSessionId,
     setNativeSessionActivity,
@@ -4043,6 +4086,82 @@ export function useRDPClient(session: ConnectionSession) {
 
   // ─── Mouse / keyboard handlers ─────────────────────────────────────
 
+  const lastMcpPointer = useRef<{
+    actor: string | null;
+    point: [number, number];
+  } | null>(null);
+  useLiveMcpTab(
+    session.id,
+    !!settings.mcpServer?.allow_session_channels,
+    () => {
+      const canvas = canvasRef.current;
+      const actor = sessionIdRef.current;
+      const current = sessionRef.current;
+      if (
+        !canvas ||
+        !canvas.width ||
+        !canvas.height ||
+        !actor ||
+        !isConnected ||
+        !mcpFocused ||
+        hasSessionVpnCleanupQuarantine(current)
+      )
+        return;
+      captureSessionDatabaseAccess(current)();
+      return {
+        identity: JSON.stringify([
+          actor,
+          initGenRef.current,
+          getSessionLifecycleActorGeneration(current),
+        ]),
+        async run(tool, args) {
+          const { width, height } = canvas;
+          if (tool === "capture_rdp_screen") {
+            const pointer = lastMcpPointer.current;
+            const [x,y,w,h]=args.region??[0,0,width,height];
+            if(x<0||y<0||w<1||h<1||x+w>width||y+h>height)return channelFailure("invalid_input");
+            const scaled=Math.min(w,args.maxWidth??w);
+            let surface=canvas;
+            if(args.region||scaled!==w){
+              surface=document.createElement("canvas");
+              surface.width=scaled;
+              surface.height=Math.max(1,Math.round(h*scaled/w));
+              const ctx=surface.getContext("2d");
+              if(!ctx)return channelFailure("capture_failed");
+              ctx.drawImage(canvas,x,y,w,h,0,0,scaled,surface.height);
+            }
+            const data = surface.toDataURL("image/jpeg",(args.jpegQuality??86)/100).split(",")[1];
+            if (!data || data.length > 4 * 1024 * 1024)
+              return channelFailure("capture_failed");
+            return {
+              status: "frame",
+              width,
+              height,
+              pointer: pointer?.actor === actor ? pointer.point : null,
+              ...(surface===canvas?{}:{region:[x,y,w,h],imageSize:[surface.width,surface.height]}),
+              data,
+            };
+          }
+          if (tool !== "send_rdp_input") return channelFailure("invalid_input");
+          const keyboard = args.action === "type" || args.action === "key";
+          if (
+            !settings.mcpServer?.allow_session_input ||
+            !(keyboard ? keyboardEnabled : mouseEnabled)
+          )
+            return channelFailure("input_disabled");
+          const events = desktopEvents(args, width, height);
+          if (!events?.length) return channelFailure("invalid_input");
+          await invoke("rdp_send_input", { sessionId: actor, events });
+          if (canvasRef.current === canvas && sessionIdRef.current === actor)
+            signalMcpPointer(canvas, { action: args.action!, x: args.x, y: args.y });
+          if (!keyboard)
+            lastMcpPointer.current = { actor, point: [args.x!, args.y!] };
+          return { status: "submitted" };
+        },
+      };
+    },
+  );
+
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       if (!isConnected) return;
@@ -4050,6 +4169,7 @@ export function useRDPClient(session: ConnectionSession) {
         const point = scaleCoords(e.clientX, e.clientY);
         if (!point) return;
         const { x, y } = point;
+        lastMcpPointer.current={actor:sessionIdRef.current,point:[x,y]};
         sendInput([{ type: "MouseMove", x, y }]);
       }
 
@@ -4515,6 +4635,9 @@ export function useRDPClient(session: ConnectionSession) {
     // Handlers
     handleScreenshot,
     handleScreenshotToClipboard,
+    shareScreenshotWithMcp: settings.mcpServer?.allow_rdp_snapshot
+      ? shareScreenshotWithMcp
+      : undefined,
     handleStopRecording,
     handleDisconnect,
     handleCopyToClipboard,

@@ -29,6 +29,7 @@ import type {
   TrustPolicy,
 } from "../../utils/auth/trustStore";
 import type { McpServerConfig } from "../mcp/mcpServer";
+import type { AutomationActivitySettings } from "./automationActivity";
 import type { IconLibraryData } from "../../utils/icons/iconLibrary";
 
 export const Themes = [
@@ -595,6 +596,7 @@ export interface GlobalSettings {
 
   // MCP Server / Model Context Protocol
   mcpServer: McpServerConfig;
+  automationActivity: AutomationActivitySettings;
 
   // Wake on LAN
   wolEnabled: boolean;

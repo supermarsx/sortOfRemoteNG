@@ -84,6 +84,15 @@ function wrapper(configure: (node: HTMLElement) => void) {
 }
 
 describe("native browser overlay activation", () => {
+  it("schedules one overlay sample across eight active tiles and releases it after the last unmount", () => {
+    const tiles = Array.from({length: 8}, () => tab(true));
+    vi.mocked(requestAnimationFrame).mockClear();
+    tiles.forEach(tile => tile.result.current.refresh());
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+    tiles.forEach(tile => tile.unmount());
+    expect(cancelAnimationFrame).toHaveBeenCalledTimes(1);
+  });
+
   it("presents no blocked frame when no overlay exists", () => {
     const view = tab(true);
     expect(frames.length).toBeGreaterThan(0);

@@ -598,6 +598,20 @@ describe("native browser viewport", () => {
     expect(f.ctrl.focus).not.toHaveBeenCalled();
   });
 
+  it("resizes a detached page without hiding or remeasuring its local slot", () => {
+    const f = fixture();
+    const bounds = { x: 0, y: 45, width: 800, height: 600 };
+    f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds }} />);
+    vi.mocked(f.ctrl.setViewport).mockClear();
+    for (let width = 801; width <= 900; width++) {
+      f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds: { ...bounds, width } }} />);
+    }
+    expect(f.ctrl.setViewport).toHaveBeenCalledTimes(100);
+    expect(f.ctrl.setViewport).not.toHaveBeenCalledWith(null);
+    f.rerender(<OriginBrowserViewport {...f.props} remote={{ bounds: null }} />);
+    expect(f.ctrl.setViewport).toHaveBeenLastCalledWith(null);
+  });
+
   it("clips bounds to the app viewport and hides a zero-size or invalid surface", () => {
     const f = fixture();
     rect = { ...rect, left: -10, top: -20, right: 2000, bottom: 1000 };

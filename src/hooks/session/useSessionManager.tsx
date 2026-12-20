@@ -2915,6 +2915,7 @@ export const useSessionManager = () => {
       lifecycleActorGeneration: (sessionData.lifecycleActorGeneration ?? 0) + 1,
       lifecycleWriterId: "main",
       zoomLevel: sessionData.zoomLevel,
+      tabColor: sessionData.tabColor,
       group: sessionData.group,
       lastActivity: sessionData.lastActivity
         ? new Date(sessionData.lastActivity)

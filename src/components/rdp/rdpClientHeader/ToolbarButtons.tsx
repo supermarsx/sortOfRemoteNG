@@ -13,6 +13,7 @@ import {
   Minimize2,
   RotateCw,
   Search,
+  Share2,
   Settings,
   X,
 } from "lucide-react";
@@ -109,6 +110,16 @@ const ToolbarButtons: React.FC<{ p: RDPClientHeaderProps }> = ({ p }) => (
     >
       <ClipboardCopy size={14} />
     </button>
+    {p.shareScreenshotWithMcp && (
+      <button
+        onClick={p.shareScreenshotWithMcp}
+        className={btnDefault}
+        aria-label="Share one screenshot with MCP"
+        data-tooltip="Share one screenshot with MCP"
+      >
+        <Share2 size={14} />
+      </button>
+    )}
     <button
       onClick={() => p.setRotation(nextRotation(p.rotation))}
       className={p.rotation !== 0 ? btnActive : btnDefault}

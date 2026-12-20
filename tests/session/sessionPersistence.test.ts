@@ -34,6 +34,23 @@ const makeSession = (): ConnectionSession => ({
   lifecycleWriterId: "detached-session-1",
 });
 
+it("keeps valid tab colors on restore and ignores an invalid cosmetic value", () => {
+  const saved = serializePersistedConnectionSession({
+    ...makeSession(),
+    tabColor: "#06B6D4",
+  });
+  expect(parsePersistedConnectionSession(saved)).toMatchObject({
+    valid: true,
+    session: { tabColor: "#06b6d4" },
+  });
+  const invalidColor = parsePersistedConnectionSession({
+    ...saved,
+    tabColor: "url(example)",
+  });
+  expect(invalidColor.valid).toBe(true);
+  if (invalidColor.valid) expect(invalidColor.session.tabColor).toBeUndefined();
+});
+
 it("preserves the database owner and rejects malformed owners on restore", () => {
   const saved = serializePersistedConnectionSession({
     ...makeSession(),

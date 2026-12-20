@@ -26,6 +26,7 @@ export interface RDPClientHeaderProps {
   onOpenInternals: (section: "diagnostics" | "settings") => void;
   handleScreenshot: () => void;
   handleScreenshotToClipboard: () => void;
+  shareScreenshotWithMcp?: () => void;
   handleStopRecording: () => void;
   toggleFullscreen: () => void;
   startRecording: (format: string) => void;

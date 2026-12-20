@@ -16,7 +16,7 @@ function setup(overrides: Partial<OriginCredentialTypingOptions> = {}) {
       request: OriginCredentialInputRequest,
     ): Promise<OriginCredentialInputReply> => ({
       status:
-        request.action.kind === "capture"
+        request.action.kind === "capture" || request.action.kind === "capturePassword"
           ? "captured"
           : request.action.kind === "type"
             ? "complete"
@@ -80,6 +80,19 @@ async function finish(pending: Promise<void>) {
 }
 
 describe("native manual credential typing", () => {
+  it("uses the password-only receipt for a matching MCP site and rejects origin drift",async()=>{
+    const test=setup({viewId:null,documentUrl:"https://site.test/login"});
+    const target=test.result.current.target!;
+    const send=vi.fn(()=>target.type("fixture",()=>{}));
+    let pending!:Promise<void>;
+    await act(async()=>{pending=test.result.current.run(send,"https://other.test")});
+    await finish(pending);
+    expect(send).not.toHaveBeenCalled();
+    await act(async()=>{pending=test.result.current.run(send,"https://site.test")});
+    await finish(pending);
+    expect(test.transport.mock.calls[0][0].action).toEqual({kind:"capturePassword",origin:"https://site.test"});
+    expect(send).toHaveBeenCalledOnce();
+  });
   it("does not capture on opening; a stable proxy gates disclosure until the overlay releases native input", async () => {
     const test = setup({ interactive: false });
     const target = test.result.current.target!;

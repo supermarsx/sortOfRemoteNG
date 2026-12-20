@@ -1687,6 +1687,8 @@ export interface SessionVpnLeaseCleanupQuarantine {
 
 export interface ConnectionSession {
   id: string;
+  /** Per-tab tint override. Absent tabs inherit their configured color. */
+  tabColor?: string;
   /** Explicit opening intent (e.g. Ctrl/middle-click); only consulted for a new tab. */
   openInBackground?: boolean;
   connectionId: string;

@@ -585,6 +585,27 @@ describe("SessionManager (unified RDP + internal proxy)", () => {
     );
   });
 
+  it("manages API logins separately from stateless traffic and MCP clients", async () => {
+    const rows = [
+      { id: "login", principal: "admin", expiresAt: 2000000000, lastSeen: 1800000000, requests: 2 },
+      { id: "key", principal: "api-key", expiresAt: null, lastSeen: 1800000000, requests: 4 },
+    ];
+    mockInvoke({
+      api_list_sessions: () => [...rows],
+      api_revoke_session: () => { rows.shift(); return true; },
+    });
+    renderManager();
+    fireEvent.click(screen.getByRole("button", { name: "API sessions" }));
+    expect(await screen.findByText("Bearer · admin")).toBeVisible();
+    expect(screen.getByText("Stateless")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", {name: "Revoke"}));
+    expect(invoke).toHaveBeenCalledWith("api_revoke_session", {sessionId: "login"});
+    await waitFor(() => expect(screen.queryByText("Bearer · admin")).toBeNull());
+    expect(screen.getByText("api-key")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", {name: "MCP sessions"}));
+    expect(await screen.findByTestId("mcp-sessions-tab")).toBeVisible();
+  });
+
   it("does not render when not visible", () => {
     renderManager({ isVisible: false });
     expect(screen.queryByText("Prod RDP")).not.toBeInTheDocument();
@@ -665,6 +686,8 @@ describe("SessionManager (unified RDP + internal proxy)", () => {
         [
           "session-view-sessions",
           "session-view-ssh-sessions",
+          "session-view-mcp-sessions",
+          "session-view-api-sessions",
           "session-view-browser-logs",
         ],
       ],

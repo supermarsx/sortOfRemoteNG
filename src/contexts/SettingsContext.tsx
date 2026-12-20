@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components, react/only-export-components */
 import { DEFAULT_RDP_SESSION_CLOSE_POLICY } from "../utils/session/sessionClose";
+import { DEFAULT_TAB_COLORS } from "../utils/session/tabColors";
 import { normalizeCredentialVaultView } from "../utils/settings/credentialVaultView";
 import React, {
   createContext,
@@ -32,6 +33,7 @@ import { DEFAULT_PASSWORD_POLICY } from "../types/security/passwordPolicy";
 import { DEFAULT_NAS_FILE_VIEWERS } from "../types/settings/nasFileViewers";
 import { DEFAULT_LOADING_ELEMENT_SETTINGS } from "../components/ui/display/loadingElement/defaults";
 import { DEFAULT_MCP_CONFIG } from "../types/mcp/mcpServer";
+import { DEFAULT_AUTOMATION_ACTIVITY } from "../types/settings/automationActivity";
 import {
   ENCRYPTION_EVENT_LOCKED,
   ENCRYPTION_EVENT_UNLOCKED,
@@ -234,6 +236,7 @@ export const defaultSettings: GlobalSettings = {
     autoSaveToLibrary: false,
   },
   mcpServer: DEFAULT_MCP_CONFIG,
+  automationActivity: DEFAULT_AUTOMATION_ACTIVITY,
   webRecording: {
     enabled: true,
     autoRecordWebSessions: false,
@@ -321,18 +324,7 @@ export const defaultSettings: GlobalSettings = {
   enableConnectionReorder: true,
   colorTags: {},
   defaultTabColor: undefined,
-  tabColorPresets: [
-    "#ef4444",
-    "#f97316",
-    "#eab308",
-    "#22c55e",
-    "#14b8a6",
-    "#3b82f6",
-    "#8b5cf6",
-    "#ec4899",
-    "#6b7280",
-    "#a855f7",
-  ],
+  tabColorPresets: DEFAULT_TAB_COLORS.map(({ value }) => value),
   enableStatusChecking: true,
   statusCheckInterval: 60000,
   statusCheckMethod: "ping",

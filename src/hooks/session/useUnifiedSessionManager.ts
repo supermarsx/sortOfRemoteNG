@@ -132,6 +132,8 @@ export interface UseUnifiedSessionManagerParams {
     | "rdp-history"
     | "action-log"
     | "application-logs"
+    | "api-sessions"
+    | "mcp-sessions"
     | "browser-logs"
     | "browser-journal"
     | "proxy-logs"

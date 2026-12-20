@@ -185,6 +185,54 @@ describe("SessionTabs accessibility", () => {
     publishIconLibrary(undefined, { ready: false });
   });
 
+  it("sets and resets an independent tab color from eleven preset swatches", () => {
+    mockConnections[0] = { ...mockConnections[0], tabColor: "#ef4444" };
+    mockSessions[1] = {
+      ...mockSessions[1],
+      connectionId: mockSessions[0].connectionId,
+    };
+    const renderSessionTabs = () => (
+      <SessionTabs
+        activeSessionId="s1"
+        onSessionSelect={onSessionSelect}
+        onSessionClose={onSessionClose}
+        onSessionDetach={onSessionDetach}
+      />
+    );
+    const view = render(renderSessionTabs());
+    const first = screen.getByRole("tab", { name: "Session One" });
+    const second = screen.getByRole("tab", { name: "Session Two" });
+    fireEvent.keyDown(first, { key: "F10", shiftKey: true });
+    const colors = within(screen.getByRole("group", { name: "Tab color" }));
+    expect(colors.getAllByRole("menuitemradio")).toHaveLength(12);
+    fireEvent.click(colors.getByRole("menuitemradio", { name: "Cyan" }));
+    const action = {
+      type: "UPDATE_SESSION",
+      payload: { id: "s1", tabColor: "#06b6d4" },
+    };
+    expect(mockDispatch).toHaveBeenCalledWith(action);
+    mockSessions[0] = { ...mockSessions[0], ...action.payload };
+    view.rerender(renderSessionTabs());
+    expect(within(first).getByTestId("session-tab-tint")).toHaveStyle({
+      backgroundColor: "rgb(6, 182, 212)",
+    });
+    expect(within(second).getByTestId("session-tab-tint")).toHaveStyle({
+      backgroundColor: "rgb(239, 68, 68)",
+    });
+    fireEvent.contextMenu(first);
+    expect(screen.getByRole("menuitemradio", { name: "Cyan" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: "Use inherited color" }),
+    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: "UPDATE_SESSION",
+      payload: { id: "s1", tabColor: undefined },
+    });
+  });
+
   it("shows the canonical Icon Explorer glyph on its independent tool tab", () => {
     mockSessions = [createIconExplorerSession()];
     const { container } = renderTabs({ activeSessionId: "icon-explorer-main" });

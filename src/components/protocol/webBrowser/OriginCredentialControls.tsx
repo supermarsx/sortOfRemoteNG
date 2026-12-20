@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import {registerMcpPasswordTarget} from "../../../hooks/window/mcpPasswordTarget";
 import { Shield } from "lucide-react";
 import { reclaimShellFocus } from "../../../utils/window/reclaimShellFocus";
 import { useToastContext } from "../../../contexts/ToastContext";
@@ -249,6 +250,23 @@ export default function OriginCredentialControls({
     open,
     sessionId: session.id,
     assertOwner,
+  });
+  useLayoutEffect(()=>{
+    const target=typing.target;
+    if(!session.ownerDatabaseId || !target || !eligible || !canOpen || open ||
+      typing.busy || typingOptions.viewId!==null || !typingOptions.documentUrl)return;
+    let origin:string;
+    try{origin=new URL(typingOptions.documentUrl).origin;}catch{return;}
+    if(!origin.startsWith("https://"))return;
+    return registerMcpPasswordTarget(session.id,{
+      databaseId:session.ownerDatabaseId,
+      connectionId:connection.id,
+      origin,
+      async type(resolve){
+        assertOwner();
+        await typing.run(()=>resolve(target),origin);
+      }
+    });
   });
   const cancel = typing.cancel;
   const cancelTyping = useCallback(() => {

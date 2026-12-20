@@ -26,6 +26,7 @@ import type {
 import { useConnections } from "../../../contexts/useConnections";
 import { useSettings } from "../../../contexts/SettingsContext";
 import { useToastContext } from "../../../contexts/ToastContext";
+import { announceMcpAction } from "../../../hooks/app/useAutomationActivity";
 import type { TFunction } from "i18next";
 import {
   clearConnectionData,
@@ -276,7 +277,7 @@ export default function OriginConnectionBrowser({
   // A page displayed in a detached window keeps its owner here but is clipped
   // by that window's overlays, not this window's.
   const display = useNativeDisplayEntry(session.id);
-  const localOverlays = useOriginBrowserOverlays(isActive);
+  const localOverlays = useOriginBrowserOverlays(isActive && !display);
   const overlays = display
     ? {
         blocked: display.slot?.blocked ?? false,
@@ -2104,6 +2105,20 @@ export default function OriginConnectionBrowser({
           <OriginMcpRequest
             key={mcpReviewScope}
             scope={mcpReviewScope}
+            diagnostics={{
+              connectionHealth: connectionHealth.status,
+              documentLoaded: snapshot?.documentLoaded === true,
+              loadFailed: Boolean(snapshot?.loadFailure),
+              devToolsAvailable: attached,
+              lastOpenFailed: devtoolsError,
+            }}
+            openDevTools={async () => {
+              const attempt = latestAttempt.current;
+              const accepted = await browser.openDevTools();
+              if (latestAttempt.current !== attempt || !lifetime.current) return false;
+              setDevtoolsError(!accepted);
+              return accepted;
+            }}
             canOpenHome={Boolean(initialUrl)}
             canReviewScript={
               snapshot?.documentLoaded === true &&
@@ -2118,6 +2133,7 @@ export default function OriginConnectionBrowser({
             assertOwner={assertShellOwner}
             openHome={() => navigateTo(initialUrl)}
             reviewScript={() => automation.openLibrary("script")}
+            notify={(message) => announceMcpAction(settings.automationActivity, message, () => toast.info(message))}
           />
         )}
       {!isTemporary && ownerAvailable && !browserConfig.showBookmarksBar && (

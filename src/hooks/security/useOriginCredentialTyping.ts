@@ -262,7 +262,7 @@ export function useOriginCredentialTyping(
     generation,
   ]);
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, passwordOrigin?: string) {
     if (work.current || !target) return;
     const ticket = ++sequence.current;
     const job = {
@@ -300,7 +300,11 @@ export function useOriginCredentialTyping(
         currentScope.current !== scope ||
         signal.aborted ||
         !latest.current.enabled ||
-        !latest.current.open ||
+        (passwordOrigin ? (
+          latest.current.open || latest.current.viewId !== null ||
+          new URL(latest.current.documentUrl ?? "").origin !== passwordOrigin ||
+          !passwordOrigin.startsWith("https://")
+        ) : !latest.current.open) ||
         document.hidden
       )
         throw unavailable();
@@ -404,7 +408,7 @@ export function useOriginCredentialTyping(
         const pending = request({
           identity: identity!,
           viewId: viewId ?? undefined,
-          action: { kind: "capture" },
+          action: passwordOrigin ? {kind:"capturePassword",origin:passwordOrigin} : { kind: "capture" },
         }).then((reply) => {
           // IPC is not abortable; revoke a receipt even after timeout/unmount.
           if (

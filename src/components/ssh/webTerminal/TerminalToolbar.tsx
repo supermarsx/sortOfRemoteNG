@@ -15,6 +15,7 @@ import {
   Minimize2,
   RotateCcw,
   Send,
+  Share2,
   StopCircle,
   Trash2,
   Unplug,
@@ -40,6 +41,17 @@ function TerminalToolbar({ mgr }: { mgr: WebTerminalMgr }) {
       >
         <Copy size={14} />
       </button>
+      {mgr.shareSelectionWithMcp && (
+        <button
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={mgr.shareSelectionWithMcp}
+          className="app-bar-button p-2"
+          data-tooltip="Share selection with MCP"
+          aria-label="Share selection with MCP"
+        >
+          <Share2 size={14} />
+        </button>
+      )}
       <button
         onClick={mgr.pasteFromClipboard}
         className="app-bar-button p-2"

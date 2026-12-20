@@ -196,7 +196,7 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
                 {mgr.tools?.length ?? 0}
               </div>
               <div className="text-xs text-[var(--color-textSecondary)]">
-                {t("mcpServer.overview.plannedTools", "Planned tools")}
+                {t("mcpServer.overview.implementedTools", "Implemented tools")}
               </div>
             </div>
             <div>
@@ -204,7 +204,7 @@ export const OverviewTab: React.FC<McpTabProps> = ({ mgr }) => {
                 {mgr.resources?.length ?? 0}
               </div>
               <div className="text-xs text-[var(--color-textSecondary)]">
-                {t("mcpServer.overview.plannedResources", "Planned resources")}
+                {t("mcpServer.resources.static", "Resources")}
               </div>
             </div>
             <div>

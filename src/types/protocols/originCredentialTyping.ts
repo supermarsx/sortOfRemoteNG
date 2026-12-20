@@ -6,6 +6,7 @@ export interface OriginCredentialInputRequest {
   viewId?: string;
   action:
     | { kind: "capture" }
+    | { kind: "capturePassword"; origin: string }
     | { kind: "cancel"; captureId: string }
     | {
         kind: "type";

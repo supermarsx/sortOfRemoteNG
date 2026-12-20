@@ -1,10 +1,21 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Database, FileText, Link } from "lucide-react";
+import { Database, Link } from "lucide-react";
 import type { McpTabProps } from "./types";
 
 export const ResourcesTab: React.FC<McpTabProps> = ({ mgr }) => {
   const { t } = useTranslation();
+
+  const {
+    enabled_resources,
+    use_resource_allowlist,
+    tools_requiring_approval,
+  } = mgr.config;
+  const exposed = (uri: string) =>
+    (mgr.config.skip_permission_prompts ||
+      !tools_requiring_approval.includes("server_status")) &&
+    ((!use_resource_allowlist && enabled_resources.length === 0) ||
+      enabled_resources.includes(uri));
 
   return (
     <div className="space-y-4" data-testid="mcp-resources-tab">
@@ -21,7 +32,12 @@ export const ResourcesTab: React.FC<McpTabProps> = ({ mgr }) => {
           >
             <div className="flex items-center gap-2 mb-1">
               <Database size={12} className="text-teal-400" />
-              <span className="text-xs font-medium text-[var(--color-text)]">{r.name}</span>
+              <span className="text-xs font-medium text-[var(--color-text)]">
+                {r.name}
+              </span>
+              <span className="text-[10px] text-[var(--color-textSecondary)]">
+                {exposed(r.uri) ? "Exposed" : "Disabled"}
+              </span>
               {r.mimeType && (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-surfaceHover)] text-[var(--color-textSecondary)]">
                   {r.mimeType}
@@ -33,7 +49,9 @@ export const ResourcesTab: React.FC<McpTabProps> = ({ mgr }) => {
               {r.uri}
             </div>
             {r.description && (
-              <p className="text-[10px] text-[var(--color-textSecondary)]">{r.description}</p>
+              <p className="text-[10px] text-[var(--color-textSecondary)]">
+                {r.description}
+              </p>
             )}
           </div>
         ))}

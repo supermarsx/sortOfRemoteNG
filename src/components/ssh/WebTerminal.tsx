@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useWebTerminal } from "../../hooks/ssh/useWebTerminal";
 import { useTerminalBackground } from "../../hooks/ssh/useTerminalBackground";
 import { WebTerminalProps } from "./webTerminal/types";
+import { McpOutputSlot } from "./webTerminal/McpExecPreview";
 import TerminalToolbar from "./webTerminal/TerminalToolbar";
 import TerminalStatusBar from "./webTerminal/TerminalStatusBar";
 import SshQuickActionsBar from "./webTerminal/SshQuickActionsBar";
@@ -98,6 +99,7 @@ const WebTerminal: React.FC<WebTerminalProps> = ({ session, onResize }) => {
           )}
       </div>
 
+      {mgr.isSsh && <McpOutputSlot session={session} />}
       <ScriptSelectorModal mgr={mgr} />
       <SshTrustDialog mgr={mgr} />
       <ProxyCommandConfirmDialog mgr={mgr} />

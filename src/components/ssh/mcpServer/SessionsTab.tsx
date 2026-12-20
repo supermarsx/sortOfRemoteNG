@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Users,
@@ -13,6 +13,18 @@ import type { McpTabProps } from "./types";
 
 export const SessionsTab: React.FC<McpTabProps> = ({ mgr }) => {
   const { t } = useTranslation();
+  const [cleaning, setCleaning] = useState(false);
+  const [removed, setRemoved] = useState<number | null>(null);
+
+  const cleanup = async (all: boolean) => {
+    setCleaning(true);
+    setRemoved(null);
+    try {
+      setRemoved(await mgr.cleanupSessions(all));
+    } finally {
+      setCleaning(false);
+    }
+  };
 
   const formatTime = (iso: string) => {
     try {
@@ -27,7 +39,8 @@ export const SessionsTab: React.FC<McpTabProps> = ({ mgr }) => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="text-xs text-[var(--color-textSecondary)]">
-          {mgr.sessions.length} {t("mcpServer.sessions.active", "active sessions")}
+          {mgr.sessions.length}{" "}
+          {t("mcpServer.sessions.active", "active sessions")}
         </div>
         <button
           type="button"
@@ -37,6 +50,34 @@ export const SessionsTab: React.FC<McpTabProps> = ({ mgr }) => {
           <RefreshCw size={10} />
           {t("mcpServer.sessions.refresh", "Refresh")}
         </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="sor-btn sor-btn-secondary"
+          disabled={!mgr.status?.running || cleaning}
+          onClick={() => void cleanup(false)}
+        >
+          {t("mcpServer.sessions.cleanExpired", "Clean up expired sessions")}
+        </button>
+        <button
+          type="button"
+          className="sor-btn sor-btn-secondary"
+          disabled={!mgr.sessions.length || cleaning}
+          onClick={() => void cleanup(true)}
+        >
+          {t("mcpServer.sessions.disconnectAll", "Disconnect all MCP clients")}
+        </button>
+        {removed !== null && (
+          <span
+            role="status"
+            className="text-xs text-[var(--color-textSecondary)]"
+          >
+            {t("mcpServer.sessions.cleaned", "{{count}} MCP sessions removed", {
+              count: removed,
+            })}
+          </span>
+        )}
       </div>
 
       {/* Session list */}
@@ -54,11 +95,13 @@ export const SessionsTab: React.FC<McpTabProps> = ({ mgr }) => {
               </span>
               {session.initialized ? (
                 <span className="flex items-center gap-1 text-[9px] text-success">
-                  <CheckCircle size={9} />{t("mcpServer.sessions.initialized", "Initialized")}
+                  <CheckCircle size={9} />
+                  {t("mcpServer.sessions.initialized", "Initialized")}
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-[9px] text-warning">
-                  <XCircle size={9} />{t("mcpServer.sessions.pending", "Pending")}
+                  <XCircle size={9} />
+                  {t("mcpServer.sessions.pending", "Pending")}
                 </span>
               )}
             </div>
@@ -82,13 +125,20 @@ export const SessionsTab: React.FC<McpTabProps> = ({ mgr }) => {
             )}
             <div className="flex items-center gap-1 text-[var(--color-textSecondary)]">
               <Clock size={9} />
-              {t("mcpServer.sessions.created", "Created")}: {formatTime(session.created_at)}
+              {t("mcpServer.sessions.created", "Created")}:{" "}
+              {formatTime(session.created_at)}
             </div>
             <div className="text-[var(--color-textSecondary)]">
-              {t("mcpServer.sessions.requests", "Requests")}: {session.request_count}
+              {t("mcpServer.sessions.requests", "Requests")}:{" "}
+              {session.request_count}
             </div>
             <div className="text-[var(--color-textSecondary)]">
-              {t("mcpServer.sessions.protocol", "Protocol")}: {session.protocol_version}
+              {t("mcpServer.sessions.lastActive", "Last active")}:{" "}
+              {formatTime(session.last_active)}
+            </div>
+            <div className="text-[var(--color-textSecondary)]">
+              {t("mcpServer.sessions.protocol", "Protocol")}:{" "}
+              {session.protocol_version}
             </div>
           </div>
 

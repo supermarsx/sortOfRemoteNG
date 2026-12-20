@@ -133,15 +133,16 @@ export function OriginBrowserViewport({
   );
 
   useLayoutEffect(() => {
+    if (remoteActive) {
+      setViewport(active && ownerAvailable && !hiddenForOverlay ? remoteBounds : null);
+    }
+  }, [remoteActive, remoteBounds, active, ownerAvailable, hiddenForOverlay, setViewport]);
+
+  useLayoutEffect(() => {
+    if (remoteActive) return () => setViewport(null);
     const node = element.current;
     if (!node) return;
     const measure = () => {
-      if (remoteActive) {
-        setViewport(
-          active && ownerAvailable && !hiddenForOverlay ? remoteBounds : null,
-        );
-        return;
-      }
       if (
         !active ||
         !ownerAvailable ||
@@ -172,7 +173,6 @@ export function OriginBrowserViewport({
     document.addEventListener("visibilitychange", measure);
     window.visualViewport?.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("scroll", measure);
-    measure();
     return () => {
       measureRef.current = null;
       observer.disconnect();
@@ -189,7 +189,6 @@ export function OriginBrowserViewport({
     hiddenForOverlay,
     setViewport,
     remoteActive,
-    remoteBounds,
   ]);
 
   // Sibling layout can move this slot without changing its own dimensions.

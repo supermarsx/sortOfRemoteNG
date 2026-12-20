@@ -1,4 +1,5 @@
 import { DEFAULT_RDP_SESSION_CLOSE_POLICY } from "../session/sessionClose";
+import { DEFAULT_TAB_COLORS } from "../session/tabColors";
 import { normalizeCredentialVaultView } from "./credentialVaultView";
 import { normalizeConnectionAdmissionSettings } from "../session/connectionAdmission";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../../types/settings/settings";
 import { DEFAULT_LOADING_ELEMENT_SETTINGS } from "../../components/ui/display/loadingElement/defaults";
 import { DEFAULT_MCP_CONFIG } from "../../types/mcp/mcpServer";
+import { DEFAULT_AUTOMATION_ACTIVITY } from "../../types/settings/automationActivity";
 import { SecureStorage } from "../storage/storage";
 import { IndexedDbService } from "../storage/indexedDbService";
 import { generateId } from "../core/id";
@@ -538,6 +540,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     autoSaveToLibrary: false,
   },
   mcpServer: DEFAULT_MCP_CONFIG,
+  automationActivity: DEFAULT_AUTOMATION_ACTIVITY,
   webRecording: {
     enabled: true,
     autoRecordWebSessions: false,
@@ -624,18 +627,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   enableConnectionReorder: true,
   colorTags: {},
   defaultTabColor: undefined,
-  tabColorPresets: [
-    "#ef4444",
-    "#f97316",
-    "#eab308",
-    "#22c55e",
-    "#14b8a6",
-    "#3b82f6",
-    "#8b5cf6",
-    "#ec4899",
-    "#6b7280",
-    "#a855f7",
-  ],
+  tabColorPresets: DEFAULT_TAB_COLORS.map(({ value }) => value),
 
   enableStatusChecking: true,
   statusCheckInterval: 30,
@@ -1300,6 +1292,10 @@ export class SettingsManager {
       mcpServer: {
         ...DEFAULT_SETTINGS.mcpServer,
         ...(normalizedStored.mcpServer ?? {}),
+      },
+      automationActivity: {
+        ...DEFAULT_AUTOMATION_ACTIVITY,
+        ...normalizedStored.automationActivity,
       },
       exportSecurity: {
         ...DEFAULT_SETTINGS.exportSecurity,

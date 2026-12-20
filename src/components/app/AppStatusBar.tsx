@@ -19,6 +19,9 @@ interface AppStatusBarProps {
   databaseManager: DatabaseManager;
   isInitialized: boolean;
   activeSessionId?: string | null;
+  mcpActivityColor?: string;
+  configureMcp?: () => void;
+  mcpAction?: string;
 }
 
 type Mgr = ReturnType<typeof useAppStatusBar>;
@@ -118,6 +121,33 @@ export const AppStatusBar: React.FC<AppStatusBarProps> = (props) => {
         <ProtocolTags mgr={mgr} />
       </div>
       <div className="flex items-center gap-3">
+        {props.mcpActivityColor && (
+          <span role="status" aria-atomic="true" className="min-w-0">
+            <button
+              type="button"
+              onClick={props.configureMcp}
+              className="flex max-w-full items-center gap-1.5 rounded px-1.5 hover:bg-white/10 focus-visible:outline"
+              title={mgr.t("statusBar.manageMcp", "Open MCP settings")}
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: props.mcpActivityColor }}
+              />
+              <span className="whitespace-nowrap">
+                {mgr.t("statusBar.mcpActive", "MCP active")}
+              </span>
+              {props.mcpAction && (
+                <span
+                  className="max-w-[min(26vw,20rem)] truncate border-l border-current/20 pl-2 text-[var(--color-textSecondary)]"
+                  title={props.mcpAction}
+                >
+                  {props.mcpAction}
+                </span>
+              )}
+            </button>
+          </span>
+        )}
         <span className="text-[var(--color-textMuted)]">sortOfRemoteNG</span>
       </div>
     </div>

@@ -40,9 +40,38 @@ type TauriMcpServerConfig = {
   loggingEnabled: boolean;
   logLevel: McpServerConfig["log_level"];
   enabledTools: string[];
+  useToolAllowlist: boolean;
+  skipPermissionPrompts: boolean;
+  deniedTools: string[];
+  deniedPrompts: string[];
+  promptsRequiringApproval: string[];
+  notifyOnlyTools: string[];
+  toolsRequiringApproval: string[];
   enabledResources: string[];
   enabledPrompts: string[];
+  useResourceAllowlist: boolean;
+  usePromptAllowlist: boolean;
   exposeSensitiveData: boolean;
+  allowVaultMetadata: boolean;
+  allowVaultChanges: boolean;
+  allowVaultFill: boolean;
+  allowVaultDelete: boolean;
+  allowDocumentRead: boolean;
+  allowDocumentChanges: boolean;
+  allowDocumentDelete: boolean;
+  allowAutomationRead: boolean;
+  allowAutomationChanges: boolean;
+  allowAutomationDelete: boolean;
+  allowSessionChannels: boolean;
+  allowSessionInput: boolean;
+  allowDiagnostics: boolean;
+  allowCefDevtools: boolean;
+  allowRdpStatus: boolean;
+  allowRdpSnapshot: boolean;
+  allowTerminalSharing: boolean;
+  allowWorkspaceRequests: boolean;
+  notifyOnlyPanelNavigation: boolean;
+  allowConnectionEdits: boolean;
   serverInstructions: string;
   sseEnabled: boolean;
   autoStart: boolean;
@@ -141,6 +170,20 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
       value.enabled_tools ??
       value.enabledTools ??
       DEFAULT_MCP_CONFIG.enabled_tools,
+    use_tool_allowlist:
+      value.use_tool_allowlist ??
+      value.useToolAllowlist ??
+      DEFAULT_MCP_CONFIG.use_tool_allowlist,
+    skip_permission_prompts: value.skip_permission_prompts ?? value.skipPermissionPrompts ?? false,
+    denied_tools: value.denied_tools ?? value.deniedTools ?? [],
+    denied_prompts: value.denied_prompts ?? value.deniedPrompts ?? [],
+    prompts_requiring_approval: value.prompts_requiring_approval ?? value.promptsRequiringApproval ?? [],
+    notify_only_tools: value.notify_only_tools ?? value.notifyOnlyTools ?? [],
+    tools_requiring_approval:
+      value.tools_requiring_approval ??
+      value.toolsRequiringApproval ??
+      DEFAULT_MCP_CONFIG.tools_requiring_approval,
+    use_resource_allowlist: value.use_resource_allowlist ?? value.useResourceAllowlist ?? false,
     enabled_resources:
       value.enabled_resources ??
       value.enabledResources ??
@@ -149,10 +192,64 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
       value.enabled_prompts ??
       value.enabledPrompts ??
       DEFAULT_MCP_CONFIG.enabled_prompts,
+    use_prompt_allowlist:
+      value.use_prompt_allowlist ??
+      value.usePromptAllowlist ??
+      DEFAULT_MCP_CONFIG.use_prompt_allowlist,
     expose_sensitive_data:
       value.expose_sensitive_data ??
       value.exposeSensitiveData ??
       DEFAULT_MCP_CONFIG.expose_sensitive_data,
+    allow_vault_metadata: value.allow_vault_metadata ?? value.allowVaultMetadata ?? false,
+    allow_vault_changes: value.allow_vault_changes ?? value.allowVaultChanges ?? false,
+    allow_vault_delete: value.allow_vault_delete ?? value.allowVaultDelete ?? false,
+    allow_document_read: value.allow_document_read ?? value.allowDocumentRead ?? false,
+    allow_document_changes: value.allow_document_changes ?? value.allowDocumentChanges ?? false,
+    allow_document_delete: value.allow_document_delete ?? value.allowDocumentDelete ?? false,
+    allow_vault_fill: value.allow_vault_fill ?? value.allowVaultFill ?? false,
+    allow_automation_read: value.allow_automation_read ?? value.allowAutomationRead ?? false,
+    allow_automation_changes: value.allow_automation_changes ?? value.allowAutomationChanges ?? false,
+    allow_automation_delete: value.allow_automation_delete ?? value.allowAutomationDelete ?? false,
+    allow_session_channels:
+      value.allow_session_channels ??
+      value.allowSessionChannels ??
+      DEFAULT_MCP_CONFIG.allow_session_channels,
+    allow_session_input:
+      value.allow_session_input ??
+      value.allowSessionInput ??
+      DEFAULT_MCP_CONFIG.allow_session_input,
+    allow_diagnostics:
+      value.allow_diagnostics ??
+      value.allowDiagnostics ??
+      DEFAULT_MCP_CONFIG.allow_diagnostics,
+    allow_cef_devtools:
+      value.allow_cef_devtools ??
+      value.allowCefDevtools ??
+      DEFAULT_MCP_CONFIG.allow_cef_devtools,
+    allow_rdp_status:
+      value.allow_rdp_status ??
+      value.allowRdpStatus ??
+      DEFAULT_MCP_CONFIG.allow_rdp_status,
+    allow_rdp_snapshot:
+      value.allow_rdp_snapshot ??
+      value.allowRdpSnapshot ??
+      DEFAULT_MCP_CONFIG.allow_rdp_snapshot,
+    allow_terminal_sharing:
+      value.allow_terminal_sharing ??
+      value.allowTerminalSharing ??
+      DEFAULT_MCP_CONFIG.allow_terminal_sharing,
+    allow_workspace_requests:
+      value.allow_workspace_requests ??
+      value.allowWorkspaceRequests ??
+      DEFAULT_MCP_CONFIG.allow_workspace_requests,
+    notify_only_panel_navigation:
+      value.notify_only_panel_navigation ??
+      value.notifyOnlyPanelNavigation ??
+      DEFAULT_MCP_CONFIG.notify_only_panel_navigation,
+    allow_connection_edits:
+      value.allow_connection_edits ??
+      value.allowConnectionEdits ??
+      DEFAULT_MCP_CONFIG.allow_connection_edits,
     server_instructions:
       value.server_instructions ??
       value.serverInstructions ??
@@ -164,7 +261,7 @@ function normalizeMcpConfig(config: unknown): McpServerConfig {
   };
 }
 
-function toTauriMcpConfig(config: McpServerConfig): TauriMcpServerConfig {
+export function toTauriMcpConfig(config: McpServerConfig): TauriMcpServerConfig {
   return {
     enabled: config.enabled,
     port: config.port,
@@ -180,9 +277,38 @@ function toTauriMcpConfig(config: McpServerConfig): TauriMcpServerConfig {
     loggingEnabled: config.logging_enabled,
     logLevel: config.log_level,
     enabledTools: config.enabled_tools,
+    useToolAllowlist: config.use_tool_allowlist,
+    skipPermissionPrompts: config.skip_permission_prompts,
+    deniedTools: config.denied_tools,
+    deniedPrompts: config.denied_prompts,
+    promptsRequiringApproval: config.prompts_requiring_approval,
+    notifyOnlyTools: config.notify_only_tools,
+    toolsRequiringApproval: config.tools_requiring_approval,
     enabledResources: config.enabled_resources,
+    useResourceAllowlist: config.use_resource_allowlist,
     enabledPrompts: config.enabled_prompts,
+    usePromptAllowlist: config.use_prompt_allowlist,
     exposeSensitiveData: config.expose_sensitive_data,
+    allowVaultMetadata: config.allow_vault_metadata,
+    allowVaultChanges: config.allow_vault_changes,
+    allowVaultDelete: config.allow_vault_delete,
+    allowDocumentRead: config.allow_document_read,
+    allowDocumentChanges: config.allow_document_changes,
+    allowDocumentDelete: config.allow_document_delete,
+    allowVaultFill: config.allow_vault_fill,
+    allowAutomationRead: config.allow_automation_read,
+    allowAutomationChanges: config.allow_automation_changes,
+    allowAutomationDelete: config.allow_automation_delete,
+    allowSessionChannels: config.allow_session_channels,
+    allowSessionInput: config.allow_session_input,
+    allowDiagnostics: config.allow_diagnostics,
+    allowCefDevtools: config.allow_cef_devtools,
+    allowRdpStatus: config.allow_rdp_status,
+    allowRdpSnapshot: config.allow_rdp_snapshot,
+    allowTerminalSharing: config.allow_terminal_sharing,
+    allowWorkspaceRequests: config.allow_workspace_requests,
+    notifyOnlyPanelNavigation: config.notify_only_panel_navigation,
+    allowConnectionEdits: config.allow_connection_edits,
     serverInstructions: config.server_instructions,
     sseEnabled: config.sse_enabled,
     autoStart: config.auto_start,
@@ -224,6 +350,7 @@ export interface UseMcpServerResult {
   sessions: McpSession[];
   refreshSessions: () => Promise<void>;
   disconnectSession: (sessionId: string) => Promise<void>;
+  cleanupSessions: (all: boolean) => Promise<number | null>;
 
   // Tools / Resources / Prompts
   tools: McpTool[];
@@ -252,9 +379,9 @@ export interface UseMcpServerResult {
 
 // ─── Hook ──────────────────────────────────────────────────────────
 
-export function useMcpServer(isOpen: boolean): UseMcpServerResult {
+export function useMcpServer(isOpen: boolean, initialTab: McpPanelTab = "overview"): UseMcpServerResult {
   // Panel tab state
-  const [activeTab, setActiveTab] = useState<McpPanelTab>("overview");
+  const [activeTab, setActiveTab] = useState<McpPanelTab>(initialTab);
 
   // Loading states
   const [isLoading, setIsLoading] = useState(false);
@@ -325,9 +452,9 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     if (!isTauri()) return;
     try {
       const [t, r, p] = await Promise.all([
-        invoke<McpTool[]>("mcp_get_tools"),
-        invoke<McpResource[]>("mcp_get_resources"),
-        invoke<McpPrompt[]>("mcp_get_prompts"),
+        invoke<McpTool[]>("mcp_get_tools", { includeDisabled: true }),
+        invoke<McpResource[]>("mcp_get_resources", { includeDisabled: true }),
+        invoke<McpPrompt[]>("mcp_get_prompts", { includeDisabled: true }),
       ]);
       setTools(t.map((tool) => tool.annotations ? {
         ...tool,
@@ -451,7 +578,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
           config: toTauriMcpConfig(normalizedConfig),
         });
         setConfig(normalizedConfig);
-        await refreshStatus();
+        await Promise.all([refreshStatus(), refreshCapabilities()]);
       } catch (e: any) {
         setError(
           typeof e === "string"
@@ -462,7 +589,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
         setIsSavingConfig(false);
       }
     },
-    [refreshStatus],
+    [refreshStatus, refreshCapabilities],
   );
 
   // ── API Key ────────────────────────────────────────────
@@ -501,6 +628,21 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
       }
     },
     [refreshSessions],
+  );
+
+  const cleanupSessions = useCallback(
+    async (all: boolean) => {
+      if (!isTauri()) return null;
+      try {
+        const removed = await invoke<number>("mcp_cleanup_sessions", { all });
+        await Promise.all([refreshSessions(), refreshStatus()]);
+        return removed;
+      } catch (error) {
+        setError(typeof error === "string" ? error : "Failed to clean up MCP sessions");
+        return null;
+      }
+    },
+    [refreshSessions, refreshStatus],
   );
 
   // ── Logs ───────────────────────────────────────────────
@@ -573,7 +715,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
   // ── Status polling when server is running ──────────────
 
   useEffect(() => {
-    if (!isOpen || !status?.running) {
+    if (!isOpen || (!status?.running && activeTab !== "sessions")) {
       if (pollingRef.current) {
         pollingRef.current();
         pollingRef.current = null;
@@ -631,6 +773,7 @@ export function useMcpServer(isOpen: boolean): UseMcpServerResult {
     sessions,
     refreshSessions,
     disconnectSession,
+    cleanupSessions,
     tools,
     resources,
     prompts,

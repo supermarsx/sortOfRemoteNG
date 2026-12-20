@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { useMcpFocusedTabs } from "../../hooks/window/useLiveMcpTab";
 import { useTranslation } from "react-i18next";
 import {
   ExternalLink,
@@ -351,11 +352,16 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
   );
   const layout = React.useMemo(() => dedupeTabLayout(rawLayout), [rawLayout]);
   const hostedOnly = React.useMemo(
-    () =>
-      uniqueSessionsById(hostedSessions ?? []).filter(
-        (session) => !sessions.some((visible) => visible.id === session.id),
-      ),
+    () => {
+      if (!hostedSessions?.length) return [];
+      const visible = new Set(sessions.map(session => session.id));
+      return uniqueSessionsById(hostedSessions).filter(session => !visible.has(session.id));
+    },
     [hostedSessions, sessions],
+  );
+  const slotIndices = useMemo(
+    () => new Map(layout.sessions.map((slot, index) => [slot.sessionId, index])),
+    [layout.sessions],
   );
   const hostedIds = React.useMemo(
     () => new Set(hostedOnly.map((session) => session.id)),
@@ -378,8 +384,9 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
     () => computeSessionStyles(sessions, layout, activeSessionId),
     [sessions, layout, activeSessionId],
   );
+  const mcpFocused = useMcpFocusedTabs();
   const sshViewerPriorityIds = useMemo(() => {
-    const priority: string[] = [];
+    const priority: string[] = [...mcpFocused];
     if (activeSessionId) priority.push(activeSessionId);
     for (const session of sessions) {
       if (sessionStyles.get(session.id)?.visibility === "visible") {
@@ -387,7 +394,7 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
       }
     }
     return [...new Set(priority)];
-  }, [activeSessionId, sessionStyles, sessions]);
+  }, [activeSessionId, sessionStyles, sessions,mcpFocused]);
   const sshViewerMountBudget = useSshViewerMountBudget(
     sessions,
     sshViewerPriorityIds,
@@ -441,9 +448,7 @@ export const TabLayoutManager: React.FC<TabLayoutManagerProps> = ({
           const style = hosted ? HOSTED_STYLE : sessionStyles.get(session.id);
           if (!style) return null;
           const isActive = !hosted && session.id === activeSessionId;
-          const slotIndex = layout.sessions.findIndex(
-            (s) => s.sessionId === session.id,
-          );
+          const slotIndex = slotIndices.get(session.id) ?? -1;
           const isVisibleTile =
             mosaicMode && style.visibility === "visible" && slotIndex >= 0;
           const isRendererActive =

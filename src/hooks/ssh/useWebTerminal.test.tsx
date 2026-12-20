@@ -13,6 +13,7 @@ import { resolveRuntimeNetworkPath } from "../../utils/network/resolveRuntimeNet
 import type { SessionVpnType } from "../../utils/network/vpnProviderCatalog";
 import * as macroService from "../../utils/recording/macroService";
 import { defaultScripts } from "../../data/defaultScripts";
+import { DEFAULT_MCP_CONFIG } from "../../types/mcp/mcpServer";
 import {
   PromptHostUnavailableError,
   type PromptDecision,
@@ -252,6 +253,10 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("@xterm/xterm", () => ({ Terminal: mocks.MockTerminal }));
+vi.mock("../../utils/security/credentialClipboard", async (original) => ({
+  ...(await original<typeof import("../../utils/security/credentialClipboard")>()),
+  copySecretToClipboard: vi.fn(async () => ({ ok: true })),
+}));
 vi.mock("../../utils/connection/databaseManager", () => ({
   DatabaseManager: {
     getInstance: () => ({
@@ -409,6 +414,7 @@ vi.mock("../../utils/prompts/promptQueue", async (importOriginal) => {
   };
 });
 
+import { SessionChannels } from "../window/useLiveMcpTab";
 import { useWebTerminal, type WebTerminalMgr } from "./useWebTerminal";
 
 const mockedResolveRuntimeNetworkPath = vi.mocked(resolveRuntimeNetworkPath);
@@ -1958,6 +1964,97 @@ describe("useWebTerminal input lifecycle", () => {
       "Failed to send SSH input:",
       expect.anything(),
     );
+  });
+
+  it("opens a background MCP channel and sends input to the live shell once", async () => {
+    mocks.settingsContext.settings = {
+      mcpServer: {
+        ...DEFAULT_MCP_CONFIG,
+        allow_session_channels: true,
+        allow_session_input: true,
+      },
+    };
+    let model: WebTerminalMgr | null = null;
+    const Harness = ({ active }: { active: boolean }) => {
+      model = useWebTerminal(session, undefined, active);
+      return <div ref={model.containerRef} />;
+    };
+    const view = render(<Harness active />);
+    await waitFor(() => expect(model?.status).toBe("connected"));
+    view.rerender(<Harness active={false} />);
+    const channels = new SessionChannels();
+    const workspace = () => ({
+      databaseScope: "db",
+      sessions: [{ ...session, status: "connected" as const }],
+    });
+    try {
+      await act(async () => {
+        const open = await channels.execute(
+          "client",
+          { kind: "channel", tool: "open_session_channel", arguments: { sessionId: session.id } },
+          "db",
+          workspace,
+        );
+        expect(open.status).toBe("opened");
+        const sent = await channels.execute(
+          "client",
+          {
+            kind: "channel",
+            tool: "send_terminal_input",
+            arguments: { channelId: open.channelId as string, text: "pwd", key: "Enter" },
+          },
+          "db",
+          workspace,
+        );
+        expect(sent.status).toBe("submitted");
+      });
+      expect(mocks.invoke.mock.calls.filter(([cmd]) => cmd === "send_ssh_input")).toEqual([
+        ["send_ssh_input", { sessionId: "backend-ssh-1", data: "pwd\r" }],
+      ]);
+    } finally {
+      view.unmount();
+      channels.clear();
+    }
+  });
+
+  it("shares the exact terminal selection only after desktop confirmation", async () => {
+    mocks.settingsContext.settings = {
+      mcpServer: { ...DEFAULT_MCP_CONFIG, allow_terminal_sharing: true },
+    };
+    let model: WebTerminalMgr | null = null;
+    const Harness = () => {
+      model = useWebTerminal(session);
+      return <div ref={model.containerRef} />;
+    };
+    render(<Harness />);
+    await waitFor(() => expect(model?.status).toBe("connected"));
+    const selection = "  selected\nterminal output  ";
+    vi.spyOn(mocks.MockTerminal.instances[0], "getSelection").mockReturnValue(
+      selection,
+    );
+    mocks.confirmPaste.mockReturnValueOnce(false);
+    await act(async () => model!.shareSelectionWithMcp?.());
+    expect(mocks.invoke).not.toHaveBeenCalledWith(
+      "mcp_share_terminal_selection",
+      expect.anything(),
+    );
+    expect(mocks.requestPrompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        defaultAction: "cancel",
+        preview: { label: "Selected terminal text", text: selection },
+      }),
+      expect.anything(),
+    );
+    const originalInvoke = mocks.invoke.getMockImplementation();
+    mocks.invoke.mockImplementation((command, args) =>
+      command === "mcp_share_terminal_selection"
+        ? Promise.resolve("one-time-fixture")
+        : originalInvoke?.(command, args),
+    );
+    await act(async () => model!.shareSelectionWithMcp?.());
+    expect(mocks.invoke).toHaveBeenCalledWith("mcp_share_terminal_selection", {
+      data: selection,
+    });
   });
 
   it.each(["success", "empty", "unavailable", "rejected", "throws"])(

@@ -87,6 +87,7 @@ import {
 import { resolveRuntimeConnection } from "../../utils/session/runtimeConnectionRegistry";
 import { isMosaicMode } from "../../utils/session/tabLayoutBuilder";
 import { uniqueSessionsById } from "../../utils/session/uniqueSessions";
+import { isTabColor, tabColorPresets } from "../../utils/session/tabColors";
 import { SESSION_TAB_DND_TYPE } from "./TabLayoutManager";
 import type {
   SessionCloseState,
@@ -328,6 +329,10 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   const tileSubmenuPanelId = useId();
   const { state, dispatch } = useConnections();
   const { settings: appSettings } = useSettings();
+  const tabColors = useMemo(
+    () => tabColorPresets(appSettings.tabColorPresets),
+    [appSettings.tabColorPresets],
+  );
   useIconLibraryRevision();
   const sessions = uniqueSessionsById(
     state.sessions.filter((session) => !session.layout?.isDetached),
@@ -578,6 +583,13 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     event: React.KeyboardEvent<HTMLDivElement>,
     sessionId: string,
   ) => {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      event.stopPropagation();
+      const { left, bottom } = event.currentTarget.getBoundingClientRect();
+      openTabContextMenu(sessionId, left, bottom);
+      return;
+    }
     if (visibleTabIds.length === 0) return;
     const currentIndex = visibleTabIds.indexOf(sessionId);
     if (currentIndex === -1) return;
@@ -661,14 +673,12 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
     triggerRef.current?.focus({ preventScroll: true });
   };
 
-  const handleContextMenu = (e: React.MouseEvent, sessionId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const openTabContextMenu = (sessionId: string, x: number, y: number) => {
     setGroupContextMenu(null);
     setBarContextMenu(null);
     setGroupSubmenuOpen(false);
     setSendToSubmenuOpen(false);
-    setContextMenu({ x: e.clientX, y: e.clientY, sessionId });
+    setContextMenu({ x, y, sessionId });
     // Fetch list of detached windows with their actual titles
     import("@tauri-apps/api/window")
       .then(({ getAllWindows }) =>
@@ -686,6 +696,12 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
         }),
       )
       .catch(() => setDetachedWindows([]));
+  };
+
+  const handleContextMenu = (event: React.MouseEvent, sessionId: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openTabContextMenu(sessionId, event.clientX, event.clientY);
   };
 
   const handleGroupContextMenu = (e: React.MouseEvent, groupId: string) => {
@@ -1080,8 +1096,9 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
   };
 
   // ── Render a single tab ──
-  /** Resolve the tab tint color: connection → parent folder → global default */
+  /** Resolve the tab tint color: tab → connection → parent folder → global default. */
   const resolveTabColor = (session: ConnectionSession): string | undefined => {
+    if (isTabColor(session.tabColor)) return session.tabColor;
     const conn = state.connections.find((c) => c.id === session.connectionId);
     if (conn?.tabColor) return conn.tabColor;
     // Walk up to parent folder
@@ -1175,6 +1192,7 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
         {/* Tab tint indicator — left edge bar */}
         {tabTint && (
           <div
+            data-testid="session-tab-tint"
             className="absolute left-0 top-0 bottom-0 w-[3px]"
             style={{ backgroundColor: tabTint }}
           />
@@ -1783,6 +1801,62 @@ export const SessionTabs: React.FC<SessionTabsProps> = ({
                     <div>{isTool ? "Tool" : "Windows Management"}</div>
                   )}
                 </div>
+
+                <div
+                  role="group"
+                  aria-label="Tab color"
+                  className="space-y-1.5 px-3 py-2"
+                >
+                  <div className="flex items-center gap-1 text-[10px] text-[var(--color-textMuted)]">
+                    <Palette size={12} aria-hidden="true" /> Tab color
+                  </div>
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {tabColors.map(({ name, value }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-label={name}
+                        aria-checked={targetSession.tabColor === value}
+                        title={name}
+                        onClick={() =>
+                          act(() =>
+                            dispatch({
+                              type: "UPDATE_SESSION",
+                              payload: { id: sessionId, tabColor: value },
+                            }),
+                          )
+                        }
+                        className="flex size-6 items-center justify-center rounded-full border border-[var(--color-border)] transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        style={{ backgroundColor: value }}
+                      >
+                        {targetSession.tabColor === value && (
+                          <span
+                            aria-hidden="true"
+                            className="size-2 rounded-full bg-white ring-1 ring-black/70"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={!targetSession.tabColor}
+                    className="sor-menu-item"
+                    onClick={() =>
+                      act(() =>
+                        dispatch({
+                          type: "UPDATE_SESSION",
+                          payload: { id: sessionId, tabColor: undefined },
+                        }),
+                      )
+                    }
+                  >
+                    Use inherited color
+                  </button>
+                </div>
+                <div className="sor-menu-divider" />
 
                 {/* ── Tab group actions ──────────────────────── */}
                 <div

@@ -61,6 +61,132 @@ function shown(node: HTMLElement) {
   );
 }
 
+// A webview has one document. Mosaic tiles share its overlay geometry.
+const subscribers = new Set<(value: OverlayState) => void>();
+let sampler: ReturnType<typeof createSampler> | null = null;
+function createSampler() {
+  let snapshot: OverlayState | null = null;
+  let frame: number | undefined;
+  let disposed = false;
+  const observed = new Set<HTMLElement>();
+  const check = () => {
+    frame = undefined;
+    if (disposed) return;
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(overlays));
+    const current = new Set(nodes);
+    for (const node of observed)
+      if (!current.has(node)) {
+        resize.unobserve(node);
+        observed.delete(node);
+      }
+    const rectangles: OriginBrowserBounds[] = [];
+    let blocked = false;
+    for (const node of nodes) {
+      if (!observed.has(node)) {
+        resize.observe(node);
+        observed.add(node);
+      }
+      if (!shown(node)) continue;
+      // Empty for display:none ancestors; visibility is inherited. Avoid
+      // walking every ancestor's styles for every application mutation.
+      const box = node.getBoundingClientRect();
+      const x = Math.max(0, box.left - 2),
+        y = Math.max(0, box.top - 2);
+      if (box.width <= 0 || box.height <= 0) continue;
+      const rect = originBrowserBounds({
+        x,
+        y,
+        width: Math.min(innerWidth, box.right + 2) - x,
+        height: Math.min(innerHeight, box.bottom + 2) - y,
+      });
+      if (!rect) continue;
+      blocked ||= blocksNativeInput(node);
+      if (
+        !rectangles.some(
+          (r) =>
+            r.x <= rect.x &&
+            r.y <= rect.y &&
+            r.x + r.width >= rect.x + rect.width &&
+            r.y + r.height >= rect.y + rect.height,
+        )
+      )
+        rectangles.push(rect);
+    }
+    // Bounded IPC; covering everything is safer than truncating overlays.
+    const bounded =
+      rectangles.length > 32
+        ? [
+            originBrowserBounds({
+              x: 0,
+              y: 0,
+              width: innerWidth,
+              height: innerHeight,
+            }),
+          ].filter((r): r is OriginBrowserBounds => !!r)
+        : rectangles;
+    if (
+      snapshot?.blocked === blocked &&
+      snapshot.rectangles.length === bounded.length &&
+      bounded.every((rect, index) => {
+        const previous = snapshot!.rectangles[index];
+        return (
+          rect.x === previous.x &&
+          rect.y === previous.y &&
+          rect.width === previous.width &&
+          rect.height === previous.height
+        );
+      })
+    )
+      return;
+    snapshot = { blocked, rectangles: bounded };
+    for (const listener of subscribers) listener(snapshot);
+  };
+  const schedule = () => {
+    if (frame === undefined && !disposed) frame = requestAnimationFrame(check);
+  };
+  const resize = new ResizeObserver(schedule);
+  const mutation = new MutationObserver(schedule);
+  mutation.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: [
+      "class",
+      "style",
+      "hidden",
+      "aria-hidden",
+      "aria-modal",
+      "inert",
+      "role",
+      "data-native-browser-occlusion",
+    ],
+  });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("scroll", schedule, true);
+  // Hover/focus reveals and enter animations move a box through transforms
+  // that neither observer reports; sample again when they settle.
+  document.addEventListener("transitionend", schedule, true);
+  document.addEventListener("animationend", schedule, true);
+  return {
+    schedule,
+    sample: () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      check();
+      return snapshot!;
+    },
+    dispose: () => {
+      disposed = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      mutation.disconnect();
+      resize.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      document.removeEventListener("transitionend", schedule, true);
+      document.removeEventListener("animationend", schedule, true);
+    },
+  };
+}
+
 /** Cut out actual shell overlay rectangles instead of unmapping the browser. */
 export function useOriginBrowserOverlays(active: boolean) {
   const [state, setState] = useState<OverlayState | null>(null);
@@ -71,112 +197,18 @@ export function useOriginBrowserOverlays(active: boolean) {
       setState(null);
       return;
     }
-    let frame: number | undefined;
-    let disposed = false;
-    const observed = new Set<HTMLElement>();
-    const check = () => {
-      frame = undefined;
-      if (disposed) return;
-      const nodes = Array.from(
-        document.querySelectorAll<HTMLElement>(overlays),
-      );
-      const current = new Set(nodes);
-      for (const node of observed)
-        if (!current.has(node)) {
-          resize.unobserve(node);
-          observed.delete(node);
-        }
-      const rectangles: OriginBrowserBounds[] = [];
-      let blocked = false;
-      for (const node of nodes) {
-        if (!observed.has(node)) {
-          resize.observe(node);
-          observed.add(node);
-        }
-        if (!shown(node)) continue;
-        // Empty for display:none ancestors; visibility is inherited. Avoid
-        // walking every ancestor's styles for every application mutation.
-        const box = node.getBoundingClientRect();
-        const x = Math.max(0, box.left - 2),
-          y = Math.max(0, box.top - 2);
-        if (box.width <= 0 || box.height <= 0) continue;
-        const rect = originBrowserBounds({
-          x,
-          y,
-          width: Math.min(innerWidth, box.right + 2) - x,
-          height: Math.min(innerHeight, box.bottom + 2) - y,
-        });
-        if (!rect) continue;
-        blocked ||= blocksNativeInput(node);
-        if (
-          !rectangles.some(
-            (r) =>
-              r.x <= rect.x &&
-              r.y <= rect.y &&
-              r.x + r.width >= rect.x + rect.width &&
-              r.y + r.height >= rect.y + rect.height,
-          )
-        )
-          rectangles.push(rect);
-      }
-      // Bounded IPC; covering everything is safer than truncating overlays.
-      const bounded =
-        rectangles.length > 32
-          ? [
-              originBrowserBounds({
-                x: 0,
-                y: 0,
-                width: innerWidth,
-                height: innerHeight,
-              }),
-            ].filter((r): r is OriginBrowserBounds => !!r)
-          : rectangles;
-      setState((previous) =>
-        previous?.blocked === blocked &&
-        JSON.stringify(previous.rectangles) === JSON.stringify(bounded)
-          ? previous
-          : { blocked, rectangles: bounded },
-      );
-    };
-    const schedule = () => {
-      if (frame === undefined && !disposed)
-        frame = requestAnimationFrame(check);
-    };
-    const resize = new ResizeObserver(schedule);
-    const mutation = new MutationObserver(schedule);
-    mutation.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: [
-        "class",
-        "style",
-        "hidden",
-        "aria-hidden",
-        "aria-modal",
-        "inert",
-        "role",
-        "data-native-browser-occlusion",
-      ],
-    });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("scroll", schedule, true);
-    // Hover/focus reveals and enter animations move a box through transforms
-    // that neither observer reports; sample again when they settle.
-    document.addEventListener("transitionend", schedule, true);
-    document.addEventListener("animationend", schedule, true);
-    refreshRef.current = schedule;
-    check();
+    const shared = (sampler ??= createSampler());
+    subscribers.add(setState);
+    refreshRef.current = shared.schedule;
+    // Activation must account for new overlays before the next animation frame.
+    setState(shared.sample());
     return () => {
-      disposed = true;
-      if (frame !== undefined) cancelAnimationFrame(frame);
       refreshRef.current = () => {};
-      mutation.disconnect();
-      resize.disconnect();
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("scroll", schedule, true);
-      document.removeEventListener("transitionend", schedule, true);
-      document.removeEventListener("animationend", schedule, true);
+      subscribers.delete(setState);
+      if (!subscribers.size) {
+        shared.dispose();
+        sampler = null;
+      }
     };
   }, [active]);
   // Activation must not present an unclipped native child before the layout

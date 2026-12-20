@@ -1,3 +1,4 @@
+import { McpCursor } from "./McpCursor";
 import React from "react";
 import { ConnectionSession } from "../../types/connection/connection";
 import { Monitor, Wifi, WifiOff, Loader2 } from "lucide-react";
@@ -736,6 +737,12 @@ const CanvasArea: React.FC<{
         height={mgr.desktopSize.height}
       />
 
+      <McpCursor
+        key={mgr.rdpSessionId}
+        canvasRef={mgr.canvasRef}
+        activity={mgr.settings?.automationActivity}
+        rotation={rotation}
+      />
       <MagnifierPiP mgr={mgr} />
 
       {mgr.connectionStatus === "connecting" && (
@@ -827,6 +834,7 @@ const RDPClient: React.FC<RDPClientProps> = ({
           onOpenInternals={openInternals}
           handleScreenshot={mgr.handleScreenshot}
           handleScreenshotToClipboard={mgr.handleScreenshotToClipboard}
+          shareScreenshotWithMcp={mgr.shareScreenshotWithMcp}
           handleStopRecording={mgr.handleStopRecording}
           toggleFullscreen={mgr.toggleFullscreen}
           startRecording={mgr.startRecording}

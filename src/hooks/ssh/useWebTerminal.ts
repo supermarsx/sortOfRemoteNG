@@ -1,5 +1,6 @@
 import { resolveSshProtocolConfig } from "../../utils/ssh/sshProtocolConfig";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { signalMcpLine, useMcpLineFlash } from "../window/mcpInputFeedback";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
@@ -25,6 +26,10 @@ import {
 } from "../../types/recording/macroTypes";
 import * as macroService from "../../utils/recording/macroService";
 import { invoke } from "@tauri-apps/api/core";
+import { message } from "@tauri-apps/plugin-dialog";
+import { copySecretToClipboard } from "../../utils/security/credentialClipboard";
+import { channelFailure, terminalInput, useLiveMcpTab, useMcpVirtualFocus } from "../window/useLiveMcpTab";
+import { mcpToolExposed } from "../../types/mcp/mcpServer";
 import { listen, emit } from "@tauri-apps/api/event";
 import {
   ConnectionSession,
@@ -524,6 +529,10 @@ export function useWebTerminal(
   const reportSshShellClosedRef = useRef<
     ((payload: SshClosedEventPayload) => void) | null
   >(null);
+  const mcpFocused=useMcpVirtualFocus(session.id);
+  const outputActive=isTerminalActive || mcpFocused;
+  const outputActiveRef=useRef(outputActive);
+  outputActiveRef.current=outputActive;
   const terminalActiveRef = useRef(isTerminalActive);
   terminalActiveRef.current = isTerminalActive;
   const previousTerminalActiveRef = useRef(isTerminalActive);
@@ -1043,7 +1052,7 @@ export function useWebTerminal(
       if (
         isDisposed.current ||
         !terminal ||
-        !terminalActiveRef.current ||
+        !outputActiveRef.current ||
         (terminal.element && !terminal.element.isConnected)
       )
         return false;
@@ -3030,6 +3039,61 @@ export function useWebTerminal(
     return assertCurrent;
   }, [isSsh]);
 
+  useMcpLineFlash(session.id, sshSessionId, termRef, settings.automationActivity);
+  useLiveMcpTab(
+    session.id,
+    isSsh && !!settings.mcpServer?.allow_session_channels,
+    () => {
+      const term = termRef.current;
+      if (!term || !sessionRef.current.shellId) return;
+      captureQuickActionSession();
+      return {
+        identity: JSON.stringify([
+          sshSessionId.current,
+          sessionRef.current.shellId,
+          sshInitGenRef.current,
+          getSessionLifecycleActorGeneration(sessionRef.current),
+        ]),
+        async run(tool, args) {
+          if (tool === "send_terminal_input") {
+            if (
+              !settings.mcpServer?.allow_session_input ||
+              term.options.disableStdin
+            )
+              return channelFailure("input_disabled");
+            if ((args.text || args.key === "Enter") && sshSessionId.current)
+              signalMcpLine(session.id, sshSessionId.current);
+            return (await handleInput(terminalInput(args)))
+              ? { status: "submitted" }
+              : channelFailure("delivery_unconfirmed");
+          }
+          if (tool !== "read_terminal_screen")
+            return channelFailure("invalid_input");
+          const buffer = term.buffer.active;
+          const bottom = Math.max(0, buffer.baseY - (args.linesBack ?? 0));
+          const lines: string[] = [];
+          for (let i = 0; i < term.rows; i++)
+            lines.push(
+              buffer.getLine(bottom + i)?.translateToString(true) ?? "",
+            );
+          const text = lines.join("\n");
+          if (new TextEncoder().encode(text).length > 131072)
+            return channelFailure("capture_failed");
+          return {
+            status: "terminal",
+            text,
+            rows: term.rows,
+            columns: term.cols,
+            linesBack: buffer.baseY - bottom,
+            more: bottom > 0,
+            cursorX: buffer.cursorX,
+            cursorY: buffer.cursorY,
+          };
+        },
+      };
+    },
+  );
+
   const captureCredentialTarget = (
     isPopupControl: (element: Element) => boolean,
   ) => {
@@ -3671,7 +3735,7 @@ export function useWebTerminal(
       if (isDisposed.current) return;
       try {
         term.open(container);
-        if (container.isConnected && !isDisposed.current) term.focus();
+        if (container.isConnected && !isDisposed.current && terminalActiveRef.current && document.hasFocus()) term.focus();
       } catch (err) {
         console.warn("Failed to open terminal:", err);
         return;
@@ -4012,7 +4076,7 @@ export function useWebTerminal(
       registration: TerminalOutputRegistration,
     ) => {
       registration.synchronize();
-      if (terminalActiveRef.current) registration.resume();
+      if (outputActiveRef.current) registration.resume();
     };
 
     const bindActor = async (actorId: string) => {
@@ -4034,7 +4098,7 @@ export function useWebTerminal(
           replay: (cursor) => fetchReplay(actorId, registration, cursor),
           onGap: (gap) => safeWrite(formatTerminalOutputGap(gap)),
           onReset: () => {
-            if (!terminalActiveRef.current || !termRef.current) return false;
+            if (!outputActiveRef.current || !termRef.current) return false;
             try {
               termRef.current.clear();
               return true;
@@ -4174,15 +4238,15 @@ export function useWebTerminal(
     const registration = sshOutputRegistrationRef.current;
     const wasActive = previousTerminalActiveRef.current;
     previousTerminalActiveRef.current = isTerminalActive;
-    if (!isTerminalActive) {
+    if (!outputActive) {
       registration?.pause();
       return;
     }
-    if (!wasActive) {
+    if (!wasActive && isTerminalActive) {
       requestFitRef.current?.();
     }
     void resumeSshOutputRef.current();
-  }, [isTerminalActive]);
+  }, [isTerminalActive,outputActive]);
 
   /* ── Apply theme on settings change ── */
 
@@ -4312,6 +4376,55 @@ export function useWebTerminal(
       return false;
     }
   }, []);
+
+  const shareSelectionWithMcp = useCallback(async () => {
+    const terminal = termRef.current;
+    const owner = sessionRef.current.id;
+    const data = terminal?.getSelection();
+    if (!data?.trim()) {
+      toastRef.current.info("Select terminal text to share first");
+      return;
+    }
+    const limit = 32 * 1024;
+    if (data.length > limit || new TextEncoder().encode(data).length > limit) {
+      toastRef.current.error("Select up to 32 KiB of terminal text");
+      return;
+    }
+    try {
+      const { confirmed } = await askRunPrompt({
+        title: "Share terminal selection with MCP?",
+        message:
+          "Review the selection for sensitive information. The one-time code expires after 60 seconds.",
+        tone: "warning",
+        confirmLabel: "Share selection",
+        defaultAction: "cancel",
+        preview: { label: "Selected terminal text", text: data },
+      });
+      if (
+        !confirmed ||
+        termRef.current !== terminal ||
+        sessionRef.current.id !== owner
+      )
+        return;
+      const code = await invoke<string>("mcp_share_terminal_selection", { data });
+      const copied = await copySecretToClipboard(code, "secret");
+      if (copied.ok) {
+        toastRef.current.success(
+          "One-time terminal share code copied. Give it to the intended MCP client.",
+        );
+      } else {
+        await message(`Give this code to the intended MCP client: ${code}`, {
+          title: "Terminal selection share code",
+        });
+      }
+    } catch (error) {
+      toastRef.current.error(
+        typeof error === "string"
+          ? error
+          : "Could not share the terminal selection with MCP.",
+      );
+    }
+  }, [askRunPrompt]);
 
   const sendCancel = useCallback(async () => {
     replayAbortRef.current?.abort();
@@ -4745,6 +4858,11 @@ export function useWebTerminal(
     handleStopReplay,
     /* actions */
     copySelection,
+    shareSelectionWithMcp:
+      settings.mcpServer &&
+      mcpToolExposed(settings.mcpServer, "terminal_retrieve_shared_selection")
+        ? shareSelectionWithMcp
+        : undefined,
     pasteFromClipboard,
     sendCancel,
     disconnectSsh,
