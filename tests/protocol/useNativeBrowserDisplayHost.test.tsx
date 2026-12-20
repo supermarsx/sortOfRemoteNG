@@ -1,5 +1,13 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import React from "react";
+import { NativeBrowserDetachedSlot } from "../../src/components/protocol/webBrowser/NativeBrowserDetachedSlot";
+import type { ConnectionSession } from "../../src/types/connection/connection";
+import {
+  act,
+  renderHook,
+  render as renderSlot,
+  fireEvent,
+} from "@testing-library/react";
 import {
   NATIVE_DISPLAY_COMMAND_EVENT,
   NATIVE_DISPLAY_FAILED_MESSAGE,
@@ -116,6 +124,72 @@ describe("main-window display host for a detached native page", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("completes a display round trip with the detached toolbar and stays quiet while idle", async () => {
+    vi.useFakeTimers();
+    const geometry = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.nativeDisplaySlot
+          ? new DOMRect(0, 40, 800, 500)
+          : new DOMRect();
+      });
+    nativeDisplayStore.request("s1", "detached-s1");
+    const host = render();
+    const panel = renderSlot(
+      <NativeBrowserDetachedSlot
+        session={
+          {
+            id: "s1",
+            name: "Test page",
+            protocol: "https",
+          } as ConnectionSession
+        }
+      />,
+    );
+    // Deliver the actual messages produced by each side of the Tauri bridge.
+    let delivered = 0;
+    async function relay() {
+      await flush();
+      while (delivered < bus.emitted.length) {
+        const { target, name, payload } = bus.emitted[delivered++];
+        expect(target).toBe(
+          name === NATIVE_DISPLAY_STATE_EVENT ? "detached-s1" : "main",
+        );
+        await deliver(name, payload);
+        await flush();
+      }
+    }
+    try {
+      await relay();
+      expect(transport.move).toHaveBeenCalledOnce();
+      expect(transport.claim).toHaveBeenCalledOnce();
+      expect(panel.getByLabelText("Address")).toHaveValue(state.url);
+      const baseline = bus.emitted.length;
+      await act(async () => vi.advanceTimersByTimeAsync(10000));
+      expect(bus.emitted).toHaveLength(baseline);
+      fireEvent.click(panel.getByLabelText("Reload"));
+      await relay();
+      expect(actions.reload).toHaveBeenCalledOnce();
+      transport.release.mockImplementationOnce(async () => {
+        bus.handlers
+          .get(NATIVE_DISPLAY_RETURNED_EVENT)
+          ?.forEach((handler) =>
+            handler({ payload: { sessionId: "s1", kind: "returned" } }),
+          );
+      });
+      fireEvent.click(panel.getByText("Return to main window"));
+      await relay();
+      expect(transport.release).toHaveBeenCalledOnce();
+      expect(restoreSession).toHaveBeenCalledOnce();
+      expect(bus.destroyed).toEqual(["detached-s1"]);
+      expect(nativeDisplayStore.get("s1")).toBeUndefined();
+    } finally {
+      panel.unmount();
+      host.unmount();
+      geometry.mockRestore();
+    }
+  });
+
   it("moves and claims once the detached window reports a slot; the page is never created, navigated or closed", async () => {
     nativeDisplayStore.request("s1", "detached-s1");
     render();
@@ -150,6 +224,18 @@ describe("main-window display host for a detached native page", () => {
     await flush();
     expect(transport.move).not.toHaveBeenCalled();
     expect(nativeDisplayStore.get("s1")?.slot).toBeNull();
+  });
+
+  it("responds to a late toolbar listener without claiming the page a second time", async () => {
+    nativeDisplayStore.request("s1", "detached-s1");
+    render();
+    await flush();
+    await deliver(NATIVE_DISPLAY_SLOT_EVENT, slot);
+    await flush();
+    bus.emitted.length = 0;
+    await deliver(NATIVE_DISPLAY_SLOT_EVENT, { ...slot, sync: true });
+    expect(bus.emitted).toHaveLength(1);
+    expect(transport.claim).toHaveBeenCalledOnce();
   });
 
   it("relays toolbar actions to the main controller only after the claim", async () => {

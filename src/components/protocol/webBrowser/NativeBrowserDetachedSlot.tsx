@@ -40,34 +40,46 @@ export function NativeBrowserDetachedSlot({
   const [state, setState] = useState<NativeDisplayState | null>(null);
   const [address, setAddress] = useState("");
   const editing = useRef(false);
-  const lastReport = useRef<{ key: string; payload: unknown } | null>(null);
+  const lastReport = useRef<string | null>(null);
+  const acknowledged = useRef(false);
 
-  const report = useCallback(() => {
-    const node = slot.current;
-    let bounds = null;
-    if (node && document.visibilityState !== "hidden") {
-      const rect = node.getBoundingClientRect();
-      const x = Math.max(0, rect.left);
-      const y = Math.max(0, rect.top);
-      bounds = originBrowserBounds({
-        x,
-        y,
-        width: Math.min(window.innerWidth, rect.right) - x,
-        height: Math.min(window.innerHeight, rect.bottom) - y,
+  const report = useCallback(
+    (sync = false) => {
+      const node = slot.current;
+      let bounds = null;
+      if (node && document.visibilityState !== "hidden") {
+        const rect = node.getBoundingClientRect();
+        const x = Math.max(0, rect.left);
+        const y = Math.max(0, rect.top);
+        bounds = originBrowserBounds({
+          x,
+          y,
+          width: Math.min(window.innerWidth, rect.right) - x,
+          height: Math.min(window.innerHeight, rect.bottom) - y,
+        });
+      }
+      const payload = {
+        sessionId: session.id,
+        bounds,
+        rectangles: overlays.rectangles,
+        blocked: overlays.blocked,
+      };
+      const key = JSON.stringify(payload);
+      if (!sync && key === lastReport.current) return;
+      lastReport.current = key;
+      void emitTo(
+        "main",
+        NATIVE_DISPLAY_SLOT_EVENT,
+        sync ? { ...payload, sync } : payload,
+      ).catch(() => {
+        if (lastReport.current === key) {
+          lastReport.current = null;
+          acknowledged.current = false;
+        }
       });
-    }
-    const payload = {
-      sessionId: session.id,
-      bounds,
-      rectangles: overlays.rectangles,
-      blocked: overlays.blocked,
-    };
-    const key = JSON.stringify(payload);
-    lastReport.current = { key, payload };
-    void emitTo("main", NATIVE_DISPLAY_SLOT_EVENT, payload).catch(
-      () => undefined,
-    );
-  }, [overlays.blocked, overlays.rectangles, session.id]);
+    },
+    [overlays.blocked, overlays.rectangles, session.id],
+  );
   const reportRef = useRef(report);
   reportRef.current = report;
 
@@ -90,16 +102,27 @@ export function NativeBrowserDetachedSlot({
     document.addEventListener("visibilitychange", schedule);
     window.visualViewport?.addEventListener("resize", schedule);
     schedule();
-    const heartbeat = setInterval(() => reportRef.current(), HEARTBEAT_MS);
+    const heartbeat = setInterval(() => {
+      if (!acknowledged.current) reportRef.current(true);
+    }, HEARTBEAT_MS);
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
       observer.disconnect();
       clearInterval(heartbeat);
+      lastReport.current = null;
+      acknowledged.current = false;
+      // A switched-out tab must never leave an HWND above its replacement.
+      void emitTo("main", NATIVE_DISPLAY_SLOT_EVENT, {
+        sessionId: session.id,
+        bounds: null,
+        blocked: true,
+        rectangles: [],
+      }).catch(() => undefined);
       window.removeEventListener("resize", schedule);
       document.removeEventListener("visibilitychange", schedule);
       window.visualViewport?.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [session.id]);
   // Overlay changes (menus, dialogs here) re-report immediately.
   useEffect(() => {
     report();
@@ -110,11 +133,17 @@ export function NativeBrowserDetachedSlot({
     let unlisten: (() => void) | undefined;
     void listen<unknown>(NATIVE_DISPLAY_STATE_EVENT, (event) => {
       const next = parseDisplayState(session.id, event.payload);
-      if (next) setState(next);
+      if (disposed || !next) return;
+      acknowledged.current = next.phase === "attached";
+      setState(next);
     })
       .then((stop) => {
         if (disposed) stop();
-        else unlisten = stop;
+        else {
+          unlisten = stop;
+          // A fast owner may have claimed the page before listen resolved.
+          reportRef.current(true);
+        }
       })
       .catch(() => undefined);
     return () => {

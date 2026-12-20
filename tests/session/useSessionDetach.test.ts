@@ -685,6 +685,18 @@ describe("useSessionDetach", () => {
     );
   });
 
+  it("returns a tab to main when the webview fails asynchronously", async () => {
+    mockOnce.mockImplementationOnce(() => undefined);
+    const {result, dispatch} = renderDetach();
+    await act(async () => result.current.handleSessionDetach("s1"));
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({
+      type:"UPDATE_SESSION",payload:expect.objectContaining({
+        id:"s1", layout:expect.objectContaining({isDetached:false, windowId:undefined}),
+      }),
+    }));
+    expect(localStorage.getItem("detached-session-s1")).toBeNull();
+  });
+
   it("calls registerWindow when creating a new Tauri window", async () => {
     const { result, registerWindow } = renderDetach();
     await act(async () => {

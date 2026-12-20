@@ -18,6 +18,7 @@ import {
   selectDetachedSessionManager,
   sessionManagerNavigation,
 } from "../../src/components/app/toolSession";
+import { nativeDisplayStore } from "../../src/utils/session/nativeBrowserDisplay";
 import { mergeLocalSessionUpdate } from "../../src/utils/session/sessionLifecycle";
 import { DatabaseManager } from "../../src/utils/connection/databaseManager";
 import type { ConnectionSession } from "../../src/types/connection/connection";
@@ -520,6 +521,95 @@ describe("useWindowManager", () => {
     expect(
       result.current.registry.current.windows.has("detached-z" as any),
     ).toBe(true);
+  });
+
+  it("keeps a CEF display shell independent of its owner's database and removes the returned registration", async () => {
+    const row: ConnectionSession = makeSession("owned", {
+      protocol: "https",
+      ownerDatabaseId: "database-a",
+      layout: {
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 600,
+        zIndex: 1,
+        isDetached: true,
+        windowId: "detached-owned",
+      },
+    });
+    const delegate = vi.spyOn(
+      DatabaseManager.getInstance(),
+      "delegateManagedDatabaseToWindow",
+    );
+    nativeDisplayStore.request(row.id, "detached-owned");
+    const view = renderHook(
+      (sessions: ConnectionSession[]) =>
+        useWindowManager({
+          sessions,
+          connections: [
+            {
+              ...makeConnection("conn-owned"),
+              protocol: "https",
+              createdAt: row.startTime.toISOString(),
+              updatedAt: row.startTime.toISOString(),
+            },
+          ],
+          tabGroups: [],
+          dispatch: vi.fn(),
+          setActiveSessionId: vi.fn(),
+          handleSessionClose: vi.fn(),
+        }),
+      {
+        initialProps: [row],
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(
+            ConnectionContext.Provider,
+            {
+              value: {
+                databaseAvailability: {
+                  status: "ready",
+                  databaseId: "database-a",
+                  generation: 1,
+                },
+              } as ConnectionContextType,
+            },
+            children,
+          ),
+      },
+    );
+    try {
+      act(() =>
+        view.result.current.registerWindow("detached-owned", ["owned"]),
+      );
+      view.result.current.registry.current.windows.get(
+        "detached-owned",
+      )!.handoffId = "display";
+      await act(async () => view.result.current.syncWindow("detached-owned"));
+      expect(delegate).not.toHaveBeenCalled();
+      expect(mockEmitTo).toHaveBeenLastCalledWith(
+        "detached-owned",
+        "wm:sync",
+        expect.objectContaining({
+          localDatabaseOwner: null,
+          databaseGrant: null,
+          connections: [],
+        }),
+      );
+      nativeDisplayStore.clear(row.id);
+      view.rerender([
+        {
+          ...row,
+          layout: { ...row.layout!, isDetached: false, windowId: undefined },
+        },
+      ]);
+      expect(
+        view.result.current.registry.current.windows.has("detached-owned"),
+      ).toBe(false);
+    } finally {
+      view.unmount();
+      delegate.mockRestore();
+      nativeDisplayStore.reset();
+    }
   });
 
   it.each([false, true])(

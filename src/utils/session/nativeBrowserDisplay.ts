@@ -222,7 +222,32 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+function sameBounds(
+  a: OriginBrowserBounds | null,
+  b: OriginBrowserBounds | null,
+) {
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.x === b.x &&
+      a.y === b.y &&
+      a.width === b.width &&
+      a.height === b.height)
+  );
+}
+
+function sameSlot(a: NativeDisplaySlot, b: NativeDisplaySlot) {
+  return (
+    a.blocked === b.blocked &&
+    sameBounds(a.bounds, b.bounds) &&
+    a.rectangles.length === b.rectangles.length &&
+    a.rectangles.every((rect, index) => sameBounds(rect, b.rectangles[index]))
+  );
+}
+
 function write(next: Map<string, NativeDisplayEntry>) {
+  if (next.size !== entries.size) displayedIds = new Set(next.keys());
   entries = next;
   emit();
 }
@@ -244,6 +269,15 @@ export const nativeDisplayStore = {
   update(sessionId: string, patch: Partial<NativeDisplayEntry>): void {
     const current = entries.get(sessionId);
     if (!current) return;
+    if (patch.slot && current.slot && sameSlot(current.slot, patch.slot)) {
+      patch = { ...patch, slot: current.slot };
+    }
+    if (
+      (patch.slot === undefined || patch.slot === current.slot) &&
+      (patch.phase === undefined || patch.phase === current.phase) &&
+      (patch.target === undefined || patch.target === current.target)
+    )
+      return;
     write(new Map(entries).set(sessionId, { ...current, ...patch }));
   },
   clear(sessionId: string): void {
@@ -267,13 +301,9 @@ export function useNativeDisplayEntry(
   );
 }
 
-let idsCache: { source: typeof entries; ids: ReadonlySet<string> } | null =
-  null;
-const currentIds = (): ReadonlySet<string> => {
-  if (!idsCache || idsCache.source !== entries)
-    idsCache = { source: entries, ids: new Set(entries.keys()) };
-  return idsCache.ids;
-};
+// Phase and geometry updates never change the session set consumed by App.
+let displayedIds: ReadonlySet<string> = new Set();
+const currentIds = () => displayedIds;
 const noIds: ReadonlySet<string> = new Set();
 /** Sessions whose live page is displayed outside the main window. */
 export function useNativeDisplayedSessionIds(): ReadonlySet<string> {

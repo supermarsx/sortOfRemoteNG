@@ -75,6 +75,7 @@ export function useNativeBrowserDisplayHost(
   /** Single exit: the page is back (or gone) and the viewer returns to main. */
   const finish = (message: string | null, closeTarget: boolean) => {
     const current = nativeDisplayStore.get(sessionId);
+    if (!current) return;
     nativeDisplayStore.clear(sessionId);
     busy.current = false;
     latest.current.restoreSession();
@@ -112,7 +113,18 @@ export function useNativeBrowserDisplayHost(
     track(
       listen<unknown>(NATIVE_DISPLAY_SLOT_EVENT, (event) => {
         const slot = parseSlotReport(sessionId, event.payload);
-        if (slot) nativeDisplayStore.update(sessionId, { slot });
+        if (!slot || disposed) return;
+        nativeDisplayStore.update(sessionId, { slot });
+        const current = nativeDisplayStore.get(sessionId);
+        if (
+          current?.phase === "claimed" &&
+          (event.payload as { sync?: unknown }).sync === true
+        ) {
+          void emitTo(current.target, NATIVE_DISPLAY_STATE_EVENT, {
+            sessionId,
+            state: latest.current.state,
+          }).catch(() => undefined);
+        }
       }),
     );
     track(
@@ -158,6 +170,13 @@ export function useNativeBrowserDisplayHost(
               ? RETURN_MESSAGES[reason]
               : NATIVE_DISPLAY_FAILED_MESSAGE;
           // Native already returned (or closed) the page.
+          // A successful explicit release can publish before invoke resolves.
+          // Let that caller finish once and close the display window.
+          if (
+            event.payload.kind === "returned" &&
+            nativeDisplayStore.get(sessionId)?.phase === "returning"
+          )
+            return;
           finish(message, event.payload.kind !== "returned");
         },
       ),
@@ -225,7 +244,7 @@ export function useNativeBrowserDisplayHost(
   // Mirror page state to the display window's toolbar.
   const { state } = options;
   useEffect(() => {
-    if (!target || phase === undefined) return;
+    if (!target || phase !== "claimed") return;
     void emitTo(target, NATIVE_DISPLAY_STATE_EVENT, { sessionId, state }).catch(
       () => undefined,
     );

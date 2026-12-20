@@ -26,6 +26,7 @@ import {
 import { SessionViewer } from "../../src/components/session/SessionViewer";
 import { NativeBrowserDetachedSlot } from "../../src/components/protocol/webBrowser/NativeBrowserDetachedSlot";
 import { isNativeOriginBrowserSession } from "../../src/utils/session/nativeBrowserDisplay";
+import { isSuspendableSshViewer, useSshViewerMountBudget } from "../../src/hooks/session/useSshViewerMountBudget";
 import { SessionRenderActivityProvider } from "../../src/components/session/SessionRenderActivity";
 import {
   RDP_INTERNALS_PROTOCOL,
@@ -574,6 +575,11 @@ export const DetachedSessionContent: React.FC<{
     fallbackTimer = setTimeout(() => {
       if (!mounted || hasLoadedRef.current) return;
       setError("Waiting for the session handoff from its owning window.");
+      // The first ready message can race the main window listener during startup.
+      void requestSnapshot().catch(() => undefined);
+      fallbackTimer = setTimeout(() => {
+        if (mounted && !hasLoadedRef.current) void requestSnapshot().catch(() => undefined);
+      }, 4000);
     }, 2000);
 
     return () => {
@@ -588,7 +594,7 @@ export const DetachedSessionContent: React.FC<{
   // 30-second loading timeout — if session never loads, show recovery options
   useEffect(() => {
     const timeout = setTimeout(() => {
-      setLoadingTimedOut(true);
+      if (!hasLoadedRef.current) setLoadingTimedOut(true);
     }, 30000);
     return () => clearTimeout(timeout);
   }, []);
@@ -710,6 +716,8 @@ export const DetachedSessionContent: React.FC<{
     );
   }, [state.sessions, sessionId, activeTabId]);
 
+  const priorityTabs = useMemo(() => activeSession ? [activeSession.id] : [], [activeSession?.id]);
+  const { mountedSessionIds } = useSshViewerMountBudget(state.sessions, priorityTabs);
   const detachedWindowId = isTauri
     ? getCurrentWindow().label
     : "detached-browser";
@@ -1122,6 +1130,10 @@ export const DetachedSessionContent: React.FC<{
   const handleReattach = useCallback(async () => {
     const s = activeSessionRef.current;
     if (!s || isUnownedLocalTool(s)) return;
+    if (isNativeOriginBrowserSession(s)) {
+      await emitReattachSession(s.id);
+      return;
+    }
     try {
       reattachRef.current = true;
       skipNextConfirmRef.current = true;
@@ -1136,24 +1148,23 @@ export const DetachedSessionContent: React.FC<{
           /* ignore */
         }
       }
-      if (!terminalBuffer && s.protocol !== "raw" && s.protocol !== "rlogin") {
+      if (!terminalBuffer && s.protocol === "ssh") {
         try {
-          const bufferPromise = new Promise<string>((resolve) => {
-            const timeout = setTimeout(() => resolve(""), 1000);
-            listen<{ sessionId: string; buffer: string }>(
-              "terminal-buffer-response",
-              (event) => {
-                if (event.payload.sessionId === s.id) {
-                  clearTimeout(timeout);
-                  resolve(event.payload.buffer);
-                }
-              },
-            ).then((unlisten) => {
-              setTimeout(() => unlisten(), 1200);
-            });
-          });
-          await emit("request-terminal-buffer", { sessionId: s.id });
-          terminalBuffer = await bufferPromise;
+          let finish!: (buffer: string) => void;
+          const bufferPromise = new Promise<string>((resolve) => { finish = resolve; });
+          const unlisten = await listen<{ sessionId: string; buffer: string }>(
+            "terminal-buffer-response", ({payload}) => {
+              if (payload.sessionId === s.id) finish(payload.buffer);
+            },
+          );
+          const timeout = setTimeout(() => finish(""), 1000);
+          try {
+            await emit("request-terminal-buffer", { sessionId: s.id });
+            terminalBuffer = await bufferPromise;
+          } finally {
+            clearTimeout(timeout);
+            unlisten();
+          }
         } catch {
           /* ignore */
         }
@@ -1182,7 +1193,7 @@ export const DetachedSessionContent: React.FC<{
     } catch (err) {
       console.error("Failed to reattach detached session:", err);
     }
-  }, [detachedWindowId, isTauri, sessionId, dispatch, isUnownedLocalTool]);
+  }, [detachedWindowId, isTauri, sessionId, dispatch, isUnownedLocalTool, emitReattachSession]);
 
   // Keep ref in sync for the cross-window drop listener
   handleReattachRef.current = handleReattach;
@@ -2306,9 +2317,11 @@ export const DetachedSessionContent: React.FC<{
             .filter(
               (candidate) =>
                 candidate.id === activeSession.id ||
-                (activeSession.protocol === RDP_INTERNALS_PROTOCOL &&
-                  candidate.protocol === "rdp" &&
-                  candidate.id === activeSession.rdpInternals?.sessionId),
+                // Keep live actors mounted across tab changes. Only established
+                // SSH viewers can safely suspend after exceeding the MRU budget.
+                (isSuspendableSshViewer(candidate)
+                  ? mountedSessionIds.has(candidate.id)
+                  : ["rdp", "ssh", "raw", "rlogin", "telnet", "powershell", "vnc", "serial"].includes(candidate.protocol)),
             )
             .map((candidate) => (
               <div

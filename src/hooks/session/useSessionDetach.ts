@@ -508,6 +508,50 @@ export function useSessionDetach(
         console.error("Failed to persist detached session metadata:", error);
       }
 
+      const creationFailed = () => {
+        if (nativeDisplay) {
+          if (nativeDisplayStore.get(session.id)?.phase !== "requested") return;
+          abortNativeDisplay("the detached window could not be created");
+        } else {
+          const latest = getLatestSession();
+          if (
+            !latest ||
+            (latest.layout?.windowId && latest.layout.windowId !== windowLabel)
+          )
+            return;
+          dispatch({
+            type: "UPDATE_SESSION",
+            payload: {
+              ...advanceSessionLifecycleAuthority(
+                latest.layout?.windowId === windowLabel
+                  ? latest
+                  : detachedSession,
+                "main",
+              ),
+              layout: {
+                ...detachedSession.layout,
+                isDetached: false,
+                windowId: undefined,
+              },
+            },
+          });
+          try {
+            localStorage.removeItem(`detached-session-${session.id}`);
+          } catch {
+            /* metadata only */
+          }
+          refuseDetach(
+            "window creation failed",
+            "The detached window could not open. The tab was returned to main.",
+          );
+        }
+        if (
+          activeSessionIdRef.current === sessionId ||
+          !activeSessionIdRef.current
+        )
+          setActiveSessionId(sessionId);
+      };
+
       // Publish the same latest snapshot before any window-management awaits.
       // UPDATE_SESSION is reducer-merged, providing an additional guard if a
       // newer lifecycle field lands between this handoff and React's commit.
@@ -540,18 +584,34 @@ export function useSessionDetach(
             let winX: number | undefined;
             let winY: number | undefined;
             try {
-              const monitors = await availableMonitors();
-              const current = await currentMonitor();
+              const [monitors, current] = await Promise.all([
+                availableMonitors(),
+                currentMonitor(),
+              ]);
               const secondary = monitors.find(
                 (m) =>
                   m.name !== current?.name ||
-                  m.position.x !== current?.position.x,
+                  m.position.x !== current?.position.x ||
+                  m.position.y !== current?.position.y,
               );
               if (secondary) {
-                winX = secondary.position.x + 50;
-                winY = secondary.position.y + 50;
-                winWidth = Math.min(1600, secondary.size.width - 100);
-                winHeight = Math.min(900, secondary.size.height - 100);
+                const scale = secondary.scaleFactor || 1;
+                winX = Math.round(secondary.position.x / scale) + 50;
+                winY = Math.round(secondary.position.y / scale) + 50;
+                winWidth = Math.max(
+                  320,
+                  Math.min(
+                    1600,
+                    Math.floor(secondary.size.width / scale) - 100,
+                  ),
+                );
+                winHeight = Math.max(
+                  240,
+                  Math.min(
+                    900,
+                    Math.floor(secondary.size.height / scale) - 100,
+                  ),
+                );
               }
             } catch {
               // Fallback to defaults
@@ -571,13 +631,18 @@ export function useSessionDetach(
               dragDropEnabled: false,
               generalAutofillEnabled: false,
             });
+            let created = false;
             newWindow.once("tauri://created", () => {
+              created = true;
               newWindow.setFocus().catch(() => undefined);
+            });
+            newWindow.once("tauri://error", () => {
+              if (!created) creationFailed();
             });
           }
         } catch (error) {
           console.error("Failed to detach session window:", error);
-          abortNativeDisplay("the detached window could not be created");
+          creationFailed();
         }
       } else if (nativeDisplay) {
         abortNativeDisplay("a detached native browser needs the desktop app");

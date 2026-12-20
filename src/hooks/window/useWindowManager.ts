@@ -29,6 +29,11 @@ import {
   ConnectionContext,
   type DatabaseAvailability,
 } from "../../contexts/ConnectionContextTypes";
+import {
+  nativeDisplayStore,
+  isNativeOriginBrowserSession,
+  NATIVE_DISPLAY_COMMAND_EVENT,
+} from "../../utils/session/nativeBrowserDisplay";
 import { selectDetachedSessionConnections } from "../../utils/session/detachedSessionConnections";
 import { DatabaseManager } from "../../utils/connection/databaseManager";
 import {
@@ -214,12 +219,25 @@ export function useWindowManager({
   // ── Keep main window's session list in sync with registry ──────────
 
   useEffect(() => {
-    const mainIds = sessions
-      .filter((s) => !s.layout?.isDetached)
-      .map((s) => s.id);
+    const mainRows = sessions.filter((row) => !row.layout?.isDetached);
     const mainEntry = registry.current.windows.get("main");
-    if (mainEntry) mainEntry.sessionIds = mainIds;
-    mainIds.forEach((id) => registry.current.sessionOwnership.set(id, "main"));
+    if (mainEntry) mainEntry.sessionIds = mainRows.map((row) => row.id);
+    for (const { id, layout } of mainRows) {
+      // A native return or failed creation restores layout directly. Retire
+      // the old registration before another sync can send the tab back.
+      const owner = registry.current.sessionOwnership.get(id);
+      if (owner && owner !== "main" && layout?.isDetached === false) {
+        const previous = registry.current.windows.get(owner);
+        if (previous) {
+          previous.sessionIds = previous.sessionIds.filter((sid) => sid !== id);
+          if (!previous.sessionIds.length) {
+            registry.current.windows.delete(owner);
+            delegatedGrantsRef.current.delete(owner);
+          }
+        }
+      }
+      registry.current.sessionOwnership.set(id, "main");
+    }
 
     // Also track detached sessions
     sessions
@@ -245,12 +263,21 @@ export function useWindowManager({
     }
     const handoffId = entry.handoffId;
 
+    const rows = sessionsRef.current;
+    const index =
+      entry.sessionIds.length > 1
+        ? new Map(rows.map((row) => [row.id, row]))
+        : null;
     const windowSessions = entry.sessionIds
-      .map((id) => sessionsRef.current.find((s) => s.id === id))
+      .map((id) => (index ? index.get(id) : rows.find((s) => s.id === id)))
       .filter(Boolean) as ConnectionSession[];
 
     const windowConns = selectDetachedSessionConnections(
-      windowSessions,
+      // Display-only pages keep their database, credentials and native owner
+      // in main. A toolbar and geometry slot need no separate database grant.
+      windowSessions.filter(
+        (row) => nativeDisplayStore.get(row.id)?.target !== windowId,
+      ),
       connectionsRef.current,
       databaseAvailabilityRef.current,
     );
@@ -381,7 +408,15 @@ export function useWindowManager({
         return;
       contentRevisionsRef.current.set(databaseId, nextWindowSyncRevision());
       for (const windowId of registry.current.windows.keys()) {
-        if (windowId !== "main") void syncWindow(windowId);
+        if (
+          windowId !== "main" &&
+          registry.current.windows
+            .get(windowId)
+            ?.sessionIds.some(
+              (id) => nativeDisplayStore.get(id)?.target !== windowId,
+            )
+        )
+          void syncWindow(windowId);
       }
     };
     window.addEventListener("sorng-database-data-saved", saved);
@@ -433,14 +468,20 @@ export function useWindowManager({
     prevConnectionsRef.current = connections;
     prevAvailabilityRef.current = databaseAvailability;
 
+    if (registry.current.windows.size <= 1) return;
+    const before = new Map(prev.map((row) => [row.id, row]));
+    const after = new Map(sessions.map((row) => [row.id, row]));
     for (const [windowId, entry] of registry.current.windows) {
       if (windowId === "main") continue;
-      const changed = entry.sessionIds.some((id) => {
-        const p = prev.find((s) => s.id === id);
-        const c = sessions.find((s) => s.id === id);
-        return p !== c;
-      });
-      if (changed || sourceChanged) syncWindow(windowId);
+      if (
+        entry.sessionIds.some(
+          (id) =>
+            before.get(id) !== after.get(id) ||
+            (sourceChanged && nativeDisplayStore.get(id)?.target !== windowId),
+        )
+      ) {
+        void syncWindow(windowId);
+      }
     }
   }, [sessions, connections, databaseAvailability, syncWindow]);
 
@@ -466,7 +507,8 @@ export function useWindowManager({
   const mergeLifecyclePatch = useCallback(
     (sessionId: string, lifecycle?: SessionLifecyclePatch) => {
       const session = sessionsRef.current.find((item) => item.id === sessionId);
-      if (!session || !lifecycle) return session;
+      if (!session || !lifecycle || nativeDisplayStore.get(sessionId))
+        return session;
       const currentOwner = registry.current.sessionOwnership.get(sessionId);
       if (
         lifecycle.writerId &&
@@ -509,6 +551,40 @@ export function useWindowManager({
           ?.protocol === RDP_INTERNALS_PROTOCOL
       ) {
         console.warn(RDP_INTERNALS_WINDOW_MESSAGE);
+        return;
+      }
+
+      const moving = sessionsRef.current.find((row) => row.id === sessionId);
+      if (!moving || !registry.current.windows.has(targetWindow)) return;
+      const display = nativeDisplayStore.get(sessionId);
+      if (display) {
+        if (targetWindow === "main") {
+          await emitTo("main", NATIVE_DISPLAY_COMMAND_EVENT, {
+            sessionId,
+            action: { kind: "release" },
+          });
+        } else {
+          toastRef.current?.toast.warning(
+            "Return this browser to main before moving it again.",
+          );
+        }
+        return;
+      }
+      if (currentOwner === "main" && isNativeOriginBrowserSession(moving)) {
+        // Native validates the session-specific window label on every move.
+        detachRef.current?.(sessionId);
+        return;
+      }
+      if (
+        registry.current.windows
+          .get(targetWindow)
+          ?.sessionIds.some(
+            (id) => nativeDisplayStore.get(id)?.target === targetWindow,
+          )
+      ) {
+        toastRef.current?.toast.warning(
+          "This window displays a native browser. Open the tab in its own window.",
+        );
         return;
       }
 
@@ -602,6 +678,13 @@ export function useWindowManager({
       lifecycle?: SessionLifecyclePatch,
       reattachOnly = false,
     ) => {
+      if (nativeDisplayStore.get(sessionId)) {
+        void emitTo("main", NATIVE_DISPLAY_COMMAND_EVENT, {
+          sessionId,
+          action: { kind: "release" },
+        }).catch(() => undefined);
+        return;
+      }
       // Move to main + update terminal buffer
       if (
         sessionsRef.current.find((session) => session.id === sessionId)
@@ -708,8 +791,11 @@ export function useWindowManager({
         const windows = await getAllWindows();
         for (const win of windows) {
           if (win.label === sourceWindow) continue;
-          const pos = await win.outerPosition();
-          const size = await win.outerSize();
+          if (!registry.current.windows.has(win.label as WindowId)) continue;
+          const [pos, size] = await Promise.all([
+            win.outerPosition(),
+            win.outerSize(),
+          ]);
           if (
             screenX >= pos.x &&
             screenX <= pos.x + size.width &&
@@ -1068,17 +1154,25 @@ export function useWindowManager({
   useEffect(() => {
     if (typeof isTauri !== "function" || !isTauri()) return;
     const interval = setInterval(async () => {
+      if (registry.current.windows.size <= 1) return;
+      const candidates = [...registry.current.windows];
       try {
         const { getAllWindows } = await import("@tauri-apps/api/window");
         const openWindows = new Set(
           (await getAllWindows()).map((w) => w.label),
         );
-        for (const [windowId, entry] of registry.current.windows) {
-          if (windowId === "main") continue;
+        for (const [windowId, entry] of candidates) {
+          if (
+            windowId === "main" ||
+            registry.current.windows.get(windowId) !== entry ||
+            Date.now() - entry.createdAt < 2000
+          )
+            continue;
           if (!openWindows.has(windowId)) {
             // Window crashed or was force-closed — reattach orphans
             for (const sid of [...entry.sessionIds]) {
-              handleReattachSession(sid);
+              if (registry.current.sessionOwnership.get(sid) === windowId)
+                handleReattachSession(sid);
             }
             registry.current.windows.delete(windowId);
             delegatedGrantsRef.current.delete(windowId);

@@ -1,6 +1,8 @@
+import { renderHook, act } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   nativeDisplayStore,
+  useNativeDisplayedSessionIds,
   parseDisplayAction,
   parseDisplayState,
   parseSlotReport,
@@ -11,6 +13,28 @@ import {
 const rect = { x: 0, y: 40, width: 800, height: 500 };
 
 describe("native browser display relay validation", () => {
+  it("avoids App renders across geometry changes and ignores duplicate reports", () => {
+    nativeDisplayStore.reset();
+    nativeDisplayStore.request("s1", "detached-s1");
+    let renders = 0;
+    const view = renderHook(() => {
+      renders++;
+      return useNativeDisplayedSessionIds();
+    });
+    const initial = renders;
+    for (let width = 800; width < 900; width++) {
+      const slot = { bounds: {...rect, width}, blocked: false, rectangles: [] };
+      act(() => nativeDisplayStore.update("s1", {slot}));
+      const entry = nativeDisplayStore.get("s1");
+      act(() => nativeDisplayStore.update("s1", {slot: {...slot, bounds: {...slot.bounds}}}));
+      expect(nativeDisplayStore.get("s1")).toBe(entry);
+    }
+    expect(renders).toBe(initial);
+    act(() => nativeDisplayStore.clear("s1"));
+    expect(view.result.current.size).toBe(0);
+    view.unmount();
+  });
+
   it("accepts only an exactly shaped slot report for the session", () => {
     expect(
       parseSlotReport("s1", {
