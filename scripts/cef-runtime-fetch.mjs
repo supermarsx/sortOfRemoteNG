@@ -351,6 +351,7 @@ export async function fetchRuntime(
     selectionFile = LOCAL_RUNTIME_SELECTION_FILE,
     offline = false,
     replace = false,
+    expectedEntrySha256,
     python = DEFAULT_PYTHON,
   },
   { request = globalThis.fetch } = {},
@@ -467,6 +468,7 @@ export async function fetchRuntime(
         reviewedManifestSha256: identitySha256(manifest),
         reviewedSourceLockSha256: identitySha256(sourceLock),
         replace,
+        expectedEntrySha256,
       },
       verified.checked.filesVerified,
     );

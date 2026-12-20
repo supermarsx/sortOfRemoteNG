@@ -29,8 +29,10 @@ remain required; publishing an SDK does not grant those capabilities.
 ## Developer flow
 
 1. Normal app builds preserve an existing local runtime registration or explicit
-   custom SDK inputs. A stale or corrupt registration fails with guidance; it is
-   never silently replaced by another engine.
+   custom SDK inputs. When the default registration's manifest or source lock
+   goes missing, desktop dev shows a native error before Tauri starts. If the
+   checkout has a reviewed release for the target, the dialog can repair that
+   registration and continue startup. Other selection errors stop with guidance.
 2. If no registration or explicit SDK was supplied, the build reads this
    checkout's reviewed, target-specific release catalog.
 3. The downloader verifies the descriptor's pinned SHA-256, then the archive,
@@ -43,6 +45,18 @@ The device-local selection remains `.artifacts/cef-local-selection.json`.
 Downloaded engines are cached under `.cache/cef-runtime-releases` by identity.
 Neither directory is a place to store browser cookies or database secrets.
 Explicit acquisition is available through `npm run browser:runtime:fetch -- --help`.
+
+Use `npm run tauri:dev -- --cef-repair` to authorize the same repair from a
+terminal. Add `--cef-offline` for cache-only repair. The repair changes only
+the affected target after the replacement passes verification. Explicit CEF
+paths and release builds retain their original selection behavior. Set
+`SORNG_CEF_DEV_DIALOG=0` for terminal-only diagnostics.
+
+Use `npm run tauri:dev -- --features lean -- --no-default-features` to compile
+and launch a reduced dev app without CEF. If you need the native browser and no
+reviewed release is available, use the dedicated engine workflow below or run
+`node scripts/cef-patched-runtime.mjs --help` for the local source build, then
+register the built SDK with `node scripts/lib/browser-local-runtime.mjs --help`.
 
 The engineering producer identity binds the complete selected `scripts/` tree,
 the hosted recipe, Node version and checkpoint workflow. Keep independent build

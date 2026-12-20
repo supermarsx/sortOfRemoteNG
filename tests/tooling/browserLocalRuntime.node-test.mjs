@@ -705,6 +705,14 @@ test("target additions preserve existing entries and replacement requires explic
   );
   const before = await readFile(first.selectionFile);
   await assert.rejects(registerLocalRuntime(first.options), /--replace/);
+  await assert.rejects(
+    registerLocalRuntime({
+      ...first.options,
+      replace: true,
+      expectedEntrySha256: "f".repeat(64),
+    }),
+    /Local runtime target changed during repair/,
+  );
   assert.deepEqual(await readFile(first.selectionFile), before);
   await registerLocalRuntime({ ...first.options, replace: true });
   assert.deepEqual(await readFile(first.selectionFile), before);

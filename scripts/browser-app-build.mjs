@@ -56,7 +56,11 @@ import {
   sameLocalPath,
   verifyLocalRuntimeSelection,
 } from "./lib/browser-local-runtime.mjs";
-import { ensurePublishedRuntime } from "./lib/browser-runtime-bootstrap.mjs";
+import {
+  ensurePublishedRuntime,
+  repairMissingLocalRuntime,
+} from "./lib/browser-runtime-bootstrap.mjs";
+import { showDevCefDialog } from "../native/dev-cef-dialog.mjs";
 import { ensureBrowserSandboxAccess } from "./lib/browser-sandbox-access.mjs";
 import {
   prepareLinuxPackageSandbox,
@@ -221,7 +225,7 @@ export function parseArguments(
   });
   if (!["build", "dev"].includes(mode))
     throw new Error(
-      "Usage: browser-app-build.mjs build|dev [Tauri options] [--cef-archive PATH] [--cef-sdk PATH] [--cef-output NEW_DIR] [--cef-offline] [--cef-download]",
+      "Usage: browser-app-build.mjs build|dev [Tauri options] [--cef-archive PATH] [--cef-sdk PATH] [--cef-output NEW_DIR] [--cef-offline] [--cef-download] [dev: --cef-repair]",
     );
   const options = {
     mode,
@@ -319,7 +323,10 @@ export function parseArguments(
       options.download = true;
       options.downloadRequested = true;
     } else if (arg === "--cef-no-download") options.download = false;
-    else if (arg === "--cef-static") options.dynamic = false;
+    else if (arg === "--cef-repair") {
+      if (mode !== "dev") throw new Error("--cef-repair requires dev mode");
+      options.repair = true;
+    } else if (arg === "--cef-static") options.dynamic = false;
     else if (arg === "--cef-prepare-only") options.prepareOnly = true;
     else if (arg === "--no-bundle") options.noBundle = true;
     else if (arg === "--debug" || arg === "-d") {
@@ -1291,6 +1298,72 @@ export async function prepare(options, environment = process.env) {
   return { plan, config, env };
 }
 
+const devCompileHelp = [
+  "To compile the dev app with reduced features and without CEF:",
+  "npm run tauri:dev -- --features lean -- --no-default-features",
+  "",
+  "To build and register patched CEF from source, see docs/cef-runtime-ci.md.",
+].join("\n");
+
+async function resolveBuildRuntime(argv, environment, acquisition) {
+  try {
+    await ensurePublishedRuntime(acquisition);
+    return parseArguments(argv, environment);
+  } catch (error) {
+    if (acquisition.mode !== "dev" || !acquisition.cef) throw error;
+    console.error(`[browser-app-build] ${error.message}\n\n${devCompileHelp}`);
+    let offered = false;
+    let repaired;
+    try {
+      repaired = await repairMissingLocalRuntime(
+        acquisition,
+        error,
+        async ({ offline }) => {
+          if (!acquisition.repair) {
+            const action = offline
+              ? "verified release cache"
+              : "pinned patched CEF release";
+            const prompt = `${error.message}\n\nReplace this target's registration using the ${action} and retry dev?\n\n${devCompileHelp}`;
+            console.error(
+              "[browser-app-build] To authorize the repair from the terminal, rerun with --cef-repair.",
+            );
+            offered = true;
+            if (
+              !(await showDevCefDialog(prompt, {
+                repair: true,
+                env: environment,
+              }))
+            )
+              return false;
+          }
+          console.log(
+            `[browser-app-build] Repairing ${acquisition.target} from the reviewed CEF release catalog.`,
+          );
+          return true;
+        },
+      );
+    } catch (cause) {
+      const message = `${error.message}\n\nCEF repair failed: ${cause.message}`;
+      console.error(`[browser-app-build] CEF repair failed: ${cause.message}`);
+      await showDevCefDialog(`${message}\n\n${devCompileHelp}`, {
+        env: environment,
+      });
+      throw new Error(message, { cause });
+    }
+    if (repaired) {
+      console.log(
+        "[browser-app-build] CEF registration repaired. Continuing dev startup.",
+      );
+      return parseArguments(argv, environment);
+    }
+    if (!offered)
+      await showDevCefDialog(`${error.message}\n\n${devCompileHelp}`, {
+        env: environment,
+      });
+    throw error;
+  }
+}
+
 export async function main(
   argv = process.argv.slice(2),
   environment = process.env,
@@ -1305,8 +1378,7 @@ export async function main(
     return child(process.execPath, [cli, ...argv], environment);
   const acquisition = parseArguments(argv, environment, { deferRuntime: true });
   validateBuildHost(acquisition);
-  await ensurePublishedRuntime(acquisition);
-  const options = parseArguments(argv, environment);
+  const options = await resolveBuildRuntime(argv, environment, acquisition);
   if (!options.cef) {
     const passthrough = [
       options.mode,
@@ -1326,7 +1398,19 @@ export async function main(
       buildNativeChildEnvironment({ baseEnv: environment }),
     );
   }
-  const { plan, config, env } = await prepare(options, environment);
+  const { plan, config, env } = await prepare(options, environment).catch(
+    async (error) => {
+      if (options.mode === "dev") {
+        console.error(
+          `[browser-app-build] ${error.message}\n\n${devCompileHelp}`,
+        );
+        await showDevCefDialog(`${error.message}\n\n${devCompileHelp}`, {
+          env: environment,
+        });
+      }
+      throw error;
+    },
+  );
   if (options.prepareOnly)
     return {
       plan: path.join(plan.root, "plan.json"),

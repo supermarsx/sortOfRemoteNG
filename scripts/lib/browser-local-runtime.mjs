@@ -144,8 +144,14 @@ function selectedInputs(file, target, selection) {
       path.resolve(path.dirname(file), entry[field]),
     ]),
   );
-  const manifest = document(paths.customManifest).value;
-  const sourceLock = document(paths.sourceLock).value;
+  let manifest, sourceLock;
+  try {
+    manifest = document(paths.customManifest).value;
+    sourceLock = document(paths.sourceLock).value;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new MissingLocalRuntimeInput(error, file, target, entry);
+  }
   if (
     identitySha256(manifest) !== entry.manifestSha256 ||
     identitySha256(sourceLock) !== entry.sourceLockSha256
@@ -157,6 +163,22 @@ function selectedInputs(file, target, selection) {
   if (!manifest.artifacts.some((artifact) => artifact.target === target))
     fail("Selected manifest has no requested target");
   return { entry, paths, manifest, sourceLock };
+}
+
+export class MissingLocalRuntimeInput extends Error {
+  constructor(cause, selectionFile, target, entry) {
+    super(
+      `The registered CEF runtime for ${target} is missing ${cause.path}.`,
+      {
+        cause,
+      },
+    );
+    this.code = cause.code;
+    this.path = cause.path;
+    this.selectionFile = selectionFile;
+    this.target = target;
+    this.entrySha256 = identitySha256(entry);
+  }
 }
 
 /** Synchronous selection runs before the driver's custom-input validation. It
@@ -264,6 +286,7 @@ export async function registerLocalRuntime({
   reviewedManifestSha256,
   reviewedSourceLockSha256,
   replace = false,
+  expectedEntrySha256,
 }) {
   if (!TARGETS.includes(target)) fail("Unsupported local runtime target");
   digest(reviewedManifestSha256);
@@ -320,6 +343,12 @@ export async function registerLocalRuntime({
   let temporaryCreated = false;
   try {
     const previous = readSelection(file, true);
+    const previousEntry = previous?.value.targets[target];
+    if (
+      expectedEntrySha256 &&
+      (!previousEntry || identitySha256(previousEntry) !== expectedEntrySha256)
+    )
+      fail("Local runtime target changed during repair; restart dev");
     if (previous && own(previous.value.targets, target) && !replace)
       fail("Target is already registered; deliberate --replace is required");
     const next = previous?.value ?? {

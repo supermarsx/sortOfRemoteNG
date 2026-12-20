@@ -3,7 +3,10 @@ import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TARGETS } from "../browser-runtime-package.mjs";
-import { LOCAL_RUNTIME_SELECTION_FILE } from "./browser-local-runtime.mjs";
+import {
+  LOCAL_RUNTIME_SELECTION_FILE,
+  MissingLocalRuntimeInput,
+} from "./browser-local-runtime.mjs";
 import { releaseAssetUrl } from "./browser-runtime-release.mjs";
 
 export const RUNTIME_RELEASE_CATALOG = fileURLToPath(
@@ -49,34 +52,27 @@ export function validateRuntimeReleaseCatalog(value) {
   return value;
 }
 
-/** Preserve deliberate SDK inputs and local registrations. Only an absent
- * registration can cause acquisition from this checkout's reviewed catalog.
- * A broken/stale registration must be repaired explicitly, never bypassed. */
-export async function ensurePublishedRuntime(
+function usesDefaultRuntime(options) {
+  return (
+    options.cef &&
+    !options.localSelectionFile &&
+    !options.runtimeKind &&
+    !options.customManifest &&
+    !options.sourceLock &&
+    !options.artifactRoot &&
+    !options.sdk &&
+    !options.archive
+  );
+}
+
+async function publishedRuntimeRequest(
   options,
   {
     catalogFile = RUNTIME_RELEASE_CATALOG,
     selectionFile = LOCAL_RUNTIME_SELECTION_FILE,
     cacheRoot = RUNTIME_RELEASE_CACHE,
-    fetchRuntime,
-  } = {},
+  },
 ) {
-  if (
-    !options.cef ||
-    options.runtimeKind ||
-    options.customManifest ||
-    options.sourceLock ||
-    options.artifactRoot ||
-    options.sdk ||
-    options.archive
-  )
-    return { acquired: false, reason: "explicit-configuration" };
-  try {
-    await lstat(selectionFile);
-    return { acquired: false, reason: "existing-selection" };
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
   const info = await lstat(catalogFile);
   if (!info.isFile() || info.size > 64 * 1024)
     throw new Error("CEF release catalog must be a bounded regular JSON file");
@@ -84,18 +80,63 @@ export async function ensurePublishedRuntime(
     JSON.parse(await readFile(catalogFile, "utf8")),
   );
   const entry = catalog.targets[options.target];
-  if (!entry)
-    throw new Error(
-      `No reviewed patched CEF release is published for ${options.target} in this checkout yet. Run the engine publication workflow and pin its descriptor, or register a locally built engine. See docs/cef-runtime-ci.md. No stock fallback or source rebuild was attempted.`,
-    );
-  const install =
-    fetchRuntime ?? (await import("../cef-runtime-fetch.mjs")).fetchRuntime;
-  const result = await install({
+  if (!entry) return null;
+  return {
     ...entry,
     target: options.target,
     cacheRoot: path.resolve(cacheRoot),
     selectionFile: path.resolve(selectionFile),
     offline: !!options.offline || options.download === false,
-  });
+  };
+}
+
+async function installPublishedRuntime(request, fetchRuntime) {
+  const install =
+    fetchRuntime ?? (await import("../cef-runtime-fetch.mjs")).fetchRuntime;
+  return install(request);
+}
+
+export async function ensurePublishedRuntime(options, dependencies = {}) {
+  if (!usesDefaultRuntime(options))
+    return { acquired: false, reason: "explicit-configuration" };
+  try {
+    await lstat(dependencies.selectionFile ?? LOCAL_RUNTIME_SELECTION_FILE);
+    return { acquired: false, reason: "existing-selection" };
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const request = await publishedRuntimeRequest(options, dependencies);
+  if (!request)
+    throw new Error(
+      `No reviewed patched CEF release is published for ${options.target} in this checkout yet. Run the engine publication workflow and pin its descriptor, or register a locally built engine. See docs/cef-runtime-ci.md. No stock fallback or source rebuild was attempted.`,
+    );
+  const result = await installPublishedRuntime(
+    request,
+    dependencies.fetchRuntime,
+  );
   return { acquired: true, result };
+}
+
+export async function repairMissingLocalRuntime(
+  options,
+  error,
+  approve,
+  dependencies = {},
+) {
+  if (
+    options.mode !== "dev" ||
+    !usesDefaultRuntime(options) ||
+    !(error instanceof MissingLocalRuntimeInput) ||
+    error.target !== options.target ||
+    error.selectionFile !==
+      path.resolve(dependencies.selectionFile ?? LOCAL_RUNTIME_SELECTION_FILE)
+  )
+    return false;
+  const request = await publishedRuntimeRequest(options, dependencies);
+  if (!request || !(await approve(request))) return false;
+  await installPublishedRuntime(
+    { ...request, replace: true, expectedEntrySha256: error.entrySha256 },
+    dependencies.fetchRuntime,
+  );
+  return true;
 }

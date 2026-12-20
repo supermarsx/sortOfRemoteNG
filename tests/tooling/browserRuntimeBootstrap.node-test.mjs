@@ -5,9 +5,11 @@ import path from "node:path";
 import os from "node:os";
 import {
   ensurePublishedRuntime,
+  repairMissingLocalRuntime,
   validateRuntimeReleaseCatalog,
   RUNTIME_RELEASE_CATALOG,
 } from "../../scripts/lib/browser-runtime-bootstrap.mjs";
+import { MissingLocalRuntimeInput } from "../../scripts/lib/browser-local-runtime.mjs";
 import {
   parseArguments,
   validateBuildHost,
@@ -121,6 +123,91 @@ test("existing selections, even corrupt ones, are never replaced automatically",
   );
 });
 
+test("dev repair of a missing registered manifest requires approval and pins the replaced entry", async () => {
+  const f = await fixture();
+  const options = { ...f.options, mode: "dev", offline: true };
+  const { selectionFile } = f.dependencies;
+  await writeFile(
+    selectionFile,
+    JSON.stringify({
+      schemaVersion: 1,
+      kind: "sorng-cef-local-selection",
+      targets: {
+        [options.target]: {
+          manifest: "missing-manifest.json",
+          manifestSha256: "b".repeat(64),
+          sourceLock: "source-lock.json",
+          sourceLockSha256: "c".repeat(64),
+          sdk: "sdk",
+          artifactRoot: ".",
+        },
+      },
+    }),
+  );
+  let missing;
+  assert.throws(
+    () =>
+      parseArguments(
+        ["dev", "--target", options.target],
+        {},
+        { selectionFile },
+      ),
+    (error) => {
+      missing = error;
+      return (
+        error instanceof MissingLocalRuntimeInput &&
+        /missing-manifest.json/.test(error.message)
+      );
+    },
+  );
+  for (const [candidate, error] of [
+    [options, new Error("integrity mismatch")],
+    [{ ...options, mode: "build" }, missing],
+    [{ ...options, localSelectionFile: selectionFile }, missing],
+    [{ ...options, sdk: "override" }, missing],
+  ]) {
+    assert.equal(
+      await repairMissingLocalRuntime(
+        candidate,
+        error,
+        assert.fail,
+        f.dependencies,
+      ),
+      false,
+    );
+  }
+  assert.equal(
+    await repairMissingLocalRuntime(
+      options,
+      missing,
+      () => false,
+      f.dependencies,
+    ),
+    false,
+  );
+  assert.equal(f.calls.length, 0);
+  assert.equal(
+    await repairMissingLocalRuntime(
+      options,
+      missing,
+      () => true,
+      f.dependencies,
+    ),
+    true,
+  );
+  assert.deepEqual(f.calls, [
+    {
+      ...entry,
+      target: options.target,
+      selectionFile,
+      cacheRoot: f.dependencies.cacheRoot,
+      offline: true,
+      replace: true,
+      expectedEntrySha256: missing.entrySha256,
+    },
+  ]);
+});
+
 test("explicit SDKs and browser-disabled builds never read catalog or fetch", async () => {
   const f = await fixture();
   f.dependencies.catalogFile = path.join(f.dependencies.cacheRoot, "missing");
@@ -176,6 +263,13 @@ test("pre-acquisition parsing validates arguments, target, feature opt-out and o
     assert.equal(parsed.offline, true);
   }
   assert.throws(() => parseArguments(["bad-mode"], {}, options), /Usage/);
+  const repair = parseArguments(["dev", "--cef-repair"], {}, options);
+  assert.equal(repair.repair, true);
+  assert.deepEqual(repair.tauriArgs, []);
+  assert.throws(
+    () => parseArguments(["build", "--cef-repair"], {}, options),
+    /requires dev mode/,
+  );
   assert.throws(
     () => parseArguments(["dev", "--cef-download"], {}, options),
     /reviewed release catalog/,
