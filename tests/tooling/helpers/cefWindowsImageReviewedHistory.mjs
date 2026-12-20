@@ -1,4 +1,5 @@
 import { engineHostArchitecturePrefix } from "./cefWindowsEngineHostHistory.mjs";
+import { beforeReaderFile } from "./cefWindowsReaderHistory.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -71,6 +72,7 @@ export function runtimeBudgetPrefix(text, name) {
 }
 // Strict test-only whole current -> whole previous view. Never used by runtime admission.
 export function withoutReviewedWindowsImage(text, file) {
+  text = beforeReaderFile(Buffer.from(text), file).toString("utf8");
   text = runtimeBudgetPrefix(text, file);
   const spec = specs[file];
   assert(spec, "IMAGE_HISTORY_SCOPE");

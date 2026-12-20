@@ -13,9 +13,25 @@ import os from "node:os";
 import { pathToFileURL } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import * as original from "../../scripts/lib/cef-windows-arm-sdk-origin.mjs";
+test("the checked-in SDK policy matches the reader without authorizing execution", async () => {
+  const bytes = await fs.readFile(
+    new URL("../../" + original.WINDOWS_ARM_SDK_POLICY, import.meta.url),
+  );
+  const result = original.inspectWindowsArmSdkOriginPolicy(bytes);
+  assert.equal(result.producerInputs, 128);
+  assert.equal(result.executionAdmitted, false);
+  const old = JSON.parse(bytes);
+  old.sources["20261103.298.1"] = old.sources["20261213.340.1"];
+  delete old.sources["20261213.340.1"];
+  assert.throws(
+    () => original.inspectWindowsArmSdkOriginPolicy(raw(old)),
+    /SDK_POLICY/,
+  );
+});
+
 // Explicit MODELED native/process/API outcomes. Actual helper, exact128 path
 // inventory, held Git loader, raw JSON/ZIP validators and binding registry run.
-function rawModeledPacket(f, image = "20261103.298.1", manifestPadding = 0) {
+function rawModeledPacket(f, image = "20261213.340.1", manifestPadding = 0) {
   const id = sourceTuples[image].sourceLockIdentity,
     sources = f.policy.producerInputs;
   const evidence = (v, pretty = false) => {
@@ -553,6 +569,12 @@ test("schema2 raw source/phase/metadata/checked-input/timing and bundle tamperin
       alterRawEvidence(
         s,
         "jobs/probe-clang/receipt.json",
+        (v) => (v.policyReadback.cpuRate = 2500),
+      ),
+    (s) =>
+      alterRawEvidence(
+        s,
+        "jobs/probe-clang/receipt.json",
         (v) => (v.policyReadback.cpuRate = 10000),
       ),
     (s) =>
@@ -743,7 +765,7 @@ test("schema2 constructor denies oversized input before copy and generated DATA 
       /RAW_BOUND/,
     );
   const f = await fixture(t, () => {}, true),
-    { seal, bundleMetadata } = rawModeledPacket(f, "20261103.298.1", 790000);
+    { seal, bundleMetadata } = rawModeledPacket(f, "20261213.340.1", 790000);
   assert(bundleMetadata.manifest.bytes < 1024 * 1024);
   let outputCopied = false;
   Buffer.from = function (value, ...args) {
@@ -1030,17 +1052,17 @@ export function extractIndependentSealBytes(rawZip) {
 });
 const H = "a".repeat(64);
 const sourceTuples = {
-  "20261103.298.1": {
+  "20261213.340.1": {
     sourceLockIdentity:
-      "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+      "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     sourceProfileSha256:
-      "5aec31b972bdd30bc05a480a9d21af700aed90ed12364c9986f8d1a4dc82e3cd",
+      "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
   },
   "20261021.278.1": {
     sourceLockIdentity:
       "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
     sourceProfileSha256:
-      "442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6",
+      "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
   },
 };
 const bridge = {
@@ -1268,7 +1290,7 @@ async function fixture(t, mutate = () => {}, rawMode = false) {
     head: git(root, "rev-parse", "HEAD").toString().trim(),
   };
 }
-function packet(f, image = "20261103.298.1") {
+function packet(f, image = "20261213.340.1") {
   const producer = {
     repository: "supermarsx/sortOfRemoteNG",
     repositoryId: 1010282954,
@@ -1309,7 +1331,7 @@ function packet(f, image = "20261103.298.1") {
     activeAtEnd: 0,
     processLimit: 64,
     memoryBytes: 8 * 1024 ** 3,
-    cpuRate: 2500,
+    cpuRate: 7500,
     workMs: 1000,
     cleanupMs: 30000,
     elapsedMs: 100,
@@ -1331,7 +1353,7 @@ function packet(f, image = "20261103.298.1") {
       activeProcessLimit: 64,
       jobMemoryBytes: String(8 * 1024 ** 3),
       cpuFlags: 5,
-      cpuRate: 2500,
+      cpuRate: 7500,
       inheritedHandles: 3,
       affinityChanged: false,
     },
@@ -1747,7 +1769,7 @@ test("only the new owned-review variant adds the exact fixed policy digest", asy
     origin: original.WINDOWS_ARM_SDK_ORIGIN,
     target: original.WINDOWS_ARM_SDK_TARGET,
     originPolicySha256: f.policySha,
-    sourceLockIdentity: sourceTuples["20261103.298.1"].sourceLockIdentity,
+    sourceLockIdentity: sourceTuples["20261213.340.1"].sourceLockIdentity,
     bundleSourceLockRawSha256: H,
     originalInputsSourceLockRawSha256: H,
     descriptorSha256: H,
@@ -1794,7 +1816,7 @@ test("fixed policy does not accept extra admission keys, arbitrary producer path
       policy.producerInputs[0].path = "scripts/arbitrary.mjs";
     },
     (policy) => {
-      policy.sources["20261103.298.1"].sourceLockIdentity = H;
+      policy.sources["20261213.340.1"].sourceLockIdentity = H;
     },
   ])
     await assert.rejects(fixture(t, change));

@@ -1937,7 +1937,7 @@ function windowsArmReviewFixture() {
   review.target = WINDOWS_ARM_SDK_TARGET;
   review.originPolicySha256 = "2".repeat(64);
   review.sourceLockIdentity =
-    "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90";
+    "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd";
   review.assets.find((row) => row.name.endsWith(".tar.bz2")).name =
     `sorng-cef-custom-${review.sourceLockIdentity}-${review.target}.tar.bz2`;
   review.reviewBinding.evidencePins = Object.fromEntries(
@@ -2377,17 +2377,17 @@ async function armLocalConsumerFixture(t, mutatePolicy = () => {}) {
   const raw = (value) => Buffer.from(canonical(value) + "\n");
   const pin = (value) => ({ bytes: value.length, sha256: digest(value) });
   const sourceTuples = {
-    "20261103.298.1": {
+    "20261213.340.1": {
       sourceLockIdentity:
-        "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+        "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
       sourceProfileSha256:
-        "5aec31b972bdd30bc05a480a9d21af700aed90ed12364c9986f8d1a4dc82e3cd",
+        "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
     },
     "20261021.278.1": {
       sourceLockIdentity:
         "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
       sourceProfileSha256:
-        "442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6",
+        "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
     },
   };
   const bridge = {
@@ -2480,7 +2480,7 @@ async function armLocalConsumerFixture(t, mutatePolicy = () => {}) {
       head: git(root, "rev-parse", "HEAD").toString().trim(),
     };
   }
-  function packet(f, image = "20261103.298.1") {
+  function packet(f, image = "20261213.340.1") {
     const producer = {
       repository: "supermarsx/sortOfRemoteNG",
       repositoryId: 1010282954,
@@ -2521,7 +2521,7 @@ async function armLocalConsumerFixture(t, mutatePolicy = () => {}) {
       activeAtEnd: 0,
       processLimit: 64,
       memoryBytes: 8 * 1024 ** 3,
-      cpuRate: 2500,
+      cpuRate: 7500,
       workMs: 1000,
       cleanupMs: 30000,
       elapsedMs: 100,
@@ -2543,7 +2543,7 @@ async function armLocalConsumerFixture(t, mutatePolicy = () => {}) {
         activeProcessLimit: 64,
         jobMemoryBytes: String(8 * 1024 ** 3),
         cpuFlags: 5,
-        cpuRate: 2500,
+        cpuRate: 7500,
         inheritedHandles: 3,
         affinityChanged: false,
       },
@@ -2839,11 +2839,11 @@ test("Windows ARM token-free native boundary rechecks real committed typed recor
 test("Windows ARM local consumer rejects retired image and stale current-profile declarations before inspecting records", async (t) => {
   for (const mutatePolicy of [
     (policy) => {
-      policy.sources["20261030.294.1"] = policy.sources["20261103.298.1"];
-      delete policy.sources["20261103.298.1"];
+      policy.sources["20261030.294.1"] = policy.sources["20261213.340.1"];
+      delete policy.sources["20261213.340.1"];
     },
     (policy) => {
-      policy.sources["20261103.298.1"].sourceProfileSha256 =
+      policy.sources["20261213.340.1"].sourceProfileSha256 =
         "e72be803a6e4a9acf8ff33c4ef471e41c2a391ee402b4f6b1fd8520536e22f05";
     },
   ]) {

@@ -70,7 +70,7 @@ const workflow = ".github/workflows/cef-runtime-acceptance.yml";
 
 test("publication output key accepts both truthful Windows ARM sources and retains the closed existing targets", () => {
   const sources = [
-    "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+    "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
   ];
   for (const source of sources) {

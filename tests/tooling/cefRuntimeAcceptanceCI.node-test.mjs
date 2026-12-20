@@ -71,7 +71,7 @@ test("Windows ARM owned acceptance selects its native runner but actual entries 
     reviewedImport: "native/cef-owned-sdk-imports/missing-full-sdk/review.json",
     reviewSha256: "e".repeat(64),
     sourceLockIdentity:
-      "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+      "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
   };
   const selected = { ...entry };
   delete selected.sourceLockIdentity;

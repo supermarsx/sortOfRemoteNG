@@ -440,17 +440,17 @@ async function hold(relative, head, expected) {
   }
 }
 const SOURCES = Object.freeze({
-  "20261103.298.1": Object.freeze({
+  "20261213.340.1": Object.freeze({
     sourceLockIdentity:
-      "e94e940297f9e9121def11a29aa1d1f4eff837cfcaa6da4a66fd0341f71d8e90",
+      "c51870f99260fb1fa3a3b3fea2af4ca748f6cb2a1b6f76a87332aef40f95a2fd",
     sourceProfileSha256:
-      "5aec31b972bdd30bc05a480a9d21af700aed90ed12364c9986f8d1a4dc82e3cd",
+      "dd95dad5a529e96caba0df08ce136f3d6f4f785486b9c8d86b0b612c972bb253",
   }),
   "20261021.278.1": Object.freeze({
     sourceLockIdentity:
       "fae550f13a0ae396ce9bcc3eac6453fc6f8fe1393363be621ec18226541664aa",
     sourceProfileSha256:
-      "442dde898498335536d158a1c39ca61abec5564bd72437ea43cd5745df0de3a6",
+      "eee6d1a4cc9968918c43885e04397717c735e3ffb11440b4afad7202a39025f1",
   }),
 });
 const BRIDGE = Object.freeze({
@@ -1074,7 +1074,7 @@ function rawJob(value, cap) {
       activeAtEnd: 0,
       processLimit: 64,
       memoryBytes: 8 * 1024 ** 3,
-      cpuRate: 2500,
+      cpuRate: 7500,
       workMs: 21600000 - 150000,
       cleanupMs: 30000,
       elapsedMs: value.value.elapsedMs,
@@ -1800,7 +1800,7 @@ function rawDetails(seal, state) {
   );
   const prefix =
     "native/cef-build-inputs/" +
-    (source.image === "20261103.298.1"
+    (source.image === "20261213.340.1"
       ? "20261101-r5-windows-arm64-cross-x64-current-source-gn"
       : "20261101-r5-windows-arm64-cross-x64-reviewed-20261021-source-gn") +
     "/source-lock.json";
@@ -2181,7 +2181,7 @@ function job(value, receipt, state) {
       value.activeAtEnd === 0 &&
       value.processLimit === 64 &&
       value.memoryBytes === 8 * 1024 ** 3 &&
-      value.cpuRate === 2500 &&
+      value.cpuRate === 7500 &&
       positive(value.workMs) &&
       value.workMs <= state.policy.jobPolicy.maxWorkMs &&
       positive(value.cleanupMs) &&

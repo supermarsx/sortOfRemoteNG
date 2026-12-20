@@ -1,3 +1,4 @@
+import { beforeReader, beforeReaderFile } from "./cefWindowsReaderHistory.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -45,6 +46,7 @@ export function inverseMacImageFile(raw, file) {
   return previous;
 }
 export function beforeMacImageFileForHistory(raw, file) {
+  raw = beforeReaderFile(raw, file);
   const spec = DATA.files.find((row) => row.path === file);
   return spec &&
     raw.length === spec.after.bytes &&
@@ -83,6 +85,7 @@ function rewindRows(rows) {
   return previous;
 }
 export function beforeMacImageDataForHistory(rows, files) {
+  ({ rows, files } = beforeReader(rows, undefined, files));
   if (digest(rows) !== CURRENT_MAC_IMAGE_PRODUCER) return { rows, files };
   return inverseMacImageData(rows, files);
 }
@@ -103,6 +106,7 @@ export function inverseMacImageData(rows, files) {
   return { rows: previousRows, files: previous };
 }
 export function beforeMacImageRowsForHistory(rows, root) {
+  ({ rows } = beforeReader(rows, root));
   if (digest(rows) !== CURRENT_MAC_IMAGE_PRODUCER) return rows;
   const raw = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,

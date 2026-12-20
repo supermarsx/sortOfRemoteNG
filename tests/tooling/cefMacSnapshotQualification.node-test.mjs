@@ -1,3 +1,4 @@
+import { beforeReader } from "./helpers/cefWindowsReaderHistory.mjs";
 import {
   beforeMacImageFileForHistory,
   inverseMacImageFile,
@@ -58,7 +59,10 @@ test("Mac runner change pins the entire producer and restores the prior Git blob
       const [mode, type, sha] = permission.split(" ");
       return { mode, type, sha, path: file };
     });
-  assert.equal(codeTreeDigest(rows), change.currentProducer);
+  assert.equal(
+    codeTreeDigest(beforeReader(rows, process.cwd()).rows),
+    change.currentProducer,
+  );
   assert.deepEqual(
     beforeMacImageRowsForHistory(rows, process.cwd()),
     change.beforeRows,
