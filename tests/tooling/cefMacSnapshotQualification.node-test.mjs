@@ -99,11 +99,26 @@ for (const row of data.beforeRows) {
   assert.equal(batch[offset++], 10);
 }
 assert.equal(offset, batch.length);
-for (const spec of data.files)
-  files.set(
-    spec.path,
-    beforeMacImageFileForHistory(readFileSync(spec.path), spec.path),
-  );
+// This fixture reconstructs committed blobs. An autocrlf checkout can have
+// different worktree bytes even when Git considers the tracked file clean.
+execFileSync(
+  "git",
+  ["diff", "--quiet", "HEAD", "--", ...data.files.map((spec) => spec.path)],
+  { windowsHide: true },
+);
+for (const spec of data.files) {
+  const blob = execFileSync("git", ["cat-file", "blob", "HEAD:" + spec.path], {
+    windowsHide: true,
+    maxBuffer: 1024 ** 2,
+  });
+  const local = readFileSync(spec.path);
+  if (!local.equals(blob))
+    assert.deepEqual(
+      Buffer.from(local.toString("utf8").replaceAll("\r\n", "\n")),
+      blob,
+    );
+  files.set(spec.path, beforeMacImageFileForHistory(blob, spec.path));
+}
 
 test("new Mac qualification pins actual authenticated native reports without claiming SDK or runtime readiness", () => {
   assert.equal(q.image, "20261215.0925.1");
