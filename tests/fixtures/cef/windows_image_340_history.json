@@ -312,11 +312,19 @@
     ]
   },
   "native/windows-arm-full-sdk/full_sdk_control.mjs": {
-    "bytes": 199408,
-    "sha256": "04bded02bb7dc107f94f6de24b69a05d2eebedeb0687a86f21490b3a9917c15b",
+    "bytes": 199564,
+    "sha256": "a17a0a3b8a3b849ec34cd16bb59ede0a8961247d388b5b771199fbccb70e5295",
     "beforeBytes": 199390,
     "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
     "pairs": [
+      {
+        "current": "    ),\n  );\n}\nfunction runnerTempDirectory() {\n  // The runner owns a/_temp for both drive-root and standard checkouts.\n  return path.resolve(\n    CONTROLLER_REPO,\n    path.basename(CONTROLLER_REPO) === \"r\" ? \"../a/_temp\" : \"../../_temp\",\n  );\n}\n\nasync function readRestoreHandoff(bootstrap, rows, image, sourceId) {\n  bootstrapState(bootstrap);\n  const requested = process.env.CEF_FULLSDK_RESTORE_RUN;\n  if (requested === \"0\") return null;\n  need(/^[1-9][0-9]{0,19}$/.test(requested ?? \"\"), \"RESTORE_RUN\");\n  const temp = runnerTempDirectory();\n  need(path.resolve(process.env.RUNNER_TEMP ?? \"\") === temp, \"RESTORE_TEMP\");\n  const directory = path.join(\n    temp,\n",
+        "previous": "    ),\n  );\n}\nasync function readRestoreHandoff(bootstrap, rows, image, sourceId) {\n  bootstrapState(bootstrap);\n  const requested = process.env.CEF_FULLSDK_RESTORE_RUN;\n  if (requested === \"0\") return null;\n  need(/^[1-9][0-9]{0,19}$/.test(requested ?? \"\"), \"RESTORE_RUN\");\n  const temp = path.resolve(CONTROLLER_REPO, \"../../_temp\");\n  need(path.resolve(process.env.RUNNER_TEMP ?? \"\") === temp, \"RESTORE_TEMP\");\n  const directory = path.join(\n    temp,\n"
+      },
+      {
+        "current": "    typeof file === \"string\" &&\n      path.isAbsolute(file) &&\n      path.dirname(file) ===\n        path.join(runnerTempDirectory(), \"_runner_file_commands\") &&\n      /^set_output_[a-f0-9-]{36}$/.test(path.basename(file)),\n    \"RESULT_OUTPUT_PATH\",\n  );\n",
+        "previous": "    typeof file === \"string\" &&\n      path.isAbsolute(file) &&\n      path.dirname(file) ===\n        path.join(\n          path.resolve(CONTROLLER_REPO, \"../../_temp\"),\n          \"_runner_file_commands\",\n        ) &&\n      /^set_output_[a-f0-9-]{36}$/.test(path.basename(file)),\n    \"RESULT_OUTPUT_PATH\",\n  );\n"
+      },
       {
         "current": "otCode) ===\n        \"90c752c2427f870304c9cf478abb9c413db4a4fb7566771de71a9a0a654f59e2\",\n    \"SOURCE_",
         "previous": "otCode) ===\n        \"44f6d64446186babc435bf5d565093f59aa7fb6607f797efd5f6db8da5d41932\",\n    \"SOURCE_"
@@ -897,10 +905,18 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "92a927f86f5b70fcb8e80bf7b665ab85e7a55fc2b615ce7bc600c81751b0a927",
+    "sha256": "074af147402e8d58283539d5651222a14c77415b0dc6abad5facf5e9b95db6bc",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":125827,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef\"}",
+        "previous": "{\"bytes\":125563,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805\"}"
+      },
+      {
+        "current": "{\"bytes\":199564,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"a17a0a3b8a3b849ec34cd16bb59ede0a8961247d388b5b771199fbccb70e5295\"}",
+        "previous": "{\"bytes\":199408,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"04bded02bb7dc107f94f6de24b69a05d2eebedeb0687a86f21490b3a9917c15b\"}"
+      },
       {
         "current": "{\"bytes\":15701,\"sha256\":\"4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b\"}",
         "previous": "{\"bytes\":15627,\"sha256\":\"3eb66722518c4311e54158bb606219fba8d63f0f5aa4fe315b3d218004757633\"}"
@@ -1084,11 +1100,15 @@
     ]
   },
   "native/windows-arm-full-sdk/test_compiled_checkpoint.py": {
-    "bytes": 101606,
-    "sha256": "3873dc96018eb4be9574f5a2ae22bb8ddd630c0542d8e32d6e50c74da26ad2b6",
+    "bytes": 101956,
+    "sha256": "87fa97209b6391512f2418c22ac79f4c32074d4c2cd652dbb399803ce3b011da",
     "beforeBytes": 100123,
     "beforeSha256": "0fe9fe5a0eb00573d97f7d3eca42aceecb145864ce8c6f44dfb3ba26142ea2ab",
     "pairs": [
+      {
+        "current": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_runner_temp_is_bound_to_the_runner_drive_for_both_checkout_depths(self):\n        from pathlib import PureWindowsPath\n        for repo in ('D:/r', 'D:/a/sortOfRemoteNG/sortOfRemoteNG', 'E:/r'):\n            self.assertEqual(subject._runner_temp(PureWindowsPath(repo)),\n                             PureWindowsPath(repo[:2] + '/a/_temp'))\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n",
+        "previous": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n"
+      },
       {
         "current": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n        stamp = helper.stamp\n        def info(mode, size):\n            return types.SimpleNamespace(st_mode=mode, st_size=size, st_mtime_ns=1,\n                                         st_dev=2, st_ino=3, st_nlink=4)\n        directory = info(0o40755, 4096)\n        file = info(0o100644, 4096)\n        with patch.object(subject, 'os', types.SimpleNamespace(name='nt')):\n            with subject.archive_stage(helper, 'pack'):\n                self.assertEqual(helper.stamp(directory), [0, 1, 2, 3, 0o40755, 4])\n                self.assertEqual(helper.stamp(directory), helper.stamp(info(0o40755, 0)))\n                self.assertEqual(helper.stamp(file), stamp(file))\n                self.assertNotEqual(helper.stamp(file), helper.stamp(info(0o100644, 0)))\n                changed = info(0o40755, 0)\n                changed.st_ino += 1\n                self.assertNotEqual(helper.stamp(directory), helper.stamp(changed))\n        self.assertIs(helper.stamp, stamp)\n        self.assertEqual(helper.stamp(directory)[0], 4096)\n\n    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n",
         "previous": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n"
@@ -1496,11 +1516,27 @@
     ]
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
-    "bytes": 125563,
-    "sha256": "2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805",
+    "bytes": 125827,
+    "sha256": "9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "    return rows\n\n\ndef _runner_temp(repo):\n    # The checkout can live at D:/r but Actions still uses D:/a/_temp.\n    # Derive the fixed directory from the physical drive, never an environment override.\n    if repo.name == 'r':\n        return repo.parent / 'a' / '_temp'\n    return repo.parent.parent / '_temp'\n\n\ndef transport_download(client, prior_run, prior_attempt, image):\n    with stage('api-scope'):\n        current, policy = _transport_scope(client)\n",
+        "previous": "    return rows\n\n\ndef transport_download(client, prior_run, prior_attempt, image):\n    with stage('api-scope'):\n        current, policy = _transport_scope(client)\n"
+      },
+      {
+        "current": "        prior_producer = producer_digest(prior_inputs)\n        prior_workflow = REVIEWED_RESTORE['workflowPin'] if reviewed else policy['workflowPin']\n        _tree(client, prior['head_sha'], prior_inputs, prior_workflow)\n    temp = _runner_temp(REPO)\n    need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')\n    inputs._directory(temp.lstat())\n    destination = temp / ('sorng-windows-arm-checkpoint-' + str(current['id']) + '-' + str(current['run_attempt']))\n",
+        "previous": "        prior_producer = producer_digest(prior_inputs)\n        prior_workflow = REVIEWED_RESTORE['workflowPin'] if reviewed else policy['workflowPin']\n        _tree(client, prior['head_sha'], prior_inputs, prior_workflow)\n    temp = REPO.parent.parent / '_temp'\n    need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')\n    inputs._directory(temp.lstat())\n    destination = temp / ('sorng-windows-arm-checkpoint-' + str(current['id']) + '-' + str(current['run_attempt']))\n"
+      },
+      {
+        "current": "\n\ndef _read_ready(guard, source, identity, ready_pin):\n    download = _runner_temp(REPO) / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt'])\n    inputs._directory(download.lstat())\n    # The only external read root is this fixed dedicated transport handoff.\n    before = inputs._signature((download / 'ready.json').lstat())\n",
+        "previous": "\n\ndef _read_ready(guard, source, identity, ready_pin):\n    download = REPO.parent.parent / '_temp' / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt'])\n    inputs._directory(download.lstat())\n    # The only external read root is this fixed dedicated transport handoff.\n    before = inputs._signature((download / 'ready.json').lstat())\n"
+      },
+      {
+        "current": "    need(type(restore) is dict and set(restore) == {'runId', 'attempt', 'readyPin'} and\n         re.fullmatch('[1-9][0-9]{0,19}', restore['runId']) and re.fullmatch('[1-9][0-9]{0,8}', restore['attempt']) and\n         re.fullmatch('[1-9][0-9]{0,19}', source['runId']) and re.fullmatch('[1-9][0-9]{0,8}', source['attempt']), 'RESTORE_PACKET')\n    ready_file = _runner_temp(REPO) / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt']) / 'ready.json'\n    ready = strict_json(bootstrap_read(ready_file, MAX_RECORD, pin(restore['readyPin'])))\n    need(ready.get('priorRunId') == restore['runId'] and ready.get('priorAttempt') == restore['attempt'], 'RESTORE_PRIOR_RUN')\n    return restore, ready\n",
+        "previous": "    need(type(restore) is dict and set(restore) == {'runId', 'attempt', 'readyPin'} and\n         re.fullmatch('[1-9][0-9]{0,19}', restore['runId']) and re.fullmatch('[1-9][0-9]{0,8}', restore['attempt']) and\n         re.fullmatch('[1-9][0-9]{0,19}', source['runId']) and re.fullmatch('[1-9][0-9]{0,8}', source['attempt']), 'RESTORE_PACKET')\n    ready_file = REPO.parent.parent / '_temp' / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt']) / 'ready.json'\n    ready = strict_json(bootstrap_read(ready_file, MAX_RECORD, pin(restore['readyPin'])))\n    need(ready.get('priorRunId') == restore['runId'] and ready.get('priorAttempt') == restore['attempt'], 'RESTORE_PRIOR_RUN')\n    return restore, ready\n"
+      },
       {
         "current": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    # The helper is private to this operation. Preserve the stamp consumed\n    # by its comparison and restore the original function on all exits.\n    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None\n    last_stamp = None\n\n    def observe(info):\n        nonlocal last_stamp\n        last_stamp = stamp(info)\n        # Windows can report different allocation sizes for the same directory\n        # through enumeration and a path stat. Directories have no tar payload.\n        # Keep all identity fields and the independent final tree inventory.\n        if os.name == 'nt' and stat.S_ISDIR(info.st_mode):\n            last_stamp[0] = 0\n        return last_stamp\n\n    try:\n",
         "previous": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    # The helper is private to this operation. Preserve the exact stat result\n    # consumed by its comparison and restore the original function on all exits.\n    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None\n    last_stamp = None\n\n    def observe(info):\n        nonlocal last_stamp\n        last_stamp = stamp(info)\n        return last_stamp\n\n    try:\n"

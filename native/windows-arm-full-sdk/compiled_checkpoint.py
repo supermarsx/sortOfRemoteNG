@@ -1356,6 +1356,14 @@ def _reviewed_prior_inputs(current):
     return rows
 
 
+def _runner_temp(repo):
+    # The checkout can live at D:/r but Actions still uses D:/a/_temp.
+    # Derive the fixed directory from the physical drive, never an environment override.
+    if repo.name == 'r':
+        return repo.parent / 'a' / '_temp'
+    return repo.parent.parent / '_temp'
+
+
 def transport_download(client, prior_run, prior_attempt, image):
     with stage('api-scope'):
         current, policy = _transport_scope(client)
@@ -1371,7 +1379,7 @@ def transport_download(client, prior_run, prior_attempt, image):
         prior_producer = producer_digest(prior_inputs)
         prior_workflow = REVIEWED_RESTORE['workflowPin'] if reviewed else policy['workflowPin']
         _tree(client, prior['head_sha'], prior_inputs, prior_workflow)
-    temp = REPO.parent.parent / '_temp'
+    temp = _runner_temp(REPO)
     need(Path(os.environ.get('RUNNER_TEMP', '')).resolve() == temp.resolve(), 'RUNNER_TEMP')
     inputs._directory(temp.lstat())
     destination = temp / ('sorng-windows-arm-checkpoint-' + str(current['id']) + '-' + str(current['run_attempt']))
@@ -1474,7 +1482,7 @@ def transport_upload(client, image, clock, fence):
 
 
 def _read_ready(guard, source, identity, ready_pin):
-    download = REPO.parent.parent / '_temp' / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt'])
+    download = _runner_temp(REPO) / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt'])
     inputs._directory(download.lstat())
     # The only external read root is this fixed dedicated transport handoff.
     before = inputs._signature((download / 'ready.json').lstat())
@@ -1586,7 +1594,7 @@ def _restore_request(source):
     need(type(restore) is dict and set(restore) == {'runId', 'attempt', 'readyPin'} and
          re.fullmatch('[1-9][0-9]{0,19}', restore['runId']) and re.fullmatch('[1-9][0-9]{0,8}', restore['attempt']) and
          re.fullmatch('[1-9][0-9]{0,19}', source['runId']) and re.fullmatch('[1-9][0-9]{0,8}', source['attempt']), 'RESTORE_PACKET')
-    ready_file = REPO.parent.parent / '_temp' / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt']) / 'ready.json'
+    ready_file = _runner_temp(REPO) / ('sorng-windows-arm-checkpoint-' + source['runId'] + '-' + source['attempt']) / 'ready.json'
     ready = strict_json(bootstrap_read(ready_file, MAX_RECORD, pin(restore['readyPin'])))
     need(ready.get('priorRunId') == restore['runId'] and ready.get('priorAttempt') == restore['attempt'], 'RESTORE_PRIOR_RUN')
     return restore, ready
