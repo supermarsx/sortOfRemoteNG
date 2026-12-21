@@ -23,7 +23,7 @@ PROFILE_SHA256 = '1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e51
 FULL_SOURCE_ADMITTED = False
 SOURCE_QUALIFICATION_ALLOWED = True
 HEX = re.compile(r'[a-f0-9]{64}')
-ROOT = re.compile(r'[A-Z]:/a/(?:s/r|sortOfRemoteNG/sortOfRemoteNG)/\.artifacts/windows-arm-full-sdk-'
+ROOT = re.compile(r'[A-Z]:/(?:r|a/sortOfRemoteNG/sortOfRemoteNG)/\.artifacts/windows-arm-full-sdk-'
                   r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')
 FALSE_FIELDS = ('executionAdmitted',
                 'sourceProgramCarryforwardQualified',

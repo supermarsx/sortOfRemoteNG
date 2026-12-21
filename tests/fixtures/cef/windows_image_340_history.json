@@ -224,11 +224,15 @@
     ]
   },
   "native/windows-arm-full-sdk/full-sdk-source-driver.mjs": {
-    "bytes": 307222,
-    "sha256": "687bc7bbc38b1fce0a24e234ae9c117be5e037a4d85959966365c8a25f2a7648",
+    "bytes": 307219,
+    "sha256": "0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68",
     "beforeBytes": 306898,
     "beforeSha256": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca",
     "pairs": [
+      {
+        "current": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/(?:r|a\\/sortOfRemoteNG\\/sortOfRemoteNG)\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n",
+        "previous": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/a\\/(?:s\\/r|sortOfRemoteNG\\/sortOfRemoteNG)\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n"
+      },
       {
         "current": "  \"1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195\";\n",
         "previous": "  \"cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d\";\n"
@@ -384,11 +388,15 @@
     ]
   },
   "native/windows-arm-full-sdk/full_sdk_source.py": {
-    "bytes": 36197,
-    "sha256": "d7ad9f90b10406206158d8a6ba8b3b01f23d25b29cda06659a457f1ba508951d",
+    "bytes": 36195,
+    "sha256": "9bad466a7725f8c10a7b17036a9b057574d08c31b4322744a42f4f7851e2fc07",
     "beforeBytes": 36197,
     "beforeSha256": "e0c552561c0805e9b2bee553b2af60ff4963797f6f07e6729b7bcf8f0eca0564",
     "pairs": [
+      {
+        "current": "FULL_SOURCE_ADMITTED = False\nSOURCE_QUALIFICATION_ALLOWED = True\nHEX = re.compile(r'[a-f0-9]{64}')\nROOT = re.compile(r'[A-Z]:/(?:r|a/sortOfRemoteNG/sortOfRemoteNG)/\\.artifacts/windows-arm-full-sdk-'\n                  r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')\nFALSE_FIELDS = ('executionAdmitted',\n                'sourceProgramCarryforwardQualified',\n",
+        "previous": "FULL_SOURCE_ADMITTED = False\nSOURCE_QUALIFICATION_ALLOWED = True\nHEX = re.compile(r'[a-f0-9]{64}')\nROOT = re.compile(r'[A-Z]:/a/(?:s/r|sortOfRemoteNG/sortOfRemoteNG)/\\.artifacts/windows-arm-full-sdk-'\n                  r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')\nFALSE_FIELDS = ('executionAdmitted',\n                'sourceProgramCarryforwardQualified',\n"
+      },
       {
         "current": "1d06b05d60eb97cbb9ea531c1c7ae3cc89bb646e18517f15702861a8ca4e5195",
         "previous": "cdd48f28990e6e28ba3d46d38ca76f963a8f7eb1ad68ebbb27dcdab650aa857d"
@@ -889,10 +897,26 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "a445d1a8286c51561c9f74fefb467c41169552c3de6b6aa7dea7c0790d711028",
+    "sha256": "92a927f86f5b70fcb8e80bf7b665ab85e7a55fc2b615ce7bc600c81751b0a927",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":15701,\"sha256\":\"4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b\"}",
+        "previous": "{\"bytes\":15627,\"sha256\":\"3eb66722518c4311e54158bb606219fba8d63f0f5aa4fe315b3d218004757633\"}"
+      },
+      {
+        "current": "{\"bytes\":307219,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68\"}",
+        "previous": "{\"bytes\":307222,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"687bc7bbc38b1fce0a24e234ae9c117be5e037a4d85959966365c8a25f2a7648\"}"
+      },
+      {
+        "current": "{\"bytes\":36195,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"9bad466a7725f8c10a7b17036a9b057574d08c31b4322744a42f4f7851e2fc07\"}",
+        "previous": "{\"bytes\":36197,\"path\":\"native/windows-arm-full-sdk/full_sdk_source.py\",\"sha256\":\"d7ad9f90b10406206158d8a6ba8b3b01f23d25b29cda06659a457f1ba508951d\"}"
+      },
+      {
+        "current": "{\"bytes\":528124,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"ca61417326ffdd59e8106fa7f92fd990b209f9fe492b88944cfe5c890732771c\"}",
+        "previous": "{\"bytes\":527684,\"path\":\"native/windows-arm-full-sdk/test_full_sdk_source.py\",\"sha256\":\"a270fd96f67020af607da0e9f628f1a662031e22d413362738dba135c5750a65\"}"
+      },
       {
         "current": "{\"bytes\":125563,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805\"}",
         "previous": "{\"bytes\":125250,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b\"}"
@@ -1128,11 +1152,19 @@
     ]
   },
   "native/windows-arm-full-sdk/test_full_sdk_source.py": {
-    "bytes": 527684,
-    "sha256": "a270fd96f67020af607da0e9f628f1a662031e22d413362738dba135c5750a65",
+    "bytes": 528124,
+    "sha256": "ca61417326ffdd59e8106fa7f92fd990b209f9fe492b88944cfe5c890732771c",
     "beforeBytes": 527684,
     "beforeSha256": "e201d76f6d77fd2a9fbf835ae186239764598191dc6b349227aad800d5b8d34c",
     "pairs": [
+      {
+        "current": "            subject.approve_source_job_command(value['worker'], root, self.context)\n\n    def test_short_checkout_projects_both_commands_on_the_physical_drive(self):\n        checkout = 'D:/r'\n        root = checkout + '/.artifacts/windows-arm-full-sdk-12345678-1234-4123-8123-123456789abc'\n        value = subject.command_projection(self.context, root, 'a' * 64, self.raw)\n        self.assertEqual(value['launcher'][3], checkout + '/' + self.p['launcher'])\n",
+        "previous": "            subject.approve_source_job_command(value['worker'], root, self.context)\n\n    def test_short_checkout_projects_both_commands_on_the_physical_drive(self):\n        checkout = 'D:/a/s/r'\n        root = checkout + '/.artifacts/windows-arm-full-sdk-12345678-1234-4123-8123-123456789abc'\n        value = subject.command_projection(self.context, root, 'a' * 64, self.raw)\n        self.assertEqual(value['launcher'][3], checkout + '/' + self.p['launcher'])\n"
+      },
+      {
+        "current": "        self.assertLess(len(root + '/source-checkout/src/out/Release_GN_arm64/gen/'\n                            'third_party/dawn/third_party/directx-shader-compiler/tools/clang/include/'\n                            'clang/Basic/DiagnosticSerializationKinds.inc.d'), 260)\n        # Exact clang-tblgen dependency that failed at 261 characters on D:/a/s/r.\n        dep = ('/source-checkout/src/out/Release_GN_arm64/win_clang_x64/gen/'\n               'third_party/dawn/third_party/directx-shader-compiler/tools/clang/include/'\n               'clang/AST/CommentHTMLNamedCharacterReferences.inc.d')\n        self.assertEqual(len(root + dep), 257)\n        self.assertEqual(len(root.replace('D:/r', 'D:/a/s/r') + dep), 261)\n\n    def test_original_ends_are_preserved_and_backward_wall_cannot_extend_mono(self):\n        value = subject.phase_budget(21600, 21600, 7200, 7200, 100, 100)\n",
+        "previous": "        self.assertLess(len(root + '/source-checkout/src/out/Release_GN_arm64/gen/'\n                            'third_party/dawn/third_party/directx-shader-compiler/tools/clang/include/'\n                            'clang/Basic/DiagnosticSerializationKinds.inc.d'), 260)\n\n    def test_original_ends_are_preserved_and_backward_wall_cannot_extend_mono(self):\n        value = subject.phase_budget(21600, 21600, 7200, 7200, 100, 100)\n"
+      },
       {
         "current": "        image='20261103.298.1' if before else '20261213.340.1'  # the runtime-budget inverse still names the previous image\n",
         "previous": "        image='20261103.298.1' if before else '20261129.326.1'  # the runtime-budget inverse still names the previous image\n"
@@ -1488,6 +1520,18 @@
       {
         "current": "            except BaseException as error:\n                change = vars(error).get('pack_change')\n                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):\n                    fields = vars(error).get('pack_fields')\n                    if type(fields) is str and re.fullmatch(r'(?:file|directory):(?:size|mtime|volume|fileid|mode|links)(?:[+](?:size|mtime|volume|fileid|mode|links)){0,5}', fields):\n                        change += ':' + fields\n                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)\n                else:\n                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n",
         "previous": "            except BaseException as error:\n                change = vars(error).get('pack_change')\n                if type(change) is str and re.fullmatch(r'(?:(?:path-stat|opened-before|opened-after|inventory):[0-9]{1,9}|generated-state|raw-bytes|root-stat)', change):\n                    inputs.PROGRESS.final('failed:CheckpointError:source-changed:' + change)\n                else:\n                    inputs.PROGRESS.final('failed:' + type(error).__name__ + ':' + str(error)[:120])\n"
+      }
+    ]
+  },
+  ".github/workflows/windows-arm-full-sdk.yml": {
+    "bytes": 15701,
+    "sha256": "4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b",
+    "beforeBytes": 15627,
+    "beforeSha256": "3eb66722518c4311e54158bb606219fba8d63f0f5aa4fe315b3d218004757633",
+    "pairs": [
+      {
+        "current": "          $ErrorActionPreference = 'Stop'\n          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)\n          if ($runnerRoot -cnotmatch '^[A-Z]:\\\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }\n          # clang-tblgen uses legacy Win32 paths for the host DXC dependency files.\n          $shortCheckout = Join-Path (Split-Path -Parent $runnerRoot) 'r'\n          if (Test-Path -LiteralPath $shortCheckout) { throw 'FULL_SDK_CHECKOUT_EXISTS' }\n          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          \"path=$shortCheckout\" >> $env:GITHUB_OUTPUT\n",
+        "previous": "          $ErrorActionPreference = 'Stop'\n          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)\n          if ($runnerRoot -cnotmatch '^[A-Z]:\\\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }\n          $shortParent = Join-Path $runnerRoot 's'\n          New-Item -ItemType Directory -Path $shortParent | Out-Null\n          $shortCheckout = Join-Path $shortParent 'r'\n          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          \"path=$shortCheckout\" >> $env:GITHUB_OUTPUT\n"
       }
     ]
   }
