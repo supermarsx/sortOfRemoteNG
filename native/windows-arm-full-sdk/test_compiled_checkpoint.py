@@ -356,6 +356,26 @@ class CodecTests(unittest.TestCase):
                 self.assertEqual(caught.exception.pack_change, phase + ':0')
                 self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')
 
+    def test_windows_pack_normalizes_only_directory_payload_size(self):
+        helper = subject._helper(self.guard())
+        stamp = helper.stamp
+        def info(mode, size):
+            return types.SimpleNamespace(st_mode=mode, st_size=size, st_mtime_ns=1,
+                                         st_dev=2, st_ino=3, st_nlink=4)
+        directory = info(0o40755, 4096)
+        file = info(0o100644, 4096)
+        with patch.object(subject, 'os', types.SimpleNamespace(name='nt')):
+            with subject.archive_stage(helper, 'pack'):
+                self.assertEqual(helper.stamp(directory), [0, 1, 2, 3, 0o40755, 4])
+                self.assertEqual(helper.stamp(directory), helper.stamp(info(0o40755, 0)))
+                self.assertEqual(helper.stamp(file), stamp(file))
+                self.assertNotEqual(helper.stamp(file), helper.stamp(info(0o100644, 0)))
+                changed = info(0o40755, 0)
+                changed.st_ino += 1
+                self.assertNotEqual(helper.stamp(directory), helper.stamp(changed))
+        self.assertIs(helper.stamp, stamp)
+        self.assertEqual(helper.stamp(directory)[0], 4096)
+
     def test_pack_change_distinguishes_path_and_final_inventory_checks(self):
         helper = subject._helper(self.guard())
         inventory = helper.inventory

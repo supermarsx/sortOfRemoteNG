@@ -200,14 +200,19 @@ def _pack_change(helper, error, last_stamp=None):
 
 @contextmanager
 def archive_stage(helper, name, **counts):
-    # The helper is private to this operation. Preserve the exact stat result
-    # consumed by its comparison and restore the original function on all exits.
+    # The helper is private to this operation. Preserve the stamp consumed
+    # by its comparison and restore the original function on all exits.
     stamp = getattr(helper, 'stamp', None) if name == 'pack' else None
     last_stamp = None
 
     def observe(info):
         nonlocal last_stamp
         last_stamp = stamp(info)
+        # Windows can report different allocation sizes for the same directory
+        # through enumeration and a path stat. Directories have no tar payload.
+        # Keep all identity fields and the independent final tree inventory.
+        if os.name == 'nt' and stat.S_ISDIR(info.st_mode):
+            last_stamp[0] = 0
         return last_stamp
 
     try:

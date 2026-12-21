@@ -889,10 +889,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "05dbce686f7e5cfe2d57f0781f9264fe1db79068ce2f0bd6918654c27ab2abbd",
+    "sha256": "a445d1a8286c51561c9f74fefb467c41169552c3de6b6aa7dea7c0790d711028",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":125563,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805\"}",
+        "previous": "{\"bytes\":125250,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b\"}"
+      },
       {
         "current": "{\"bytes\":52069,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"af55c782af2a33c17fa1d2a7c2e34c258782bbd71bb1be95aec8f16e7aa0e9d8\"}",
         "previous": "{\"bytes\":50856,\"path\":\"native/windows-arm-full-sdk/checkpoint_inputs.py\",\"sha256\":\"d129fed3125760283e26b0a794d7832d9439f927f98dc01319b3a048e658d6fd\"}"
@@ -1056,11 +1060,15 @@
     ]
   },
   "native/windows-arm-full-sdk/test_compiled_checkpoint.py": {
-    "bytes": 100468,
-    "sha256": "8a4af4d4701589c50e9585486bfdb50603c8a1dd9c2f6727ae59bd518d907c15",
+    "bytes": 101606,
+    "sha256": "3873dc96018eb4be9574f5a2ae22bb8ddd630c0542d8e32d6e50c74da26ad2b6",
     "beforeBytes": 100123,
     "beforeSha256": "0fe9fe5a0eb00573d97f7d3eca42aceecb145864ce8c6f44dfb3ba26142ea2ab",
     "pairs": [
+      {
+        "current": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n        stamp = helper.stamp\n        def info(mode, size):\n            return types.SimpleNamespace(st_mode=mode, st_size=size, st_mtime_ns=1,\n                                         st_dev=2, st_ino=3, st_nlink=4)\n        directory = info(0o40755, 4096)\n        file = info(0o100644, 4096)\n        with patch.object(subject, 'os', types.SimpleNamespace(name='nt')):\n            with subject.archive_stage(helper, 'pack'):\n                self.assertEqual(helper.stamp(directory), [0, 1, 2, 3, 0o40755, 4])\n                self.assertEqual(helper.stamp(directory), helper.stamp(info(0o40755, 0)))\n                self.assertEqual(helper.stamp(file), stamp(file))\n                self.assertNotEqual(helper.stamp(file), helper.stamp(info(0o100644, 0)))\n                changed = info(0o40755, 0)\n                changed.st_ino += 1\n                self.assertNotEqual(helper.stamp(directory), helper.stamp(changed))\n        self.assertIs(helper.stamp, stamp)\n        self.assertEqual(helper.stamp(directory)[0], 4096)\n\n    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n",
+        "previous": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n"
+      },
       {
         "current": "    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n        inventory = helper.inventory\n        stamp = helper.stamp\n        for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):\n            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:\n                source = Path(tmp) / 'input'\n",
         "previous": "    def test_pack_change_distinguishes_path_and_final_inventory_checks(self):\n        helper = subject._helper(self.guard())\n        inventory = helper.inventory\n        for phase in ('path-stat:0', 'inventory:0', 'raw-bytes', 'root-stat', 'generated-state'):\n            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as tmp:\n                source = Path(tmp) / 'input'\n"
@@ -1456,11 +1464,15 @@
     ]
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
-    "bytes": 125250,
-    "sha256": "222876397794f2e2806ac1015ac0e0e0b48fc92f8201c864216471ef1849dc2b",
+    "bytes": 125563,
+    "sha256": "2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    # The helper is private to this operation. Preserve the stamp consumed\n    # by its comparison and restore the original function on all exits.\n    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None\n    last_stamp = None\n\n    def observe(info):\n        nonlocal last_stamp\n        last_stamp = stamp(info)\n        # Windows can report different allocation sizes for the same directory\n        # through enumeration and a path stat. Directories have no tar payload.\n        # Keep all identity fields and the independent final tree inventory.\n        if os.name == 'nt' and stat.S_ISDIR(info.st_mode):\n            last_stamp[0] = 0\n        return last_stamp\n\n    try:\n",
+        "previous": "\n@contextmanager\ndef archive_stage(helper, name, **counts):\n    # The helper is private to this operation. Preserve the exact stat result\n    # consumed by its comparison and restore the original function on all exits.\n    stamp = getattr(helper, 'stamp', None) if name == 'pack' else None\n    last_stamp = None\n\n    def observe(info):\n        nonlocal last_stamp\n        last_stamp = stamp(info)\n        return last_stamp\n\n    try:\n"
+      },
       {
         "current": "    return dict(stage='identity', code='UNKNOWN')\n\n\ndef _pack_change(helper, error, last_stamp=None):\n    \"\"\"Classify only the exact pinned pack predicates, without recording paths or file data.\"\"\"\n    # The helper is hash checked before execution. Do not patch its shared codec\n    # or repeat any reads after a mismatch. Unknown sites remain unclassified.\n",
         "previous": "    return dict(stage='identity', code='UNKNOWN')\n\n\ndef _pack_change(helper, error):\n    \"\"\"Classify only the exact pinned pack predicates, without recording paths or file data.\"\"\"\n    # The helper is hash checked before execution. Do not patch its shared codec\n    # or repeat any reads after a mismatch. Unknown sites remain unclassified.\n"
