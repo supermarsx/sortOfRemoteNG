@@ -356,6 +356,12 @@ class CodecTests(unittest.TestCase):
                 self.assertEqual(caught.exception.pack_change, phase + ':0')
                 self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')
 
+    def test_runner_temp_is_bound_to_the_runner_drive_for_both_checkout_depths(self):
+        from pathlib import PureWindowsPath
+        for repo in ('D:/r', 'D:/a/sortOfRemoteNG/sortOfRemoteNG', 'E:/r'):
+            self.assertEqual(subject._runner_temp(PureWindowsPath(repo)),
+                             PureWindowsPath(repo[:2] + '/a/_temp'))
+
     def test_windows_pack_normalizes_only_directory_payload_size(self):
         helper = subject._helper(self.guard())
         stamp = helper.stamp

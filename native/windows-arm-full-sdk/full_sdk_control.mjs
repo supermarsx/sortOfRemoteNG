@@ -4021,12 +4021,20 @@ function producerInputDigest(rows) {
     ),
   );
 }
+function runnerTempDirectory() {
+  // The runner owns a/_temp for both drive-root and standard checkouts.
+  return path.resolve(
+    CONTROLLER_REPO,
+    path.basename(CONTROLLER_REPO) === "r" ? "../a/_temp" : "../../_temp",
+  );
+}
+
 async function readRestoreHandoff(bootstrap, rows, image, sourceId) {
   bootstrapState(bootstrap);
   const requested = process.env.CEF_FULLSDK_RESTORE_RUN;
   if (requested === "0") return null;
   need(/^[1-9][0-9]{0,19}$/.test(requested ?? ""), "RESTORE_RUN");
-  const temp = path.resolve(CONTROLLER_REPO, "../../_temp");
+  const temp = runnerTempDirectory();
   need(path.resolve(process.env.RUNNER_TEMP ?? "") === temp, "RESTORE_TEMP");
   const directory = path.join(
     temp,
@@ -6218,10 +6226,7 @@ async function publishControllerOutcome(token, seal) {
     typeof file === "string" &&
       path.isAbsolute(file) &&
       path.dirname(file) ===
-        path.join(
-          path.resolve(CONTROLLER_REPO, "../../_temp"),
-          "_runner_file_commands",
-        ) &&
+        path.join(runnerTempDirectory(), "_runner_file_commands") &&
       /^set_output_[a-f0-9-]{36}$/.test(path.basename(file)),
     "RESULT_OUTPUT_PATH",
   );
