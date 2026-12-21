@@ -164,13 +164,13 @@ function Harness({
   );
 }
 
-function mount(
+async function mount(
   connections: Connection[],
   editId?: string,
-): {
+): Promise<{
   onClose: ReturnType<typeof vi.fn>;
   onConnect: ReturnType<typeof vi.fn>;
-} {
+}> {
   fixture.load.mockResolvedValue({
     connections,
     settings: {},
@@ -179,11 +179,15 @@ function mount(
   });
   const onClose = vi.fn();
   const onConnect = vi.fn();
-  render(
-    <ConnectionProvider>
-      <Harness editId={editId} onClose={onClose} onConnect={onConnect} />
-    </ConnectionProvider>,
-  );
+  // The provider loads asynchronously. Flush its update and the editor's
+  // initialization effects before callers can type into the first render.
+  await act(async () => {
+    render(
+      <ConnectionProvider>
+        <Harness editId={editId} onClose={onClose} onConnect={onConnect} />
+      </ConnectionProvider>,
+    );
+  });
   return { onClose, onConnect };
 }
 
@@ -270,7 +274,7 @@ describe(`connection editor responsiveness with ${LIBRARY_SIZE} connections`, ()
 
   it("closes a created connection before its durable write finishes and still confirms it", async () => {
     const stamps = createStamps();
-    const { onClose } = mount(library(LIBRARY_SIZE));
+    const { onClose } = await mount(library(LIBRARY_SIZE));
     onClose.mockImplementation(() => stamps.stamp("closed"));
     fixture.toast.success.mockImplementation(() => stamps.stamp("confirmed"));
     await waitFor(() =>
@@ -316,7 +320,7 @@ describe(`connection editor responsiveness with ${LIBRARY_SIZE} connections`, ()
 
   it("connects with the edited values before the durable write finishes", async () => {
     const stamps = createStamps();
-    const { onConnect } = mount(library(LIBRARY_SIZE), "conn-1234");
+    const { onConnect } = await mount(library(LIBRARY_SIZE), "conn-1234");
     onConnect.mockImplementation(() => stamps.stamp("connected"));
     fixture.save.mockImplementation(async (data) => {
       await realisticSave(data);
@@ -354,7 +358,7 @@ describe(`connection editor responsiveness with ${LIBRARY_SIZE} connections`, ()
 
   it("shows the saved name in the tree immediately and confirms after the durable write", async () => {
     const stamps = createStamps();
-    mount(library(LIBRARY_SIZE), "conn-3");
+    await mount(library(LIBRARY_SIZE), "conn-3");
     fixture.toast.success.mockImplementation(() => stamps.stamp("confirmed"));
     const name = await screen.findByDisplayValue("Server 0003");
     await waitFor(() => expect(rowLabel("conn-3")).toContain("Server 0003"));
@@ -390,13 +394,18 @@ describe("save consistency", () => {
   it("reports a failed background write after an optimistic close and keeps the row", async () => {
     const write = deferred();
     fixture.save.mockReset().mockImplementation(() => write.promise);
-    const { onClose } = mount(small());
+    const { onClose } = await mount(small());
     fireEvent.change(await screen.findByTestId("editor-name"), {
       target: { value: "Unsaved server" },
     });
     fireEvent.change(screen.getByTestId("editor-hostname"), {
       target: { value: "unsaved.example" },
     });
+    expect(screen.getByTestId("editor-name")).toHaveValue("Unsaved server");
+    expect(screen.getByTestId("editor-hostname")).toHaveValue(
+      "unsaved.example",
+    );
+    expect(screen.getByTestId("connection-editor")).toBeValid();
     fireEvent.click(screen.getByTestId("editor-save"));
     // Synchronize on the actual write boundary. Closing must precede even a
     // pending write, and the later rejection must reach the detached caller.
@@ -426,7 +435,7 @@ describe("save consistency", () => {
 
   it("launches Connect with the in-memory edit and still reports a failed durable write", async () => {
     fixture.save.mockReset().mockRejectedValue(new Error("Disk is full"));
-    const { onConnect } = mount(small(), "conn-12");
+    const { onConnect } = await mount(small(), "conn-12");
     fireEvent.change(await screen.findByDisplayValue("Server 0012"), {
       target: { value: "Renamed twelve" },
     });
@@ -451,7 +460,7 @@ describe("save consistency", () => {
       .mockReset()
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValue(undefined);
-    mount(small(), "conn-5");
+    await mount(small(), "conn-5");
     const name = await screen.findByDisplayValue("Server 0005");
     fireEvent.change(name, { target: { value: "First name" } });
     fireEvent.click(screen.getByTestId("editor-save"));
@@ -481,7 +490,7 @@ describe("save consistency", () => {
   });
 
   it("saves then connects immediately with the newest values", async () => {
-    const { onConnect } = mount(small(), "conn-16");
+    const { onConnect } = await mount(small(), "conn-16");
     const name = await screen.findByDisplayValue("Server 0016");
     fireEvent.change(name, { target: { value: "Saved first" } });
     fireEvent.click(screen.getByTestId("editor-save"));
@@ -509,7 +518,7 @@ describe("save consistency", () => {
   it("updates the tree label, icon and folder as soon as Save is clicked", async () => {
     const first = deferred();
     fixture.save.mockReset().mockImplementationOnce(() => first.promise);
-    mount(small(), "conn-17");
+    await mount(small(), "conn-17");
     const name = await screen.findByDisplayValue("Server 0017");
     // conn-17 starts inside collapsed folder conn-7, so it has no tree row.
     await waitFor(() => expect(rowLabel("conn-7")).toContain("Server 0007"));
@@ -547,7 +556,7 @@ describe("save consistency", () => {
   });
 
   it("queues a save behind a cloud-sync capture instead of dropping it", async () => {
-    mount(small(), "conn-18");
+    await mount(small(), "conn-18");
     const name = await screen.findByDisplayValue("Server 0018");
     await waitFor(() => expect(rowLabel("conn-8")).toContain("Server 0008"));
     let release!: () => Promise<void>;
