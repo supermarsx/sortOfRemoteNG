@@ -368,6 +368,36 @@ class CheckpointInputTests(unittest.TestCase):
         self.assertEqual((shown['stage'], shown['code'], shown['relativeName'], shown['paths']),
                          ('sidecar-record', 'SIDECAR_REGULAR', 'llvm/alias', 4))
 
+    def test_host_bytecode_is_seal_only_and_source_is_still_verified(self):
+        cache = self.root / subject.HOST_PYTHON_LIB / 'encodings/__pycache__'
+        cache.mkdir(parents=True)
+        module = cache.parent / '__init__.py'
+        module.write_bytes(b'original')
+        bytecode = cache / '__init__.cpython-311.pyc'
+        bytecode.write_bytes(b'generated')
+        pin = self.record()
+        self.assertNotIn(b'__pycache__', (self.root / subject.SIDECAR).read_bytes())
+        with self.assertRaisesRegex(ValueError, 'HOST_CACHE'):
+            self.apply(pin)
+        bytecode.unlink()
+        cache.rmdir()
+        self.assertTrue(self.apply(pin)['timestampsApplied'])
+        module.write_bytes(b'modified')
+        with self.assertRaisesRegex(ValueError, 'BYTES'):
+            self.apply(pin)
+
+    def test_host_cache_rejects_unexpected_payloads_and_missing_module(self):
+        cache = self.root / subject.HOST_PYTHON_LIB / '__pycache__'
+        cache.mkdir(parents=True)
+        for name in ('os.exe', 'os.cpython-311.pyc', 'nested'):
+            with self.subTest(name=name):
+                item = cache / name
+                item.write_bytes(b'payload')
+                with self.assertRaisesRegex(ValueError, 'HOST_CACHE'):
+                    self.record()
+                item.unlink()
+                (self.root / subject.SIDECAR).unlink(missing_ok=True)
+
     def test_chromium_bidi_npm_bin_shims_are_excluded_but_everything_else_stays_strict(self):
         bin_dir = self.root / subject.BIDI_BIN
         bin_dir.mkdir(parents=True)
