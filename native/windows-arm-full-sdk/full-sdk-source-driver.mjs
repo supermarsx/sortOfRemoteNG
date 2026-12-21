@@ -3285,7 +3285,7 @@ const PRIVATE_ROLES = Object.freeze([
   "qual-link-probe",
 ]);
 const PRIVATE_ROOT =
-  /^[A-Z]:\/a\/(?:s\/r|sortOfRemoteNG\/sortOfRemoteNG)\/\.artifacts\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+  /^[A-Z]:\/(?:r|a\/sortOfRemoteNG\/sortOfRemoteNG)\/\.artifacts\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const hash = (raw) => createHash("sha256").update(raw).digest("hex");
 
 export function requirePrivateScope(context) {

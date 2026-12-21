@@ -69,9 +69,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)
           if ($runnerRoot -cnotmatch '^[A-Z]:\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }
-          $shortParent = Join-Path $runnerRoot 's'
-          New-Item -ItemType Directory -Path $shortParent | Out-Null
-          $shortCheckout = Join-Path $shortParent 'r'
+          # clang-tblgen uses legacy Win32 paths for the host DXC dependency files.
+          $shortCheckout = Join-Path (Split-Path -Parent $runnerRoot) 'r'
+          if (Test-Path -LiteralPath $shortCheckout) { throw 'FULL_SDK_CHECKOUT_EXISTS' }
           git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "path=$shortCheckout" >> $env:GITHUB_OUTPUT
