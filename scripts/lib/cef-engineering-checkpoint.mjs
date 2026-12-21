@@ -4042,7 +4042,7 @@ function macCensusClient(
         () => {
           if (!joined) child.kill("SIGKILL");
         },
-        Math.max(1, Math.min(1000, end - performance.now() - 100)),
+        Math.max(1, Math.min(5000, end - performance.now() - 100)),
       );
       try {
         const result = await compileWithin(() => closed, end);

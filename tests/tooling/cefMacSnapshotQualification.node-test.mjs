@@ -1,4 +1,7 @@
-import { beforeReader } from "./helpers/cefWindowsReaderHistory.mjs";
+import {
+  beforeReader,
+  beforeReaderFile,
+} from "./helpers/cefWindowsReaderHistory.mjs";
 import {
   beforeMacImageFileForHistory,
   inverseMacImageFile,
@@ -72,7 +75,7 @@ test("Mac runner change pins the entire producer and restores the prior Git blob
       execFileSync("git", ["show", ref + ":" + spec.path], {
         windowsHide: true,
       });
-    const bytes = read("HEAD");
+    const bytes = beforeReaderFile(read("HEAD"), spec.path);
     assert.deepEqual(inverseMacImageFile(bytes, spec.path), read(change.base));
     bytes[0] ^= 1;
     assert.throws(() => inverseMacImageFile(bytes, spec.path));

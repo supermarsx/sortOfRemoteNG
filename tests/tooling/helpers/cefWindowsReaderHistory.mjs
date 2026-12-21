@@ -5,6 +5,17 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
 const specs = {
+  "scripts/lib/cef-engineering-checkpoint.mjs": {
+    current: "132ab595efe14acfdfd4770efa54e4590e129eeefd2a32fae52d95ac2aee4b9b",
+    previous:
+      "77923c6229c9501b14748fe02d09f258bec7a94b66af0b9324132cea8767668f",
+    pairs: [
+      [
+        "Math.min(5000, end - performance.now() - 100)",
+        "Math.min(1000, end - performance.now() - 100)",
+      ],
+    ],
+  },
   "scripts/browser-app-build.mjs": {
     current: "9cee73df891501f78aa727b34f879943d5a0d84576aa8e343489471d5c9f6384",
     previous:
@@ -125,7 +136,7 @@ const specs = {
   },
 };
 export const WINDOWS_READER_PRODUCER =
-  "859a438104608507a4c2bdca1def0f28dcb2a5a7fd0e6498455607f5000f2f56";
+  "6d40fafd9395906eee032b79eefd34d0991687d79c2576456cbe15ddfbbe300a";
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");

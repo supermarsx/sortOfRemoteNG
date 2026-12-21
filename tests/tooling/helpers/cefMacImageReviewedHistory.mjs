@@ -123,10 +123,14 @@ export function beforeMacImageRowsForHistory(rows, root) {
       raw.subarray(offset, end).toString(),
     );
     assert(matched);
-    assert.equal(matched[1], spec.after.blob);
+
     const bytes = Number(matched[2]);
     offset = end + 1;
-    inverseMacImageFile(raw.subarray(offset, offset + bytes), spec.path);
+    const head = raw.subarray(offset, offset + bytes);
+    assert.equal(blob(head), matched[1]);
+    const reviewed = beforeReaderFile(head, spec.path);
+    assert.equal(blob(reviewed), spec.after.blob);
+    inverseMacImageFile(reviewed, spec.path);
     offset += bytes;
     assert.equal(raw[offset++], 10);
   }

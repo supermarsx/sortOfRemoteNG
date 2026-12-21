@@ -8692,6 +8692,40 @@ test("compile first-failure diagnostics retain tagged monitor facts and never re
   );
   assert.doesNotMatch(state.diagnostic, /secret monitor/);
 });
+test("Mac census allows a slow clean exit after EOF within the cleanup lease", async () => {
+  const child = new EventEmitter();
+  child.pid = 501;
+  child.stdin = new PassThrough();
+  child.stdout = new PassThrough();
+  child.stderr = new PassThrough();
+  let killed = false;
+  child.kill = () => {
+    killed = true;
+    child.emit("close", null, "SIGKILL");
+    return true;
+  };
+  child.unref = () => {};
+  const client = createMacCensusProofClient(child, {
+    deadline: performance.now() + 8000,
+  });
+  child.stdout.write(
+    JSON.stringify({
+      kind: "mac-census-proof-ready",
+      abi: {},
+      oracleSha256: "a".repeat(64),
+      productionAdmitted: false,
+    }) + "\n",
+  );
+  await client.ready;
+  child.stdin.once("finish", () => {
+    setTimeout(() => child.emit("close", 0, null), 1250);
+  });
+  const result = await client.close();
+  assert.equal(result.joined, true);
+  assert.equal(result.code, 0);
+  assert.equal(killed, false);
+});
+
 test("compile first-failure diagnostics expose only the actual closed census code and exit through the private session observer", async () => {
   const child = new EventEmitter();
   child.pid = 501;
