@@ -312,11 +312,43 @@
     ]
   },
   "native/windows-arm-full-sdk/full_sdk_control.mjs": {
-    "bytes": 199564,
-    "sha256": "a17a0a3b8a3b849ec34cd16bb59ede0a8961247d388b5b771199fbccb70e5295",
+    "bytes": 201899,
+    "sha256": "e67289ebe3970a9c4a29292ab005ac819eeb021633e3c7ee52547d6bb6c83ab7",
     "beforeBytes": 199390,
     "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
     "pairs": [
+      {
+        "current": "}\n// BEGIN OWNED SISO METADATA CACHE PRECISION\n// Cache DATA only. The nine live metadata identities and raw pins never change.\nfunction metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {\n  const deny = (ok, code) => need(ok, \"SOURCE_SISO_CACHE_\" + code);\n  deny(\n    Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,\n",
+        "previous": "}\n// BEGIN OWNED SISO METADATA CACHE PRECISION\n// Cache DATA only. The nine live metadata identities and raw pins never change.\nfunction metadataSisoCacheData(raw, root, records, fence) {\n  const deny = (ok, code) => need(ok, \"SOURCE_SISO_CACHE_\" + code);\n  deny(\n    Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,\n"
+      },
+      {
+        "current": "      row,\n      time,\n    });\n  }\n  if (moduleMap) {\n    const { row, time } = moduleMap;\n    deny(\n      row.relative === out + \"gen/build/modules/module.modulemap\" &&\n        typeof time === \"bigint\" &&\n        time > 0n &&\n        time % 100n === 0n &&\n        time < 9223372036854775808n,\n      \"MODULE_MAP\",\n    );\n    expected.set(\n      path.join(root, row.relative).replaceAll(\"\\\\\", \"/\"),\n      moduleMap,\n    );\n  }\n  deny(\n    raw.subarray(0, 9).equals(Buffer.from(\"28b52ffd2000010000\", \"hex\")) &&\n",
+        "previous": "      row,\n      time,\n    });\n  }\n  deny(\n    raw.subarray(0, 9).equals(Buffer.from(\"28b52ffd2000010000\", \"hex\")) &&\n"
+      },
+      {
+        "current": "        \"CONTENT_PIN\",\n      );\n      deny(\n        target === moduleMap\n          ? time.value / 100n ===\n              BigInt(target.row.identity.split(\":\")[6]) / 100n &&\n              time.value >= target.time\n          : time.value / 100n === target.time / 100n &&\n              time.value >= target.time,\n        \"TIME_DELTA\",\n      );\n      matched.add(file);\n",
+        "previous": "        \"CONTENT_PIN\",\n      );\n      deny(\n        time.value / 100n === target.time / 100n && time.value >= target.time,\n        \"TIME_DELTA\",\n      );\n      matched.add(file);\n"
+      },
+      {
+        "current": "      for (const x of fields(field.value, { 1: 2, 2: 0 }))\n        if (x.number === 1) text(x.value);\n  }\n  deny(matched.size === expected.size, \"METADATA_MISSING\");\n  fence();\n  if (changes.length === 0) return { raw, changes, entries };\n  const header = Buffer.from(raw.subarray(0, 17 + indexLength)),\n",
+        "previous": "      for (const x of fields(field.value, { 1: 2, 2: 0 }))\n        if (x.number === 1) text(x.value);\n  }\n  deny(matched.size === 3, \"METADATA_MISSING\");\n  fence();\n  if (changes.length === 0) return { raw, changes, entries };\n  const header = Buffer.from(raw.subarray(0, 17 + indexLength)),\n"
+      },
+      {
+        "current": "  deny(result.length <= 67108864, \"OUTPUT_BOUND\");\n  return { raw: result, changes, entries };\n}\n// The metadata-only Siso invocation can regenerate this module map before\n// the engine restores source timestamps. Match its cached file time to the\n// identical sealed bytes. Leave command hashes and build times untouched.\nasync function restoredModuleMap(token, recordPin) {\n  const prefix = \"full-sdk-checkpoint-import/\";\n  const record = parseRecord(\n    await heldOperationFile(\n      token,\n      prefix + \"checkpoint.json\",\n      2 * 1024 ** 2,\n      recordPin,\n    ),\n  );\n  const inventory = parseRecord(\n    await heldOperationFile(\n      token,\n      prefix + \"inventory.json\",\n      128 * 1024 ** 2,\n      record.outArchive.inventory,\n    ),\n  );\n  const name = \"gen/build/modules/module.modulemap\";\n  const entries = inventory.entries.filter((row) => row.path === name);\n  const files = inventory.files.filter((row) => row.path === name);\n  if (!entries.length && !files.length) return null;\n  need(\n    entries.length === 1 && files.length === 1 && entries[0].kind === \"file\",\n    \"MODULE_MAP_INVENTORY\",\n  );\n  const relative = \"source-checkout/src/out/Release_GN_arm64/\" + name;\n  const maximum = 8 * 1024 ** 2;\n  const { identity, pin } = await heldOperationFile(token, relative, maximum);\n  const [size, nanos] = entries[0].stamp;\n  if (pin.bytes !== size || pin.sha256 !== files[0].sha256) return null;\n  return { row: { relative, maximum, identity, pin }, time: BigInt(nanos) };\n}\n\nasync function normalizeMetadataSisoCache(token, records, moduleMap = null) {\n  const state = operationState(token);\n  need(\n    state.creationJoined &&\n",
+        "previous": "  deny(result.length <= 67108864, \"OUTPUT_BOUND\");\n  return { raw: result, changes, entries };\n}\nasync function normalizeMetadataSisoCache(token, records) {\n  const state = operationState(token);\n  need(\n    state.creationJoined &&\n"
+      },
+      {
+        "current": "  );\n  const relative = \"source-checkout/src/out/Release_GN_arm64/.siso_fs_state\";\n  const original = await heldOperationFile(token, relative, 67108864);\n  const result = metadataSisoCacheData(\n    original.raw,\n    state.root,\n    records,\n    () => operationState(token),\n    moduleMap,\n  );\n  const recheck = async () => {\n    for (const row of moduleMap ? [...records, moduleMap.row] : records) {\n      const actual = await heldOperationFile(\n        token,\n        row.relative,\n",
+        "previous": "  );\n  const relative = \"source-checkout/src/out/Release_GN_arm64/.siso_fs_state\";\n  const original = await heldOperationFile(token, relative, 67108864);\n  const result = metadataSisoCacheData(original.raw, state.root, records, () =>\n    operationState(token),\n  );\n  const recheck = async () => {\n    for (const row of records) {\n      const actual = await heldOperationFile(\n        token,\n        row.relative,\n"
+      },
+      {
+        "current": "      state.pendingWriters === 0,\n    \"SOURCE_METADATA_FD_JOIN\",\n  );\n  const restorePin = bootstrapState(state.bootstrap).restoreRecordPin;\n  const moduleMap = restorePin\n    ? await restoredModuleMap(token, restorePin)\n    : null;\n  await normalizeMetadataSisoCache(token, records, moduleMap);\n  const matchedExpectedDefaults = expectedDefaultsFact(\n    state,\n    projected,\n",
+        "previous": "      state.pendingWriters === 0,\n    \"SOURCE_METADATA_FD_JOIN\",\n  );\n  await normalizeMetadataSisoCache(token, records);\n  const matchedExpectedDefaults = expectedDefaultsFact(\n    state,\n    projected,\n"
+      },
+      {
+        "current": "      \"RESTORE_PIN\",\n    );\n  }\n  bootstrapState(bootstrap).restoreRecordPin = Object.freeze({\n    ...ready.record,\n  });\n  return Object.freeze({\n    runId: ready.priorRunId,\n    attempt: ready.priorAttempt,\n",
+        "previous": "      \"RESTORE_PIN\",\n    );\n  }\n  bootstrapState(bootstrap);\n  return Object.freeze({\n    runId: ready.priorRunId,\n    attempt: ready.priorAttempt,\n"
+      },
       {
         "current": "    ),\n  );\n}\nfunction runnerTempDirectory() {\n  // The runner owns a/_temp for both drive-root and standard checkouts.\n  return path.resolve(\n    CONTROLLER_REPO,\n    path.basename(CONTROLLER_REPO) === \"r\" ? \"../a/_temp\" : \"../../_temp\",\n  );\n}\n\nasync function readRestoreHandoff(bootstrap, rows, image, sourceId) {\n  bootstrapState(bootstrap);\n  const requested = process.env.CEF_FULLSDK_RESTORE_RUN;\n  if (requested === \"0\") return null;\n  need(/^[1-9][0-9]{0,19}$/.test(requested ?? \"\"), \"RESTORE_RUN\");\n  const temp = runnerTempDirectory();\n  need(path.resolve(process.env.RUNNER_TEMP ?? \"\") === temp, \"RESTORE_TEMP\");\n  const directory = path.join(\n    temp,\n",
         "previous": "    ),\n  );\n}\nasync function readRestoreHandoff(bootstrap, rows, image, sourceId) {\n  bootstrapState(bootstrap);\n  const requested = process.env.CEF_FULLSDK_RESTORE_RUN;\n  if (requested === \"0\") return null;\n  need(/^[1-9][0-9]{0,19}$/.test(requested ?? \"\"), \"RESTORE_RUN\");\n  const temp = path.resolve(CONTROLLER_REPO, \"../../_temp\");\n  need(path.resolve(process.env.RUNNER_TEMP ?? \"\") === temp, \"RESTORE_TEMP\");\n  const directory = path.join(\n    temp,\n"
@@ -905,10 +937,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "35129e8d82126bd30a0f4bf2086574af6b245236ad58797db5eed672414c8650",
+    "sha256": "0d7a00295cd4d710af505634b5b491b90212c818cb4aabbadbbd3e11613ce5ed",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":201899,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"e67289ebe3970a9c4a29292ab005ac819eeb021633e3c7ee52547d6bb6c83ab7\"}",
+        "previous": "{\"bytes\":199564,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"a17a0a3b8a3b849ec34cd16bb59ede0a8961247d388b5b771199fbccb70e5295\"}"
+      },
       {
         "current": "{\"bytes\":127603,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"d764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a\"}",
         "previous": "{\"bytes\":125827,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef\"}"
