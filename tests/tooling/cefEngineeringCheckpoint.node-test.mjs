@@ -6108,6 +6108,85 @@ function archiveFactory(declaration, spawnChild, clock = {}) {
     clock.performance ?? performance,
   );
 }
+test("only Mac checkpoint output pack and restore receive the extended archive budget", async () => {
+  const declaration = archiveDeclaration(
+    await readFile(
+      path.join(ROOT, "scripts/lib/cef-engineering-checkpoint.mjs"),
+      "utf8",
+    ),
+  );
+  const file = path.resolve("fixture");
+  for (const platform of ["darwin", "linux"]) {
+    const calls = [];
+    const run = archiveFactory(
+      declaration.replaceAll("process.platform", JSON.stringify(platform)),
+      (_python, argv) => {
+        calls.push(argv);
+        const child = new EventEmitter();
+        child.pid = 123;
+        child.stdout = new PassThrough();
+        child.stderr = new PassThrough();
+        child.kill = () => assert.fail("Unexpected timeout");
+        setImmediate(() => {
+          child.stdout.end(JSON.stringify({ complete: true }));
+          child.stderr.end();
+          child.emit("exit", 0);
+          child.emit("close", 0);
+        });
+        return child;
+      },
+    );
+    for (const mode of ["pack", "restore"]) {
+      const args = [
+        mode,
+        "--input",
+        file,
+        "--output",
+        file,
+        ...(mode === "restore" ? ["--manifest", file] : []),
+        "--generated-links",
+        file,
+      ];
+      await run(file, file, args);
+      assert.deepEqual(
+        calls.at(-1).slice(-2),
+        platform === "darwin"
+          ? ["--seconds", "1790"]
+          : ["--generated-links", file],
+      );
+      await assert.rejects(
+        run(file, file, args, { timeout: 1800001 }),
+        /Verified archive tool/,
+      );
+      await assert.rejects(
+        run(file, file, args.slice(0, -2), { timeout: 600001 }),
+        /Verified archive tool/,
+      );
+    }
+  }
+  execFileSync("python", [
+    "-I",
+    "-B",
+    "-c",
+    `
+import importlib.util,sys
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('archive',sys.argv[1])
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+links={'sdk/xcode_links/'+name:str(m.Path.cwd()/name) for name in ('MacOSX.sdk','MacOSX.platform','XcodeDefault.xctoolchain')}
+class Reached(Exception):pass
+for fn,args in [(m.pack,('input','output')),(m.restore,('bundle','target',{}))]:
+ for platform,recipe,seconds,admitted in [('darwin',links,1790,True),('darwin',links,1801,False),('darwin',{},601,False),('linux',links,601,False)]:
+  with patch.object(sys,'platform',platform),patch.object(m,'safe',side_effect=Reached):
+   try:fn(*args,seconds=seconds,generated_links=recipe)
+   except Reached:assert admitted
+   except m.CheckpointError as error:assert not admitted and str(error)=='deadline-bound'
+   else:raise AssertionError()
+`,
+    path.join(ROOT, "scripts/lib/cef-checkpoint-archive.py"),
+  ]);
+});
+
 test("archiveCommand actual baseline overflow and timeout callbacks reproduce missing stopGroup without starting a process", async () => {
   assert.equal(sha(ARCHIVE_COMMAND_BEFORE), ARCHIVE_COMMAND_BEFORE_SHA256);
   for (const mode of ["overflow", "timeout"]) {

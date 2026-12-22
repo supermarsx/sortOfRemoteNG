@@ -1,0 +1,26 @@
+{
+  "current": "aaa087de54d893fda5ce0f246fe9d0f4c2890fbd0d446f32b3f5e6804028c9f7",
+  "previous": "d2fc2b2a1bc92a98367336a5c7c9aa04b0c0fa5d94bb6a285d78a1b8a75709d6",
+  "pairs": [
+    [
+      "from pathlib import Path\nimport stat\nimport sys\nimport tarfile\nimport time\n",
+      "from pathlib import Path\nimport stat\nimport tarfile\nimport time\n"
+    ],
+    [
+      "\n# Owned-source metadata walks and hashes the whole fetched tree (Chromium,\n# sysroots, toolchains). Only native Mac output archives with a validated\n# Xcode link recipe have a separate limit for pack and restore.\nMAC_OUTPUT_SECONDS = 1800\nSOURCE_LINUX_SECONDS = 2400\nSOURCE_MAC_SECONDS = 7200\n",
+      "\n# Owned-source metadata walks and hashes the whole fetched tree (Chromium,\n# sysroots, toolchains); only source modes use the longer bound. Pack, restore,\n# seal and external observation keep 600 seconds.\nSOURCE_LINUX_SECONDS = 2400\nSOURCE_MAC_SECONDS = 7200\n"
+    ],
+    [
+      "class Budget:\n    def __init__(self, seconds, maximum=600):\n        require(maximum in (600, SOURCE_LINUX_SECONDS, SOURCE_MAC_SECONDS, MAC_OUTPUT_SECONDS) and isinstance(seconds, int) and 0 < seconds <= maximum,\n                'deadline-bound')\n        self.seconds = seconds\n",
+      "class Budget:\n    def __init__(self, seconds, maximum=600):\n        require(maximum in (600, SOURCE_LINUX_SECONDS, SOURCE_MAC_SECONDS) and isinstance(seconds, int) and 0 < seconds <= maximum,\n                'deadline-bound')\n        self.seconds = seconds\n"
+    ],
+    [
+      "\ndef pack(source, output, seconds=600, cap=MAX_BYTES, chunk_size=CHUNK_BYTES, generated_links=None):\n    generated_links = link_recipe(generated_links or {})\n    budget = Budget(seconds, MAC_OUTPUT_SECONDS if sys.platform == 'darwin' and generated_links else 600)\n    source = safe(source)\n    output = Path(os.path.abspath(output))\n",
+      "\ndef pack(source, output, seconds=600, cap=MAX_BYTES, chunk_size=CHUNK_BYTES, generated_links=None):\n    generated_links = generated_links or {}\n    budget = Budget(seconds)\n    source = safe(source)\n    output = Path(os.path.abspath(output))\n"
+    ],
+    [
+      "def restore(bundle, destination, manifest, seconds=600, generated_links=None):\n    generated_links = link_recipe(generated_links or {})\n    budget = Budget(seconds, MAC_OUTPUT_SECONDS if sys.platform == 'darwin' and generated_links else 600)\n    bundle = safe(bundle)\n    destination = Path(os.path.abspath(destination))\n",
+      "def restore(bundle, destination, manifest, seconds=600, generated_links=None):\n    generated_links = link_recipe(generated_links or {})\n    budget = Budget(seconds)\n    bundle = safe(bundle)\n    destination = Path(os.path.abspath(destination))\n"
+    ]
+  ]
+}

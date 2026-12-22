@@ -24,6 +24,16 @@ _REUSE = json.loads((_HERE / 'mac_source_reuse_inverse.json').read_text(encoding
 def before_avf_compatibility(raw, filename):
     """Closed whole-file test DATA rewind of the AVFoundation source-scope layer."""
     import json as _json
+    if filename == 'scripts/lib/cef-checkpoint-archive.py':
+        spec = json.loads((_HERE / 'mac_output_budget_inverse.json').read_text(encoding='utf-8'))
+        value = raw.encode() if isinstance(raw, str) else raw
+        if hashlib.sha256(value).hexdigest() == spec['current']:
+            assert spec['current'] == 'aaa087de54d893fda5ce0f246fe9d0f4c2890fbd0d446f32b3f5e6804028c9f7'
+            for current, previous in spec['pairs']:
+                assert value.count(current.encode()) == 1
+                value = value.replace(current.encode(), previous.encode())
+            assert hashlib.sha256(value).hexdigest() == 'd2fc2b2a1bc92a98367336a5c7c9aa04b0c0fa5d94bb6a285d78a1b8a75709d6'
+            raw = value.decode() if isinstance(raw, str) else value
     image_raw = (_HERE / 'mac_image_inverse.json').read_bytes()
     assert len(image_raw) == 72144 and hashlib.sha256(image_raw).hexdigest() == '100f32322a264f761bae3f425a5933dc332c725aa1d110b72ce16ea89a19c24f'
     image = _json.loads(image_raw)

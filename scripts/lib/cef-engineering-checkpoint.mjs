@@ -46,9 +46,12 @@ export const LIMITS = Object.freeze({
   metadata: 128 * 1024 ** 2,
   seal: 1024 ** 2,
   archiveMs: 600_000,
+  // Native Mac output trees exceed 160k entries. Keep time for upload within
+  // the existing one-hour post-compile reserve and the five-hour job limit.
+  macOutputArchiveMs: 1_800_000,
   // Linux owned-source metadata only (record/apply/verify without a Mac
   // platform policy): it hashes the whole fetched tree. Pack, restore and
-  // external observation keep archiveMs.
+  // external observation on Linux keep archiveMs.
   linuxSourceMetadataMs: 2_400_000,
   // Mac owned-source record/apply/verify walk the complete fetched tree (and hash
   // what the stat cache cannot vouch for). Measured on hosted runners: one walk is
@@ -2442,8 +2445,26 @@ export async function archiveCommand(
   python,
   helper,
   args,
-  { timeout = LIMITS.archiveMs, observeFailure } = {},
+  { timeout, observeFailure } = {},
 ) {
+  const macOutput =
+    process.platform === "darwin" &&
+    Array.isArray(args) &&
+    ((args[0] === "pack" && args.length === 7) ||
+      (args[0] === "restore" &&
+        args.length === 9 &&
+        args[5] === "--manifest")) &&
+    args[1] === "--input" &&
+    args[3] === "--output" &&
+    args.at(-2) === "--generated-links" &&
+    args.every(
+      (value, i) =>
+        i % 2 === 1 ||
+        i === 0 ||
+        (typeof value === "string" && path.isAbsolute(value)),
+    );
+  const archiveLimit = macOutput ? LIMITS.macOutputArchiveMs : LIMITS.archiveMs;
+  if (timeout === undefined) timeout = archiveLimit;
   let macSourceHostFacts = false;
   if (
     Array.isArray(args) &&
@@ -2491,7 +2512,7 @@ export async function archiveCommand(
           ? macSourceHostFacts
             ? LIMITS.macSourceMetadataMs
             : LIMITS.linuxSourceMetadataMs
-          : LIMITS.archiveMs),
+          : archiveLimit),
     "Verified archive tool required",
   );
   return new Promise((resolve, reject) => {
@@ -2639,6 +2660,9 @@ export async function archiveCommand(
           ...(args[0] === "mac-python-package-observe" ? ["-S"] : []),
           helper,
           ...args,
+          ...(macOutput && timeout > LIMITS.archiveMs
+            ? ["--seconds", String(Math.floor(timeout / 1000) - 10)]
+            : []),
         ],
         {
           shell: false,

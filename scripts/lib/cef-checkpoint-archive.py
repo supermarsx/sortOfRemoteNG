@@ -11,6 +11,7 @@ import posixpath
 import re
 from pathlib import Path
 import stat
+import sys
 import tarfile
 import time
 import unicodedata
@@ -915,8 +916,9 @@ def opened_identity_matches(expected, opened):
 
 
 # Owned-source metadata walks and hashes the whole fetched tree (Chromium,
-# sysroots, toolchains); only source modes use the longer bound. Pack, restore,
-# seal and external observation keep 600 seconds.
+# sysroots, toolchains). Only native Mac output archives with a validated
+# Xcode link recipe have a separate limit for pack and restore.
+MAC_OUTPUT_SECONDS = 1800
 SOURCE_LINUX_SECONDS = 2400
 SOURCE_MAC_SECONDS = 7200
 SOURCE_HASH_WORKERS = max(1, min(os.cpu_count() or 4, 8))
@@ -927,7 +929,7 @@ SOURCE_LINUX_HASH_WORKERS = max(1, min(2 * (os.cpu_count() or 4), 8))
 
 class Budget:
     def __init__(self, seconds, maximum=600):
-        require(maximum in (600, SOURCE_LINUX_SECONDS, SOURCE_MAC_SECONDS) and isinstance(seconds, int) and 0 < seconds <= maximum,
+        require(maximum in (600, SOURCE_LINUX_SECONDS, SOURCE_MAC_SECONDS, MAC_OUTPUT_SECONDS) and isinstance(seconds, int) and 0 < seconds <= maximum,
                 'deadline-bound')
         self.seconds = seconds
         self.end = time.monotonic() + seconds
@@ -1670,8 +1672,8 @@ def metadata(root, name, value, source=False, owned_sidecar=False):
 
 
 def pack(source, output, seconds=600, cap=MAX_BYTES, chunk_size=CHUNK_BYTES, generated_links=None):
-    generated_links = generated_links or {}
-    budget = Budget(seconds)
+    generated_links = link_recipe(generated_links or {})
+    budget = Budget(seconds, MAC_OUTPUT_SECONDS if sys.platform == 'darwin' and generated_links else 600)
     source = safe(source)
     output = Path(os.path.abspath(output))
     safe(output.parent)
@@ -1773,7 +1775,7 @@ class BoundedDecoded:
 
 def restore(bundle, destination, manifest, seconds=600, generated_links=None):
     generated_links = link_recipe(generated_links or {})
-    budget = Budget(seconds)
+    budget = Budget(seconds, MAC_OUTPUT_SECONDS if sys.platform == 'darwin' and generated_links else 600)
     bundle = safe(bundle)
     destination = Path(os.path.abspath(destination))
     safe(destination.parent)

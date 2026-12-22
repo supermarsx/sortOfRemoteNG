@@ -1,15 +1,41 @@
 // Test-only rewind to the complete producer used by the Mac SDK builds.
 // Neither runtime admission nor checkpoint restoration imports this helper.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
 const specs = {
+  "scripts/lib/cef-checkpoint-archive.py": JSON.parse(
+    readFileSync(
+      new URL(
+        "../../fixtures/cef/mac_output_budget_inverse.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ),
   "scripts/lib/cef-engineering-checkpoint.mjs": {
-    current: "132ab595efe14acfdfd4770efa54e4590e129eeefd2a32fae52d95ac2aee4b9b",
+    current: "681e6bb5e45dba44df85ab4dc8053e5076ca59739790d6ae0d55f0b8abc6d5ca",
     previous:
       "77923c6229c9501b14748fe02d09f258bec7a94b66af0b9324132cea8767668f",
     pairs: [
+      [
+        "  seal: 1024 ** 2,\n  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the five-hour job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n  // platform policy): it hashes the whole fetched tree. Pack, restore and\n  // external observation on Linux keep archiveMs.\n  linuxSourceMetadataMs: 2_400_000,\n  // Mac owned-source record/apply/verify walk the complete fetched tree (and hash\n",
+        "  seal: 1024 ** 2,\n  archiveMs: 600_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n  // platform policy): it hashes the whole fetched tree. Pack, restore and\n  // external observation keep archiveMs.\n  linuxSourceMetadataMs: 2_400_000,\n  // Mac owned-source record/apply/verify walk the complete fetched tree (and hash\n",
+      ],
+      [
+        '  helper,\n  args,\n  { timeout, observeFailure } = {},\n) {\n  const macOutput =\n    process.platform === "darwin" &&\n    Array.isArray(args) &&\n    ((args[0] === "pack" && args.length === 7) ||\n      (args[0] === "restore" &&\n        args.length === 9 &&\n        args[5] === "--manifest")) &&\n    args[1] === "--input" &&\n    args[3] === "--output" &&\n    args.at(-2) === "--generated-links" &&\n    args.every(\n      (value, i) =>\n        i % 2 === 1 ||\n        i === 0 ||\n        (typeof value === "string" && path.isAbsolute(value)),\n    );\n  const archiveLimit = macOutput ? LIMITS.macOutputArchiveMs : LIMITS.archiveMs;\n  if (timeout === undefined) timeout = archiveLimit;\n  let macSourceHostFacts = false;\n  if (\n',
+        "  helper,\n  args,\n  { timeout = LIMITS.archiveMs, observeFailure } = {},\n) {\n  let macSourceHostFacts = false;\n  if (\n",
+      ],
+      [
+        '            ? LIMITS.macSourceMetadataMs\n            : LIMITS.linuxSourceMetadataMs\n          : archiveLimit),\n    "Verified archive tool required",\n  );\n',
+        '            ? LIMITS.macSourceMetadataMs\n            : LIMITS.linuxSourceMetadataMs\n          : LIMITS.archiveMs),\n    "Verified archive tool required",\n  );\n',
+      ],
+      [
+        '          helper,\n          ...args,\n          ...(macOutput && timeout > LIMITS.archiveMs\n            ? ["--seconds", String(Math.floor(timeout / 1000) - 10)]\n            : []),\n        ],\n        {\n',
+        "          helper,\n          ...args,\n        ],\n        {\n",
+      ],
       [
         "Math.min(5000, end - performance.now() - 100)",
         "Math.min(1000, end - performance.now() - 100)",
@@ -136,7 +162,7 @@ const specs = {
   },
 };
 export const WINDOWS_READER_PRODUCER =
-  "6d40fafd9395906eee032b79eefd34d0991687d79c2576456cbe15ddfbbe300a";
+  "6784998d3d9d7fb1c8b76352c18903c5bc94b1ab578272d40221d23f39ffff29";
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");
