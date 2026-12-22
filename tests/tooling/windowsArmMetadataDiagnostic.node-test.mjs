@@ -51,6 +51,8 @@ const functions = [
   "captureSourceMetadataFailure",
   "recheckSourceMetadata",
   "startupFailureReport",
+  "parseRecord",
+  "restoredModuleMap",
   "metadataSisoCacheData",
   "normalizeMetadataSisoCache",
 ];
@@ -343,7 +345,7 @@ async function fixture(t, brokenDiagnostic = false, canonicalTimes = false) {
     "zstdCompressSync",
     "zlibConstants",
     actual +
-      "\nreturn {heldOperationFile,recheckSourceMetadata,captureSourceMetadataFailure,startupFailureReport,fail,metadataSisoCacheData,normalizeMetadataSisoCache};",
+      "\nreturn {heldOperationFile,recheckSourceMetadata,captureSourceMetadataFailure,startupFailureReport,fail,restoredModuleMap,metadataSisoCacheData,normalizeMetadataSisoCache};",
   )(
     fs,
     path,
@@ -725,4 +727,71 @@ test("whole Siso cache DATA bridge retains old controller Q and lexical test and
       ts.isFunctionDeclaration(x) && x.name?.text === "recheckSourceMetadata",
   );
   assert.equal(guard.getText(capAst), oldGuard.getText(oldAst));
+});
+
+test("restored Siso module map uses sealed time only for the same inventory, physical and cached bytes", async (t) => {
+  const f = await cacheFixture(t);
+  const name = "gen/build/modules/module.modulemap";
+  const relative = out + name;
+  const write = async (file, value) => {
+    const target = path.join(f.root, file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, value);
+    return {
+      bytes: Buffer.byteLength(value),
+      sha256: createHash("sha256").update(value).digest("hex"),
+    };
+  };
+  const pin = await write(relative, "module original");
+  const sealed = "1700000000000000000";
+  const prefix = "full-sdk-checkpoint-import/";
+  const inventory = await write(
+    prefix + "inventory.json",
+    JSON.stringify({
+      entries: [{ kind: "file", path: name, stamp: [pin.bytes, sealed] }],
+      files: [{ path: name, sha256: pin.sha256 }],
+    }),
+  );
+  const record = await write(
+    prefix + "checkpoint.json",
+    JSON.stringify({ outArchive: { inventory } }),
+  );
+  const map = await f.api.restoredModuleMap(f.token, record);
+  assert.equal(map.time, BigInt(sealed));
+  const current = BigInt(map.row.identity.split(":")[6]);
+  const cache = (hash) =>
+    modelCache(
+      f,
+      (entries) =>
+        entries.push({
+          ...entries[0],
+          name: path.join(f.root, relative).replaceAll("\\", "/"),
+          bytes: pin.bytes,
+          hash,
+          time: current,
+        }),
+      0n,
+    );
+  const project = (raw, target) =>
+    f.api.metadataSisoCacheData(raw, f.root, f.records, () => {}, target);
+  const result = project(cache(pin.sha256), map);
+  assert.deepEqual(result.changes, [
+    { relative, before: String(current), current: sealed },
+  ]);
+  assert.throws(() => project(cache("a".repeat(64)), map), /CONTENT_PIN/);
+  assert.throws(
+    () =>
+      project(cache(pin.sha256), {
+        ...map,
+        row: { ...map.row, relative: paths[5] },
+      }),
+    /MODULE_MAP/,
+  );
+  await write(relative, "module modified");
+  assert.equal(await f.api.restoredModuleMap(f.token, record), null);
+  await write(prefix + "inventory.json", "{}");
+  await assert.rejects(
+    f.api.restoredModuleMap(f.token, record),
+    /SOURCE_RECORD_PIN/,
+  );
 });

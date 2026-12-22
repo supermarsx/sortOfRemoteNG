@@ -2095,7 +2095,7 @@ function parentMetadataProjection(recipeRaw, candidateRaw, files, sourceId) {
 }
 // BEGIN OWNED SISO METADATA CACHE PRECISION
 // Cache DATA only. The nine live metadata identities and raw pins never change.
-function metadataSisoCacheData(raw, root, records, fence) {
+function metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {
   const deny = (ok, code) => need(ok, "SOURCE_SISO_CACHE_" + code);
   deny(
     Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,
@@ -2137,6 +2137,21 @@ function metadataSisoCacheData(raw, root, records, fence) {
       row,
       time,
     });
+  }
+  if (moduleMap) {
+    const { row, time } = moduleMap;
+    deny(
+      row.relative === out + "gen/build/modules/module.modulemap" &&
+        typeof time === "bigint" &&
+        time > 0n &&
+        time % 100n === 0n &&
+        time < 9223372036854775808n,
+      "MODULE_MAP",
+    );
+    expected.set(
+      path.join(root, row.relative).replaceAll("\\", "/"),
+      moduleMap,
+    );
   }
   deny(
     raw.subarray(0, 9).equals(Buffer.from("28b52ffd2000010000", "hex")) &&
@@ -2326,7 +2341,12 @@ function metadataSisoCacheData(raw, root, records, fence) {
         "CONTENT_PIN",
       );
       deny(
-        time.value / 100n === target.time / 100n && time.value >= target.time,
+        target === moduleMap
+          ? time.value / 100n ===
+              BigInt(target.row.identity.split(":")[6]) / 100n &&
+              time.value >= target.time
+          : time.value / 100n === target.time / 100n &&
+              time.value >= target.time,
         "TIME_DELTA",
       );
       matched.add(file);
@@ -2355,7 +2375,7 @@ function metadataSisoCacheData(raw, root, records, fence) {
       for (const x of fields(field.value, { 1: 2, 2: 0 }))
         if (x.number === 1) text(x.value);
   }
-  deny(matched.size === 3, "METADATA_MISSING");
+  deny(matched.size === expected.size, "METADATA_MISSING");
   fence();
   if (changes.length === 0) return { raw, changes, entries };
   const header = Buffer.from(raw.subarray(0, 17 + indexLength)),
@@ -2377,7 +2397,44 @@ function metadataSisoCacheData(raw, root, records, fence) {
   deny(result.length <= 67108864, "OUTPUT_BOUND");
   return { raw: result, changes, entries };
 }
-async function normalizeMetadataSisoCache(token, records) {
+// The metadata-only Siso invocation can regenerate this module map before
+// the engine restores source timestamps. Match its cached file time to the
+// identical sealed bytes. Leave command hashes and build times untouched.
+async function restoredModuleMap(token, recordPin) {
+  const prefix = "full-sdk-checkpoint-import/";
+  const record = parseRecord(
+    await heldOperationFile(
+      token,
+      prefix + "checkpoint.json",
+      2 * 1024 ** 2,
+      recordPin,
+    ),
+  );
+  const inventory = parseRecord(
+    await heldOperationFile(
+      token,
+      prefix + "inventory.json",
+      128 * 1024 ** 2,
+      record.outArchive.inventory,
+    ),
+  );
+  const name = "gen/build/modules/module.modulemap";
+  const entries = inventory.entries.filter((row) => row.path === name);
+  const files = inventory.files.filter((row) => row.path === name);
+  if (!entries.length && !files.length) return null;
+  need(
+    entries.length === 1 && files.length === 1 && entries[0].kind === "file",
+    "MODULE_MAP_INVENTORY",
+  );
+  const relative = "source-checkout/src/out/Release_GN_arm64/" + name;
+  const maximum = 8 * 1024 ** 2;
+  const { identity, pin } = await heldOperationFile(token, relative, maximum);
+  const [size, nanos] = entries[0].stamp;
+  if (pin.bytes !== size || pin.sha256 !== files[0].sha256) return null;
+  return { row: { relative, maximum, identity, pin }, time: BigInt(nanos) };
+}
+
+async function normalizeMetadataSisoCache(token, records, moduleMap = null) {
   const state = operationState(token);
   need(
     state.creationJoined &&
@@ -2389,11 +2446,15 @@ async function normalizeMetadataSisoCache(token, records) {
   );
   const relative = "source-checkout/src/out/Release_GN_arm64/.siso_fs_state";
   const original = await heldOperationFile(token, relative, 67108864);
-  const result = metadataSisoCacheData(original.raw, state.root, records, () =>
-    operationState(token),
+  const result = metadataSisoCacheData(
+    original.raw,
+    state.root,
+    records,
+    () => operationState(token),
+    moduleMap,
   );
   const recheck = async () => {
-    for (const row of records) {
+    for (const row of moduleMap ? [...records, moduleMap.row] : records) {
       const actual = await heldOperationFile(
         token,
         row.relative,
@@ -2592,7 +2653,11 @@ async function verifySourceMetadata(token) {
       state.pendingWriters === 0,
     "SOURCE_METADATA_FD_JOIN",
   );
-  await normalizeMetadataSisoCache(token, records);
+  const restorePin = bootstrapState(state.bootstrap).restoreRecordPin;
+  const moduleMap = restorePin
+    ? await restoredModuleMap(token, restorePin)
+    : null;
+  await normalizeMetadataSisoCache(token, records, moduleMap);
   const matchedExpectedDefaults = expectedDefaultsFact(
     state,
     projected,
@@ -4161,7 +4226,9 @@ async function readRestoreHandoff(bootstrap, rows, image, sourceId) {
       "RESTORE_PIN",
     );
   }
-  bootstrapState(bootstrap);
+  bootstrapState(bootstrap).restoreRecordPin = Object.freeze({
+    ...ready.record,
+  });
   return Object.freeze({
     runId: ready.priorRunId,
     attempt: ready.priorAttempt,
