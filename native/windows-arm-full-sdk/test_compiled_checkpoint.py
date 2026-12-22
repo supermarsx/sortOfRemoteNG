@@ -477,6 +477,10 @@ class CodecTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'ASSET_ROW'): subject._release_assets(Assets(), dict(id=2))
 
     def test_actual_codec_fresh_restore_same_canonical_root_before_gn_and_metadata(self):
+        module = self.root / subject.OUT / subject.MODULE_MAP
+        module.parent.mkdir(parents=True, exist_ok=True)
+        module.write_bytes(b'module original')
+        sealed_ns = module.stat().st_mtime_ns
         sealed = subject.seal_checkpoint(self.root, self.identity, self.clock, self.fence)
         old_root = self.root.with_name(self.root.name + '-retained')
         self.assertEqual(old_root.parent, self.repo / '.artifacts')
@@ -503,6 +507,10 @@ class CodecTests(unittest.TestCase):
         fresh_pin = self.put('context.json', fresh)
         result = subject.restore_checkpoint(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)
         self.assertTrue(result['restored'])
+        self.assertEqual(module.stat().st_mtime_ns, sealed_ns)
+        fresh_ns = sealed_ns + 1000000000
+        module.write_bytes(b'module original')
+        os.utime(module, ns=(fresh_ns, fresh_ns))
         self.assertFalse(result['sourceQualified'])
         self.assertEqual((self.root / subject.OUT / 'partial.obj').read_bytes(), b'fixture object DATA')
         self.assertEqual(result['priorGraph']['files'], 2)
@@ -522,6 +530,7 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(progress['outcome'], 'failed')
         self.assertEqual([row['name'] for row in progress['stages']], ['copy-sidecar', 'verify-restore'])
         self.assertEqual(input_file.stat().st_mtime_ns, original_ns + 1000000000)
+        self.assertEqual(module.stat().st_mtime_ns, fresh_ns)
         stray.unlink()
         (self.root / subject.inputs.SIDECAR).unlink()
         # The engine entry derives the same request from the pinned source context and does the same work.
@@ -530,10 +539,15 @@ class CodecTests(unittest.TestCase):
         applied = subject.apply_restored_from_context(self.root, fresh_pin['sha256'], self.clock, self.fence)
         self.assertGreaterEqual(applied['files'], 1)
         self.assertTrue(applied['sidecarApplied'])
+        self.assertEqual(module.stat().st_mtime_ns, sealed_ns)
+        module.write_bytes(b'module modified')
+        os.utime(module, ns=(fresh_ns, fresh_ns))
         os.utime(input_file, ns=(original_ns + 1000000000, original_ns + 1000000000))
         applied = subject.apply_restored_inputs(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)
         self.assertTrue(applied['sidecarApplied'])
         self.assertEqual(input_file.stat().st_mtime_ns, original_ns)
+        self.assertEqual(module.stat().st_mtime_ns, fresh_ns)
+        self.assertEqual(module.read_bytes(), b'module modified')
         self.assertFalse((self.root / subject.inputs.SIDECAR).exists())
         self.assertFalse(applied['executionAdmitted'])
         progress = json.loads(progress_path.read_text(encoding='ascii'))
