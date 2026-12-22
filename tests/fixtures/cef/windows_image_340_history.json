@@ -905,10 +905,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "074af147402e8d58283539d5651222a14c77415b0dc6abad5facf5e9b95db6bc",
+    "sha256": "35129e8d82126bd30a0f4bf2086574af6b245236ad58797db5eed672414c8650",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":127603,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"d764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a\"}",
+        "previous": "{\"bytes\":125827,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef\"}"
+      },
       {
         "current": "{\"bytes\":125827,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef\"}",
         "previous": "{\"bytes\":125563,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"2ee92f80f80a622f9d78126f06e89febc6d24d58698473b7cbbfe38a38422805\"}"
@@ -1100,11 +1104,27 @@
     ]
   },
   "native/windows-arm-full-sdk/test_compiled_checkpoint.py": {
-    "bytes": 101956,
-    "sha256": "87fa97209b6391512f2418c22ac79f4c32074d4c2cd652dbb399803ce3b011da",
+    "bytes": 102720,
+    "sha256": "23f2a3180ef6dc7feb835942f4b395447b823ab9daed900622cf27f02b2b3761",
     "beforeBytes": 100123,
     "beforeSha256": "0fe9fe5a0eb00573d97f7d3eca42aceecb145864ce8c6f44dfb3ba26142ea2ab",
     "pairs": [
+      {
+        "current": "        with self.assertRaisesRegex(ValueError, 'ASSET_ROW'): subject._release_assets(Assets(), dict(id=2))\n\n    def test_actual_codec_fresh_restore_same_canonical_root_before_gn_and_metadata(self):\n        module = self.root / subject.OUT / subject.MODULE_MAP\n        module.parent.mkdir(parents=True, exist_ok=True)\n        module.write_bytes(b'module original')\n        sealed_ns = module.stat().st_mtime_ns\n        sealed = subject.seal_checkpoint(self.root, self.identity, self.clock, self.fence)\n        old_root = self.root.with_name(self.root.name + '-retained')\n        self.assertEqual(old_root.parent, self.repo / '.artifacts')\n",
+        "previous": "        with self.assertRaisesRegex(ValueError, 'ASSET_ROW'): subject._release_assets(Assets(), dict(id=2))\n\n    def test_actual_codec_fresh_restore_same_canonical_root_before_gn_and_metadata(self):\n        sealed = subject.seal_checkpoint(self.root, self.identity, self.clock, self.fence)\n        old_root = self.root.with_name(self.root.name + '-retained')\n        self.assertEqual(old_root.parent, self.repo / '.artifacts')\n"
+      },
+      {
+        "current": "        fresh_pin = self.put('context.json', fresh)\n        result = subject.restore_checkpoint(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)\n        self.assertTrue(result['restored'])\n        self.assertEqual(module.stat().st_mtime_ns, sealed_ns)\n        fresh_ns = sealed_ns + 1000000000\n        module.write_bytes(b'module original')\n        os.utime(module, ns=(fresh_ns, fresh_ns))\n        self.assertFalse(result['sourceQualified'])\n        self.assertEqual((self.root / subject.OUT / 'partial.obj').read_bytes(), b'fixture object DATA')\n        self.assertEqual(result['priorGraph']['files'], 2)\n",
+        "previous": "        fresh_pin = self.put('context.json', fresh)\n        result = subject.restore_checkpoint(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)\n        self.assertTrue(result['restored'])\n        self.assertFalse(result['sourceQualified'])\n        self.assertEqual((self.root / subject.OUT / 'partial.obj').read_bytes(), b'fixture object DATA')\n        self.assertEqual(result['priorGraph']['files'], 2)\n"
+      },
+      {
+        "current": "        self.assertEqual(progress['outcome'], 'failed')\n        self.assertEqual([row['name'] for row in progress['stages']], ['copy-sidecar', 'verify-restore'])\n        self.assertEqual(input_file.stat().st_mtime_ns, original_ns + 1000000000)\n        self.assertEqual(module.stat().st_mtime_ns, fresh_ns)\n        stray.unlink()\n        (self.root / subject.inputs.SIDECAR).unlink()\n        # The engine entry derives the same request from the pinned source context and does the same work.\n",
+        "previous": "        self.assertEqual(progress['outcome'], 'failed')\n        self.assertEqual([row['name'] for row in progress['stages']], ['copy-sidecar', 'verify-restore'])\n        self.assertEqual(input_file.stat().st_mtime_ns, original_ns + 1000000000)\n        stray.unlink()\n        (self.root / subject.inputs.SIDECAR).unlink()\n        # The engine entry derives the same request from the pinned source context and does the same work.\n"
+      },
+      {
+        "current": "        applied = subject.apply_restored_from_context(self.root, fresh_pin['sha256'], self.clock, self.fence)\n        self.assertGreaterEqual(applied['files'], 1)\n        self.assertTrue(applied['sidecarApplied'])\n        self.assertEqual(module.stat().st_mtime_ns, sealed_ns)\n        module.write_bytes(b'module modified')\n        os.utime(module, ns=(fresh_ns, fresh_ns))\n        os.utime(input_file, ns=(original_ns + 1000000000, original_ns + 1000000000))\n        applied = subject.apply_restored_inputs(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)\n        self.assertTrue(applied['sidecarApplied'])\n        self.assertEqual(input_file.stat().st_mtime_ns, original_ns)\n        self.assertEqual(module.stat().st_mtime_ns, fresh_ns)\n        self.assertEqual(module.read_bytes(), b'module modified')\n        self.assertFalse((self.root / subject.inputs.SIDECAR).exists())\n        self.assertFalse(applied['executionAdmitted'])\n        progress = json.loads(progress_path.read_text(encoding='ascii'))\n",
+        "previous": "        applied = subject.apply_restored_from_context(self.root, fresh_pin['sha256'], self.clock, self.fence)\n        self.assertGreaterEqual(applied['files'], 1)\n        self.assertTrue(applied['sidecarApplied'])\n        os.utime(input_file, ns=(original_ns + 1000000000, original_ns + 1000000000))\n        applied = subject.apply_restored_inputs(self.root, self.identity, fresh_pin['sha256'], ready_pin, self.clock, self.fence)\n        self.assertTrue(applied['sidecarApplied'])\n        self.assertEqual(input_file.stat().st_mtime_ns, original_ns)\n        self.assertFalse((self.root / subject.inputs.SIDECAR).exists())\n        self.assertFalse(applied['executionAdmitted'])\n        progress = json.loads(progress_path.read_text(encoding='ascii'))\n"
+      },
       {
         "current": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_runner_temp_is_bound_to_the_runner_drive_for_both_checkout_depths(self):\n        from pathlib import PureWindowsPath\n        for repo in ('D:/r', 'D:/a/sortOfRemoteNG/sortOfRemoteNG', 'E:/r'):\n            self.assertEqual(subject._runner_temp(PureWindowsPath(repo)),\n                             PureWindowsPath(repo[:2] + '/a/_temp'))\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n",
         "previous": "                            helper.pack(source, Path(tmp) / 'output')\n                self.assertEqual(caught.exception.pack_change, phase + ':0')\n                self.assertEqual(subject.failure_context(caught.exception)['code'], 'ARCHIVE_SOURCE_CHANGED')\n\n    def test_windows_pack_normalizes_only_directory_payload_size(self):\n        helper = subject._helper(self.guard())\n"
@@ -1516,11 +1536,19 @@
     ]
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
-    "bytes": 125827,
-    "sha256": "9a16a45d76471cd29dc1b74930ab3ee3d93a14ebfcd7746583c8e0dcaafacaef",
+    "bytes": 127603,
+    "sha256": "d764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "                checkpointAdmission=False, executionAdmitted=False)\n\n\nMODULE_MAP = 'gen/build/modules/module.modulemap'\n\n\ndef _restore_module_map_time(guard, inventory_pin):\n    # GN regenerates this input under out/ after the verified archive restore.\n    # A new timestamp alone invalidates module.pcm and nearly every C++ object.\n    maximum = 128 * 1024**2\n    expected = {key: inventory_pin[key] for key in ('bytes', 'sha256')}\n    _, raw = held(guard, 'full-sdk-checkpoint-import/inventory.json', maximum, expected)\n    inventory = strict_json(raw, maximum)\n    entries = [r for r in inventory['entries'] if r['path'] == MODULE_MAP]\n    files = [r for r in inventory['files'] if r['path'] == MODULE_MAP]\n    if not entries and not files:\n        return\n    need(len(entries) == len(files) == 1 and entries[0]['kind'] == 'file', 'MODULE_MAP_RECORD')\n    stamp = entries[0]['stamp']\n    ns = int(stamp[1])\n    path = guard.root / OUT / MODULE_MAP\n    for parent in reversed(inputs._ancestor_paths(str(path.parent), str(guard.root))):\n        directory, relative = parent\n        guard.check()\n        guard.directories[relative] = inputs._directory(directory.lstat())\n    # Hash and set the time on one handle. Never backdate a changed input.\n    with inputs._hash(path, guard, timestamp=True) as (stream, before, digest):\n        if before[3] != stamp[0] or digest != files[0]['sha256'] or before[4] == ns:\n            return\n        guard.check()\n        inputs._set_mtime(stream, ns)\n        after = inputs._shared(inputs._signature(os.fstat(stream.fileno())))\n        original = inputs._shared(before)\n        need(after == original[:4] + (ns,) + original[5:] and\n             after == inputs._shared(inputs._signature(path.lstat())), 'MODULE_MAP_CHANGED')\n\n\ndef apply_restored_inputs(root, identity, source_context_sha256, ready_pin, clock, fence):\n    \"\"\"Verify the complete re-created input tree against the restored sidecar, then restore its mtimes.\n\n",
+        "previous": "                checkpointAdmission=False, executionAdmitted=False)\n\n\ndef apply_restored_inputs(root, identity, source_context_sha256, ready_pin, clock, fence):\n    \"\"\"Verify the complete re-created input tree against the restored sidecar, then restore its mtimes.\n\n"
+      },
+      {
+        "current": "            inputs.PROGRESS.stage('copy-sidecar')\n            _copy(guard, 'full-sdk-checkpoint-import/inputs.jsonl', inputs.SIDECAR, record['inputSidecar'], inputs.MAX_SIDECAR)\n            applied = inputs.apply_inputs(root, basic, record['inputSidecar'], clock, fence)\n            _restore_module_map_time(guard, record['outArchive']['inventory'])\n            sidecar = guard.root / inputs.SIDECAR\n            os.unlink(sidecar)\n            need(not os.path.lexists(sidecar), 'TREE_PATH')\n",
+        "previous": "            inputs.PROGRESS.stage('copy-sidecar')\n            _copy(guard, 'full-sdk-checkpoint-import/inputs.jsonl', inputs.SIDECAR, record['inputSidecar'], inputs.MAX_SIDECAR)\n            applied = inputs.apply_inputs(root, basic, record['inputSidecar'], clock, fence)\n            sidecar = guard.root / inputs.SIDECAR\n            os.unlink(sidecar)\n            need(not os.path.lexists(sidecar), 'TREE_PATH')\n"
+      },
       {
         "current": "    return rows\n\n\ndef _runner_temp(repo):\n    # The checkout can live at D:/r but Actions still uses D:/a/_temp.\n    # Derive the fixed directory from the physical drive, never an environment override.\n    if repo.name == 'r':\n        return repo.parent / 'a' / '_temp'\n    return repo.parent.parent / '_temp'\n\n\ndef transport_download(client, prior_run, prior_attempt, image):\n    with stage('api-scope'):\n        current, policy = _transport_scope(client)\n",
         "previous": "    return rows\n\n\ndef transport_download(client, prior_run, prior_attempt, image):\n    with stage('api-scope'):\n        current, policy = _transport_scope(client)\n"

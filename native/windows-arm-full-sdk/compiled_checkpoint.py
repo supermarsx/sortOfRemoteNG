@@ -1558,6 +1558,40 @@ def restore_checkpoint(root, identity, source_context_sha256, ready_pin, clock, 
                 checkpointAdmission=False, executionAdmitted=False)
 
 
+MODULE_MAP = 'gen/build/modules/module.modulemap'
+
+
+def _restore_module_map_time(guard, inventory_pin):
+    # GN regenerates this input under out/ after the verified archive restore.
+    # A new timestamp alone invalidates module.pcm and nearly every C++ object.
+    maximum = 128 * 1024**2
+    expected = {key: inventory_pin[key] for key in ('bytes', 'sha256')}
+    _, raw = held(guard, 'full-sdk-checkpoint-import/inventory.json', maximum, expected)
+    inventory = strict_json(raw, maximum)
+    entries = [r for r in inventory['entries'] if r['path'] == MODULE_MAP]
+    files = [r for r in inventory['files'] if r['path'] == MODULE_MAP]
+    if not entries and not files:
+        return
+    need(len(entries) == len(files) == 1 and entries[0]['kind'] == 'file', 'MODULE_MAP_RECORD')
+    stamp = entries[0]['stamp']
+    ns = int(stamp[1])
+    path = guard.root / OUT / MODULE_MAP
+    for parent in reversed(inputs._ancestor_paths(str(path.parent), str(guard.root))):
+        directory, relative = parent
+        guard.check()
+        guard.directories[relative] = inputs._directory(directory.lstat())
+    # Hash and set the time on one handle. Never backdate a changed input.
+    with inputs._hash(path, guard, timestamp=True) as (stream, before, digest):
+        if before[3] != stamp[0] or digest != files[0]['sha256'] or before[4] == ns:
+            return
+        guard.check()
+        inputs._set_mtime(stream, ns)
+        after = inputs._shared(inputs._signature(os.fstat(stream.fileno())))
+        original = inputs._shared(before)
+        need(after == original[:4] + (ns,) + original[5:] and
+             after == inputs._shared(inputs._signature(path.lstat())), 'MODULE_MAP_CHANGED')
+
+
 def apply_restored_inputs(root, identity, source_context_sha256, ready_pin, clock, fence):
     """Verify the complete re-created input tree against the restored sidecar, then restore its mtimes.
 
@@ -1579,6 +1613,7 @@ def apply_restored_inputs(root, identity, source_context_sha256, ready_pin, cloc
             inputs.PROGRESS.stage('copy-sidecar')
             _copy(guard, 'full-sdk-checkpoint-import/inputs.jsonl', inputs.SIDECAR, record['inputSidecar'], inputs.MAX_SIDECAR)
             applied = inputs.apply_inputs(root, basic, record['inputSidecar'], clock, fence)
+            _restore_module_map_time(guard, record['outArchive']['inventory'])
             sidecar = guard.root / inputs.SIDECAR
             os.unlink(sidecar)
             need(not os.path.lexists(sidecar), 'TREE_PATH')
