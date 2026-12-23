@@ -52,7 +52,8 @@ const functions = [
   "recheckSourceMetadata",
   "startupFailureReport",
   "parseRecord",
-  "restoredModuleMap",
+  "restoredMetadataTimes",
+  "restoreHeaderTime",
   "metadataSisoCacheData",
   "normalizeMetadataSisoCache",
 ];
@@ -345,7 +346,7 @@ async function fixture(t, brokenDiagnostic = false, canonicalTimes = false) {
     "zstdCompressSync",
     "zlibConstants",
     actual +
-      "\nreturn {heldOperationFile,recheckSourceMetadata,captureSourceMetadataFailure,startupFailureReport,fail,restoredModuleMap,metadataSisoCacheData,normalizeMetadataSisoCache};",
+      "\nreturn {heldOperationFile,recheckSourceMetadata,captureSourceMetadataFailure,startupFailureReport,fail,restoredMetadataTimes,metadataSisoCacheData,normalizeMetadataSisoCache};",
   )(
     fs,
     path,
@@ -756,7 +757,7 @@ test("restored Siso module map uses sealed time only for the same inventory, phy
     prefix + "checkpoint.json",
     JSON.stringify({ outArchive: { inventory } }),
   );
-  const map = await f.api.restoredModuleMap(f.token, record);
+  const { moduleMap: map } = await f.api.restoredMetadataTimes(f.token, record);
   assert.equal(map.time, BigInt(sealed));
   const current = BigInt(map.row.identity.split(":")[6]);
   const cache = (hash) =>
@@ -788,10 +789,71 @@ test("restored Siso module map uses sealed time only for the same inventory, phy
     /MODULE_MAP/,
   );
   await write(relative, "module modified");
-  assert.equal(await f.api.restoredModuleMap(f.token, record), null);
+  assert.equal(
+    (await f.api.restoredMetadataTimes(f.token, record)).moduleMap,
+    null,
+  );
   await write(prefix + "inventory.json", "{}");
   await assert.rejects(
-    f.api.restoredModuleMap(f.token, record),
+    f.api.restoredMetadataTimes(f.token, record),
     /SOURCE_RECORD_PIN/,
   );
+});
+
+test("restored allocator header and Siso time agree only for authenticated identical bytes", async (t) => {
+  for (const changed of [false, true]) {
+    const f = await cacheFixture(t);
+    const records = [...f.records];
+    const header = records[6],
+      name = header.relative.slice(out.length);
+    const write = async (file, value) => {
+      const target = path.join(f.root, "full-sdk-checkpoint-import", file);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      const raw = JSON.stringify(value);
+      await fs.writeFile(target, raw);
+      return {
+        bytes: Buffer.byteLength(raw),
+        sha256: createHash("sha256").update(raw).digest("hex"),
+      };
+    };
+    const inventory = await write("inventory.json", {
+      entries: [
+        {
+          kind: "file",
+          path: name,
+          stamp: [header.pin.bytes, "1699999900000000100"],
+        },
+      ],
+      files: [
+        { path: name, sha256: changed ? "0".repeat(64) : header.pin.sha256 },
+      ],
+    });
+    const record = await write("checkpoint.json", {
+      outArchive: { inventory },
+    });
+    await f.api.normalizeMetadataSisoCache(f.token, records, record);
+    const current = await f.api.heldOperationFile(
+      f.token,
+      header.relative,
+      header.maximum,
+      header.pin,
+    );
+    assert.equal(current.identity, records[6].identity);
+    assert.equal(
+      current.identity.split(":")[6],
+      changed ? "1700000000000000000" : "1699999900125000000",
+    );
+    const cache = await f.api.heldOperationFile(
+      f.token,
+      cacheRelative,
+      67108864,
+      f.state.metadataCache.pin,
+    );
+    assert.deepEqual(
+      f.api.metadataSisoCacheData(cache.raw, f.root, records, () => {}).changes,
+      [],
+    );
+    assert.equal(f.state.pendingWriters, 0);
+    assert.equal(f.state.readFds.size, 0);
+  }
 });
