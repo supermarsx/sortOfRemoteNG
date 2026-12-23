@@ -6,6 +6,21 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
 const specs = {
+  ".github/workflows/cef-engineering-checkpoint.yml": {
+    current: "c8093d5d286de17c64451fa49181f445991ad214c255a32f44201e3b273fb4ac",
+    previous:
+      "86ecc72077e36e7d662550431cec570d430f9426234c29daaf09f25108ba6097",
+    pairs: [
+      [
+        '        default: checkpoint\n      slice_minutes:\n        description: Explicit compile slice, or auto to fill the host bound (360 minutes on Mac, 300 on Linux) less the fixed post-compile reserve\n        type: choice\n        options: ["15", "30", "60", "120", "180", "auto"]\n',
+        '        default: checkpoint\n      slice_minutes:\n        description: Explicit compile slice, or auto to fill the 300-minute host bound less the fixed post-compile reserve\n        type: choice\n        options: ["15", "30", "60", "120", "180", "auto"]\n',
+      ],
+      [
+        "    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.repository.visibility == 'public'\n    runs-on: ${{ inputs.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-24.04' || 'macos-15-intel' }}\n    timeout-minutes: ${{ (inputs.target == 'x86_64-apple-darwin' || inputs.target == 'aarch64-apple-darwin') && 360 || 300 }}\n    concurrency:\n      group: cef-engineering-checkpoint-${{ github.ref }}-${{ inputs.target || 'x86_64-apple-darwin' }}-${{ inputs.target == 'aarch64-apple-darwin' && 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a' || inputs.target == 'aarch64-unknown-linux-gnu' && '5690461b26b848671a80fcbf68c6974e569f9789476baf106a181b10cd5eb20e' || '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45' }}\n",
+        "    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.repository.visibility == 'public'\n    runs-on: ${{ inputs.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-24.04' || 'macos-15-intel' }}\n    timeout-minutes: 300\n    concurrency:\n      group: cef-engineering-checkpoint-${{ github.ref }}-${{ inputs.target || 'x86_64-apple-darwin' }}-${{ inputs.target == 'aarch64-apple-darwin' && 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a' || inputs.target == 'aarch64-unknown-linux-gnu' && '5690461b26b848671a80fcbf68c6974e569f9789476baf106a181b10cd5eb20e' || '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45' }}\n",
+      ],
+    ],
+  },
   "scripts/lib/cef-checkpoint-archive.py": JSON.parse(
     readFileSync(
       new URL(
@@ -16,10 +31,26 @@ const specs = {
     ),
   ),
   "scripts/lib/cef-engineering-checkpoint.mjs": {
-    current: "681e6bb5e45dba44df85ab4dc8053e5076ca59739790d6ae0d55f0b8abc6d5ca",
+    current: "9234d21ae68502ae4a50ccf66769948cb9354e464c4459e63dfa01c91cac05dd",
     previous:
       "77923c6229c9501b14748fe02d09f258bec7a94b66af0b9324132cea8767668f",
     pairs: [
+      [
+        "  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the Mac job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n",
+        "  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the five-hour job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n",
+      ],
+      [
+        "  maxCompileMs: 180 * 60_000,\n  hostMs: 300 * 60_000,\n  macHostMs: 360 * 60_000,\n});\nexport const INPUTS =\n",
+        "  maxCompileMs: 180 * 60_000,\n  hostMs: 300 * 60_000,\n});\nexport const INPUTS =\n",
+      ],
+      [
+        '}\nexport const SLICES = Object.freeze([15, 30, 60, 120, 180]);\n// "auto" fills the job: the slice is whatever remains of the platform host\n// bound at compile start, less a fixed post-compile reserve (verify, pack,\n// upload, seal, plus a 30-minute margin), within [floor, ceiling]. Measured on\n',
+        '}\nexport const SLICES = Object.freeze([15, 30, 60, 120, 180]);\n// "auto" fills the job: the slice is whatever remains of the 300-minute host\n// bound at compile start, less a fixed post-compile reserve (verify, pack,\n// upload, seal, plus a 30-minute margin), within [floor, ceiling]. Measured on\n',
+      ],
+      [
+        'export function hostRemaining(env, now = Date.now()) {\n  const start = Number(env.CEF_ENGINEERING_JOB_STARTED_MS);\n  const limit =\n    env.CEF_ENGINEERING_TARGET === "x86_64-apple-darwin" ||\n    env.CEF_ENGINEERING_TARGET === "aarch64-apple-darwin"\n      ? LIMITS.macHostMs\n      : LIMITS.hostMs;\n  assert(\n    Number.isSafeInteger(start) &&\n      start > 0 &&\n      now >= start &&\n      now - start < limit,\n    "Engineering host clock required",\n  );\n  return limit - (now - start);\n}\nexport function sliceBudget(options, remaining, platformReserveMs = 0) {\n',
+        'export function hostRemaining(env, now = Date.now()) {\n  const start = Number(env.CEF_ENGINEERING_JOB_STARTED_MS);\n  assert(\n    Number.isSafeInteger(start) &&\n      start > 0 &&\n      now >= start &&\n      now - start < LIMITS.hostMs,\n    "Engineering host clock required",\n  );\n  return LIMITS.hostMs - (now - start);\n}\nexport function sliceBudget(options, remaining, platformReserveMs = 0) {\n',
+      ],
       [
         "  seal: 1024 ** 2,\n  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the five-hour job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n  // platform policy): it hashes the whole fetched tree. Pack, restore and\n  // external observation on Linux keep archiveMs.\n  linuxSourceMetadataMs: 2_400_000,\n  // Mac owned-source record/apply/verify walk the complete fetched tree (and hash\n",
         "  seal: 1024 ** 2,\n  archiveMs: 600_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n  // platform policy): it hashes the whole fetched tree. Pack, restore and\n  // external observation keep archiveMs.\n  linuxSourceMetadataMs: 2_400_000,\n  // Mac owned-source record/apply/verify walk the complete fetched tree (and hash\n",
@@ -162,7 +193,7 @@ const specs = {
   },
 };
 export const WINDOWS_READER_PRODUCER =
-  "6784998d3d9d7fb1c8b76352c18903c5bc94b1ab578272d40221d23f39ffff29";
+  "3dced36fb6bca0b658d9ef504e1e32cf26f7e7c77c460862660fe4dc314d534d";
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");

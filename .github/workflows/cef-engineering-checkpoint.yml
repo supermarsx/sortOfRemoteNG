@@ -17,7 +17,7 @@ on:
         required: true
         default: checkpoint
       slice_minutes:
-        description: Explicit compile slice, or auto to fill the 300-minute host bound less the fixed post-compile reserve
+        description: Explicit compile slice, or auto to fill the host bound (360 minutes on Mac, 300 on Linux) less the fixed post-compile reserve
         type: choice
         options: ["15", "30", "60", "120", "180", "auto"]
         required: true
@@ -36,7 +36,7 @@ jobs:
   checkpoint:
     if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.repository.visibility == 'public'
     runs-on: ${{ inputs.target == 'aarch64-unknown-linux-gnu' && 'ubuntu-24.04' || 'macos-15-intel' }}
-    timeout-minutes: 300
+    timeout-minutes: ${{ (inputs.target == 'x86_64-apple-darwin' || inputs.target == 'aarch64-apple-darwin') && 360 || 300 }}
     concurrency:
       group: cef-engineering-checkpoint-${{ github.ref }}-${{ inputs.target || 'x86_64-apple-darwin' }}-${{ inputs.target == 'aarch64-apple-darwin' && 'fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a' || inputs.target == 'aarch64-unknown-linux-gnu' && '5690461b26b848671a80fcbf68c6974e569f9789476baf106a181b10cd5eb20e' || '1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45' }}
       cancel-in-progress: true

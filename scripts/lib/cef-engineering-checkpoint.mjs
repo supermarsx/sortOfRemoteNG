@@ -47,7 +47,7 @@ export const LIMITS = Object.freeze({
   seal: 1024 ** 2,
   archiveMs: 600_000,
   // Native Mac output trees exceed 160k entries. Keep time for upload within
-  // the existing one-hour post-compile reserve and the five-hour job limit.
+  // the existing one-hour post-compile reserve and the Mac job limit.
   macOutputArchiveMs: 1_800_000,
   // Linux owned-source metadata only (record/apply/verify without a Mac
   // platform policy): it hashes the whole fetched tree. Pack, restore and
@@ -67,6 +67,7 @@ export const LIMITS = Object.freeze({
   compileMs: 15 * 60_000,
   maxCompileMs: 180 * 60_000,
   hostMs: 300 * 60_000,
+  macHostMs: 360 * 60_000,
 });
 export const INPUTS =
   "native/cef-build-inputs/20261128-r5-owned-http3-macintel-sdk26-2-snapshot-compat";
@@ -301,7 +302,7 @@ async function verifyProducerCode(api, producer, expected) {
   );
 }
 export const SLICES = Object.freeze([15, 30, 60, 120, 180]);
-// "auto" fills the job: the slice is whatever remains of the 300-minute host
+// "auto" fills the job: the slice is whatever remains of the platform host
 // bound at compile start, less a fixed post-compile reserve (verify, pack,
 // upload, seal, plus a 30-minute margin), within [floor, ceiling]. Measured on
 // the Linux ARM restore run 40880216955: verify 4.3, pack 1.3, upload 1 min
@@ -334,14 +335,19 @@ export function executionOptions(mode = "checkpoint", minutes = "15") {
 }
 export function hostRemaining(env, now = Date.now()) {
   const start = Number(env.CEF_ENGINEERING_JOB_STARTED_MS);
+  const limit =
+    env.CEF_ENGINEERING_TARGET === "x86_64-apple-darwin" ||
+    env.CEF_ENGINEERING_TARGET === "aarch64-apple-darwin"
+      ? LIMITS.macHostMs
+      : LIMITS.hostMs;
   assert(
     Number.isSafeInteger(start) &&
       start > 0 &&
       now >= start &&
-      now - start < LIMITS.hostMs,
+      now - start < limit,
     "Engineering host clock required",
   );
-  return LIMITS.hostMs - (now - start);
+  return limit - (now - start);
 }
 export function sliceBudget(options, remaining, platformReserveMs = 0) {
   assert(

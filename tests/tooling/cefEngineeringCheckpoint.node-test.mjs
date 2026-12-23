@@ -40,6 +40,9 @@ async function cliMigrationFunctions(names, scope) {
   );
 }
 
+const checkpointTimeout =
+  "${{ (inputs.target == 'x86_64-apple-darwin' || inputs.target == 'aarch64-apple-darwin') && 360 || 300 }}";
+
 test("migration CLI selected download requires actual producer success before and after download and exact artifact metadata", async () => {
   const { verifyProducer } =
     await import("../../scripts/lib/cef-engineering-checkpoint.mjs");
@@ -497,7 +500,7 @@ test("migration CLI exact inverse preserves the complete old caller and keeps co
   assert.equal(compile.env.GITHUB_TOKEN, undefined);
   assert(restore.env.GH_TOKEN);
   assert.equal(workflow.jobs.checkpoint.timeout, undefined);
-  assert.equal(workflow.jobs.checkpoint["timeout-minutes"], 300);
+  assert.equal(workflow.jobs.checkpoint["timeout-minutes"], checkpointTimeout);
 });
 
 // SOURCE I/O diagnostics are optional, never authority for a path or caller.
@@ -2780,6 +2783,36 @@ test("explicit engineering modes and slices reserve the bounded host budget with
     LIMITS.hostMs - 1000,
   );
   assert.throws(() => hostRemaining({}, start));
+  const minute = 60_000;
+  for (const target of ["x86_64-apple-darwin", "aarch64-apple-darwin"]) {
+    const env = {
+      CEF_ENGINEERING_TARGET: target,
+      CEF_ENGINEERING_JOB_STARTED_MS: String(start),
+    };
+    // Run 51345435102 took about 171 minutes to reach compilation.
+    const remaining = hostRemaining(env, start + 171 * minute);
+    assert.equal(remaining, 189 * minute);
+    assert.equal(
+      sliceBudget(
+        executionOptions("complete-sdk", "auto"),
+        remaining,
+        MAC_AUTO_RESERVE_MS,
+      ),
+      129 * minute,
+    );
+    assert.throws(() => hostRemaining(env, start + 360 * minute));
+  }
+  for (const target of ["aarch64-unknown-linux-gnu", "other-apple-darwin"]) {
+    assert.throws(() =>
+      hostRemaining(
+        {
+          CEF_ENGINEERING_TARGET: target,
+          CEF_ENGINEERING_JOB_STARTED_MS: String(start),
+        },
+        start + 300 * minute,
+      ),
+    );
+  }
   assert.throws(() =>
     hostRemaining(
       { CEF_ENGINEERING_JOB_STARTED_MS: String(start) },
@@ -7431,7 +7464,7 @@ test("workflow gates ownership retirement on full successful contracts and keeps
   assert.equal(
     YAML.parse(await readFile(path.join(ROOT, WORKFLOW), "utf8")).jobs
       .checkpoint["timeout-minutes"],
-    300,
+    checkpointTimeout,
   );
   assert.doesNotMatch(
     f.source,
