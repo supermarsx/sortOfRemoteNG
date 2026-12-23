@@ -4,12 +4,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { withoutHooksBudget } from "./helpers/cefWindowsEngineHostHistory.mjs";
+import {
+  hooksBudgetInput,
+  withoutHooksBudget,
+} from "./helpers/cefWindowsEngineHostHistory.mjs";
 
 // The hosted windows-11-arm runner has 4 cores; the engine Job was hard-capped at
 // 25 % (one core), so the Chromium compile and the checkpoint-seal hashing ran on
 // one core. The engine roles now run at 75 % (three cores) and leave one core for
-// the runner agent, the telemetry sampler and the watchdog. The source stages keep
+// the runner agent, the telemetry sampler and the watchdog. Large source jobs also use 75 %. Small source jobs keep
 // 25 %. The compile must still end before the seal reserve.
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -23,7 +26,7 @@ const read = async (leaf) =>
     "\n",
   );
 
-test("engine Job CPU cap is 7500 end to end and the source stages keep 2500", async () => {
+test("engine Job CPU cap is 7500 end to end and only small source stages keep 2500", async () => {
   const engine = await read("full_sdk_engine.py");
   assert.match(engine, /^ENGINE_CPU_RATE = 7500$/m);
   assert.match(engine, /'cpuRate': ENGINE_CPU_RATE\}/);
@@ -34,7 +37,12 @@ test("engine Job CPU cap is 7500 end to end and the source stages keep 2500", as
   const checkpoint = await read("compiled_checkpoint.py");
   assert.match(
     checkpoint,
-    /cpuRate=2500 if output_cap == 131072 else 7500, inheritedHandles=3/,
+    /def _job\(value, deadline=False, \*, output_cap=64 \* 1024\*\*2, cpu_rate=7500\):/,
+  );
+  assert.match(checkpoint, /cpuRate=cpu_rate, inheritedHandles=3/);
+  assert.match(
+    checkpoint,
+    /source_cpu = 2500 if record\['identity'\]\['producerSha256'\] == REVIEWED_RESTORE\['producerSha256'\] else 7500\n    _job\(parsed\['sourceJob'\], output_cap=131072, cpu_rate=source_cpu\)/,
   );
   // The shared Job kernel applies the policy it reads back, never a literal.
   const job = await read("job.py");
@@ -44,11 +52,12 @@ test("engine Job CPU cap is 7500 end to end and the source stages keep 2500", as
   );
   assert.doesNotMatch(job, /CpuRate\(1 \| 4, 2500/);
   assert.match(job, /cpu\.rate!=policy\['cpuRate'\]/);
-  // Source and data policies are untouched.
-  for (const leaf of ["producer.py", "full_sdk_source.py"])
-    assert.match(await read(leaf), /'cpuRate': 2500\}/);
-  // The controller proves each Job receipt against its role rate: source stages
-  // 2500 (the default), the engine roles 7500.
+  assert.match(await read("producer.py"), /'cpuRate': 2500\}/);
+  assert.match(
+    await read("full_sdk_source.py"),
+    /'cpuRate': 7500 if large else 2500\}/,
+  );
+  // The controller verifies receipts against the rate for each role.
   const control = await read("full_sdk_control.mjs");
   assert.match(
     control,
@@ -106,7 +115,7 @@ test("engine CPU cap history layers invert every changed file exactly", async ()
     "sdk-origin-review.json",
   ]) {
     const file = dir + leaf,
-      current = await read(leaf),
+      current = hooksBudgetInput(await read(leaf), file),
       spec = specs[file];
     assert.ok(spec, file);
     assert.equal(sha(current), spec.sha256, file);

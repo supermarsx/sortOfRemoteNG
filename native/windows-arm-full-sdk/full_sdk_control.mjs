@@ -2095,7 +2095,14 @@ function parentMetadataProjection(recipeRaw, candidateRaw, files, sourceId) {
 }
 // BEGIN OWNED SISO METADATA CACHE PRECISION
 // Cache DATA only. The nine live metadata identities and raw pins never change.
-function metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {
+function metadataSisoCacheData(
+  raw,
+  root,
+  records,
+  fence,
+  moduleMap = null,
+  headerTime = null,
+) {
   const deny = (ok, code) => need(ok, "SOURCE_SISO_CACHE_" + code);
   deny(
     Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,
@@ -2133,9 +2140,15 @@ function metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {
       time > 0n && time < 9223372036854775808n && time % 100n === 0n,
       "PHYSICAL_TIME",
     );
+    const restoreHeader = i === 1 && headerTime !== null;
+    if (restoreHeader)
+      deny(
+        headerTime > 0n && headerTime < time && headerTime % 125000000n === 0n,
+        "HEADER_TIME",
+      );
     expected.set(path.join(root, row.relative).replaceAll("\\", "/"), {
       row,
-      time,
+      time: restoreHeader ? headerTime : time,
     });
   }
   if (moduleMap) {
@@ -2341,12 +2354,9 @@ function metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {
         "CONTENT_PIN",
       );
       deny(
-        target === moduleMap
-          ? time.value / 100n ===
-              BigInt(target.row.identity.split(":")[6]) / 100n &&
-              time.value >= target.time
-          : time.value / 100n === target.time / 100n &&
-              time.value >= target.time,
+        time.value / 100n ===
+          BigInt(target.row.identity.split(":")[6]) / 100n &&
+          time.value >= target.time,
         "TIME_DELTA",
       );
       matched.add(file);
@@ -2397,10 +2407,10 @@ function metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {
   deny(result.length <= 67108864, "OUTPUT_BOUND");
   return { raw: result, changes, entries };
 }
-// The metadata-only Siso invocation can regenerate this module map before
-// the engine restores source timestamps. Match its cached file time to the
+// The metadata-only Siso invocation can regenerate the module map and allocator header before
+// the engine restores source timestamps. Match their cached file times to the
 // identical sealed bytes. Leave command hashes and build times untouched.
-async function restoredModuleMap(token, recordPin) {
+async function restoredMetadataTimes(token, recordPin, allocator) {
   const prefix = "full-sdk-checkpoint-import/";
   const record = parseRecord(
     await heldOperationFile(
@@ -2418,23 +2428,93 @@ async function restoredModuleMap(token, recordPin) {
       record.outArchive.inventory,
     ),
   );
-  const name = "gen/build/modules/module.modulemap";
-  const entries = inventory.entries.filter((row) => row.path === name);
-  const files = inventory.files.filter((row) => row.path === name);
-  if (!entries.length && !files.length) return null;
-  need(
-    entries.length === 1 && files.length === 1 && entries[0].kind === "file",
-    "MODULE_MAP_INVENTORY",
-  );
-  const relative = "source-checkout/src/out/Release_GN_arm64/" + name;
-  const maximum = 8 * 1024 ** 2;
-  const { identity, pin } = await heldOperationFile(token, relative, maximum);
-  const [size, nanos] = entries[0].stamp;
-  if (pin.bytes !== size || pin.sha256 !== files[0].sha256) return null;
-  return { row: { relative, maximum, identity, pin }, time: BigInt(nanos) };
+  async function match(header) {
+    const name = header
+      ? "gen/base/allocator/partition_allocator/src/partition_alloc/buildflags.h"
+      : "gen/build/modules/module.modulemap";
+    const entries = inventory.entries.filter((row) => row.path === name);
+    const files = inventory.files.filter((row) => row.path === name);
+    if (!entries.length && !files.length) return null;
+    need(
+      entries.length === 1 && files.length === 1 && entries[0].kind === "file",
+      header ? "HEADER_INVENTORY" : "MODULE_MAP_INVENTORY",
+    );
+    const relative = "source-checkout/src/out/Release_GN_arm64/" + name;
+    const maximum = 8 * 1024 ** 2;
+    const { identity, pin } = await heldOperationFile(token, relative, maximum);
+    const [size, nanos] = entries[0].stamp;
+    if (pin.bytes !== size || pin.sha256 !== files[0].sha256) return null;
+    if (header) {
+      need(
+        header.relative === relative && header.identity === identity,
+        "HEADER_CHANGED",
+      );
+      // Use the first exact 1/8-second boundary at or after the sealed
+      // timestamp. Both JS seconds and Windows FILETIME represent it exactly.
+      // Never backdate below the sealed time, even on repeated restores.
+      const time = ((BigInt(nanos) + 124999999n) / 125000000n) * 125000000n;
+      return time < BigInt(identity.split(":")[6]) ? time : null;
+    }
+    return { row: { relative, maximum, identity, pin }, time: BigInt(nanos) };
+  }
+  return {
+    moduleMap: await match(null),
+    headerTime: allocator ? await match(allocator) : null,
+  };
 }
 
-async function normalizeMetadataSisoCache(token, records, moduleMap = null) {
+async function restoreHeaderTime(token, row, time) {
+  const state = operationState(token);
+  const name = path.join(state.root, row.relative);
+  await operationFence(token);
+  const fd = await operationWork(
+    token,
+    () => fs.open(name, constants.O_RDWR | (constants.O_NOFOLLOW ?? 0)),
+    (late) => late.close(),
+  );
+  state.readFds.add(fd);
+  state.pendingWriters++;
+  try {
+    const stat = await operationWork(token, () => fd.stat({ bigint: true }));
+    need(
+      fileId(stat) === row.identity &&
+        fileId(
+          await operationWork(token, () => fs.lstat(name, { bigint: true })),
+        ) === row.identity,
+      "HEADER_CHANGED",
+    );
+    await operationWork(token, () =>
+      fd.utimes(stat.atime, Number(time / 125000000n) / 8),
+    );
+  } catch (error) {
+    throw fail(state, error);
+  } finally {
+    state.pendingWriters--;
+    try {
+      await operationWork(token, () => fd.close());
+      state.readFds.delete(fd);
+    } catch (error) {
+      state.cleanupConfirmed = false;
+      throw fail(state, error);
+    }
+  }
+  const { identity } = await heldOperationFile(
+    token,
+    row.relative,
+    row.maximum,
+    row.pin,
+  );
+  const fields = identity.split(":");
+  need(
+    fields.slice(0, 6).join(":") ===
+      row.identity.split(":").slice(0, 6).join(":") &&
+      BigInt(fields[6]) === time,
+    "HEADER_CHANGED",
+  );
+  return Object.freeze({ ...row, identity });
+}
+
+async function normalizeMetadataSisoCache(token, records, recordPin = null) {
   const state = operationState(token);
   need(
     state.creationJoined &&
@@ -2446,12 +2526,16 @@ async function normalizeMetadataSisoCache(token, records, moduleMap = null) {
   );
   const relative = "source-checkout/src/out/Release_GN_arm64/.siso_fs_state";
   const original = await heldOperationFile(token, relative, 67108864);
+  const { moduleMap, headerTime } = recordPin
+    ? await restoredMetadataTimes(token, recordPin, records[6])
+    : { moduleMap: null, headerTime: null };
   const result = metadataSisoCacheData(
     original.raw,
     state.root,
     records,
     () => operationState(token),
     moduleMap,
+    headerTime,
   );
   const recheck = async () => {
     for (const row of moduleMap ? [...records, moduleMap.row] : records) {
@@ -2532,6 +2616,8 @@ async function normalizeMetadataSisoCache(token, records, moduleMap = null) {
   );
   if (!result.changes.length)
     need(final.identity === original.identity, "SOURCE_SISO_CACHE_REPLACED");
+  if (headerTime !== null)
+    records[6] = await restoreHeaderTime(token, records[6], headerTime);
   await recheck();
   await operationFence(token);
   state.metadataCache = Object.freeze({
@@ -2654,10 +2740,7 @@ async function verifySourceMetadata(token) {
     "SOURCE_METADATA_FD_JOIN",
   );
   const restorePin = bootstrapState(state.bootstrap).restoreRecordPin;
-  const moduleMap = restorePin
-    ? await restoredModuleMap(token, restorePin)
-    : null;
-  await normalizeMetadataSisoCache(token, records, moduleMap);
+  await normalizeMetadataSisoCache(token, records, restorePin);
   const matchedExpectedDefaults = expectedDefaultsFact(
     state,
     projected,
