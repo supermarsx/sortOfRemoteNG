@@ -8437,6 +8437,10 @@ async function compileSupervisorModel(options = {}) {
         };
         // A stream that is still opening defers _destroy until its open
         // completes, which can be after the model's release below.
+        // Expire only after the actual stream starts destruction. A slow
+        // open must not win the race with the injected output-bound fault.
+        if (options.closeFault.expireOnDestroy)
+          setImmediate(() => modelClock.advance(200));
         if (options.closeFault.kind === "never") {
           if (state.closeReleased) finish();
           else state.releaseClose = finish;
@@ -12540,11 +12544,11 @@ test("output physical closure with modeled processes cannot qualify late or abse
       const logs = path.join(root, `${kind}-${index}`);
       await mkdir(logs);
       const state = await compileSupervisorModel({
-        realClock: true,
+        modelClock: outputLifecycleClock(),
         realLogsRoot: logs,
         outputLedger: { bytes: cap, cap },
         chunks: [["stdout", "rejected"]],
-        closeFault: { index, kind },
+        closeFault: { index, kind, expireOnDestroy: true },
       });
       const diagnostic = JSON.parse(
         state.diagnostic.split("compile-supervision=")[1],
