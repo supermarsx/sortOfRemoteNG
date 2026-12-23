@@ -8376,7 +8376,10 @@ async function compileSupervisorModel(options = {}) {
     ? undefined
     : (options.modelClock ??
       outputLifecycleClock({
-        workTimer: true,
+        // Monitor-error cases end on the second snapshot. Keep the work
+        // deadline virtual so a delayed monitor tick cannot lose to a real
+        // timer and turn the injected monitor failure into a reap failure.
+        workTimer: !options.monitorError,
         monitorTickMs: options.monitorTickMs,
       }));
   const clock = modelClock ?? {
@@ -8787,6 +8790,7 @@ test("compile first-failure diagnostics retain tagged monitor facts and never re
   );
   const state = await compileSupervisorModel({
     monitorError: true,
+    monitorTickMs: 40,
     stopError: true,
     error: primary,
   });
