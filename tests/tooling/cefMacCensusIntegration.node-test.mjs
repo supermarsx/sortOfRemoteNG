@@ -20,6 +20,7 @@ import {
   shape,
   nativeCensusRows,
   macCensusRequestBudget,
+  macCensusCleanupMs,
   createMacProcessCensusFactory,
   createMacCensusIntegrationProofFactory,
   observedQuiet,
@@ -127,6 +128,15 @@ test("reviewed production admission still requires exact factory scope before an
     /Invalid checkpoint object shape/,
   );
   scopeValidator()(scope, true);
+  const production = {
+    ...scope,
+    scratch: scope.scratch.replace("integration", "production"),
+  };
+  scopeValidator()({ ...production, deadline: 360 * 60000 }, false);
+  assert.throws(
+    () => scopeValidator()({ ...production, deadline: 360 * 60000 + 1 }, false),
+    /CENSUS_DEADLINE/,
+  );
   for (const changed of [
     { source: "a".repeat(64) },
     { target: "arm64" },
@@ -155,6 +165,14 @@ test("reviewed production admission still requires exact factory scope before an
       }),
       /CENSUS_HOST/,
     );
+});
+test("Mac production reaping uses spare time within the native worker maximum", () => {
+  const max = LIMITS.maxCompileMs;
+  assert.equal(macCensusCleanupMs(72 * 60000), 90000);
+  assert.equal(macCensusCleanupMs(max - 1000), 31000);
+  assert.equal(macCensusCleanupMs(max), 30000);
+  for (const ms of [0, -1, 1.5, max + 1])
+    assert.throws(() => macCensusCleanupMs(ms));
 });
 test("finite request budget covers maximum work and bounded cleanup without adopting a host lease", () => {
   assert.equal(LIMITS.maxCompileMs, 180 * 60 * 1000);

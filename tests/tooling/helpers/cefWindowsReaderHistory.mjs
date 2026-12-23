@@ -31,10 +31,46 @@ const specs = {
     ),
   ),
   "scripts/lib/cef-engineering-checkpoint.mjs": {
-    current: "9234d21ae68502ae4a50ccf66769948cb9354e464c4459e63dfa01c91cac05dd",
+    current: "2dd1cb9823d365119491ef1b23f047d319682bb55b017d49051674cc762b8362",
     previous:
       "77923c6229c9501b14748fe02d09f258bec7a94b66af0b9324132cea8767668f",
     pairs: [
+      [
+        '    Number.isFinite(value.deadline) &&\n      value.deadline > performance.now() &&\n      value.deadline - performance.now() <=\n        (proofOnly ? LIMITS.hostMs : LIMITS.macHostMs),\n    "CENSUS_DEADLINE",\n  );\n',
+        '    Number.isFinite(value.deadline) &&\n      value.deadline > performance.now() &&\n      value.deadline - performance.now() <= LIMITS.hostMs,\n    "CENSUS_DEADLINE",\n  );\n',
+      ],
+      [
+        'const liveCompileSlices = new WeakMap();\nconst COMPILE_CLEANUP_MS = 30000;\nexport function macCensusCleanupMs(milliseconds) {\n  assert(\n    positive(milliseconds) && milliseconds <= LIMITS.maxCompileMs,\n    "CENSUS_REQUEST_BOUND",\n  );\n  // The native helper caps work plus cleanup at 180 minutes and 30 seconds.\n  // Leave the full original cleanup interval even for a maximum-length slice.\n  return Math.min(\n    90000,\n    LIMITS.maxCompileMs + COMPILE_CLEANUP_MS - milliseconds,\n  );\n}\nasync function compileWithin(operation, deadline) {\n  const remaining = Math.floor(deadline - performance.now());\n',
+        "const liveCompileSlices = new WeakMap();\nconst COMPILE_CLEANUP_MS = 30000;\nasync function compileWithin(operation, deadline) {\n  const remaining = Math.floor(deadline - performance.now());\n",
+      ],
+      [
+        "  const beginWallMs = Date.now(),\n    workDeadline = performance.now() + milliseconds;\n  // Keep the worker within its native maximum and the original factory\n  // deadline. Only a production Mac census may use the additional grace.\n  const cleanupMs =\n    censusBinding && !censusBinding.proofOnly\n      ? macCensusCleanupMs(milliseconds)\n      : COMPILE_CLEANUP_MS;\n  let firstError,\n    hasFailure = false,\n",
+        "  const beginWallMs = Date.now(),\n    workDeadline = performance.now() + milliseconds;\n  let firstError,\n    hasFailure = false,\n",
+      ],
+      [
+        '    if (censusBinding) {\n      assert(\n        workDeadline + cleanupMs <= censusBinding.deadline,\n        "CENSUS_DEADLINE",\n      );\n      censusSession = await openCensusSession(censusFactory, {\n        deadline: Math.min(censusBinding.deadline, workDeadline + cleanupMs),\n        workMilliseconds: milliseconds,\n        phase: "compile",\n',
+        '    if (censusBinding) {\n      assert(\n        workDeadline + COMPILE_CLEANUP_MS <= censusBinding.deadline,\n        "CENSUS_DEADLINE",\n      );\n      censusSession = await openCensusSession(censusFactory, {\n        deadline: Math.min(\n          censusBinding.deadline,\n          workDeadline + COMPILE_CLEANUP_MS,\n        ),\n        workMilliseconds: milliseconds,\n        phase: "compile",\n',
+      ],
+      [
+        "    snapshotPending = true;\n    const rows = await processSnapshot({\n      deadline: workDeadline + cleanupMs,\n      signal: observer.signal,\n      probeJoins,\n",
+        "    snapshotPending = true;\n    const rows = await processSnapshot({\n      deadline: workDeadline + COMPILE_CLEANUP_MS,\n      signal: observer.signal,\n      probeJoins,\n",
+      ],
+      [
+        "  };\n  const initial = processSnapshot({\n    deadline: workDeadline + cleanupMs,\n    signal: observer.signal,\n    probeJoins,\n",
+        "  };\n  const initial = processSnapshot({\n    deadline: workDeadline + COMPILE_CLEANUP_MS,\n    signal: observer.signal,\n    probeJoins,\n",
+      ],
+      [
+        "        () =>\n          processSnapshot({\n            deadline: workDeadline + cleanupMs,\n            signal: observer.signal,\n            probeJoins,\n",
+        "        () =>\n          processSnapshot({\n            deadline: workDeadline + COMPILE_CLEANUP_MS,\n            signal: observer.signal,\n            probeJoins,\n",
+      ],
+      [
+        "    await Promise.race([rootExit, closed, stopRequested]);\n    cleanupDeadline = Math.min(\n      performance.now() + cleanupMs,\n      workDeadline + cleanupMs,\n    );\n    clearTimeout(timer);\n",
+        "    await Promise.race([rootExit, closed, stopRequested]);\n    cleanupDeadline = Math.min(\n      performance.now() + COMPILE_CLEANUP_MS,\n      workDeadline + COMPILE_CLEANUP_MS,\n    );\n    clearTimeout(timer);\n",
+      ],
+      [
+        '            : Math.max(\n                0,\n                Math.floor(performance.now() - (cleanupDeadline - cleanupMs)),\n              ),\n        failure: hasFailure ? "UNCONFIRMED" : "NONE",\n',
+        '            : Math.max(\n                0,\n                Math.floor(\n                  performance.now() - (cleanupDeadline - COMPILE_CLEANUP_MS),\n                ),\n              ),\n        failure: hasFailure ? "UNCONFIRMED" : "NONE",\n',
+      ],
       [
         "  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the Mac job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n",
         "  archiveMs: 600_000,\n  // Native Mac output trees exceed 160k entries. Keep time for upload within\n  // the existing one-hour post-compile reserve and the five-hour job limit.\n  macOutputArchiveMs: 1_800_000,\n  // Linux owned-source metadata only (record/apply/verify without a Mac\n",
@@ -193,7 +229,7 @@ const specs = {
   },
 };
 export const WINDOWS_READER_PRODUCER =
-  "3dced36fb6bca0b658d9ef504e1e32cf26f7e7c77c460862660fe4dc314d534d";
+  "2619e5cb6008ca1278b25f3662d3df6e95b03f7c910c14feeb63d136793d198e";
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");

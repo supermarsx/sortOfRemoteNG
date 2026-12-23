@@ -3044,7 +3044,8 @@ function censusScope(value, proofOnly) {
   assert(
     Number.isFinite(value.deadline) &&
       value.deadline > performance.now() &&
-      value.deadline - performance.now() <= LIMITS.hostMs,
+      value.deadline - performance.now() <=
+        (proofOnly ? LIMITS.hostMs : LIMITS.macHostMs),
     "CENSUS_DEADLINE",
   );
   const prefix = proofOnly ? "integration" : "production";
@@ -4869,6 +4870,18 @@ export function sisoLoggerIdentity(host, username) {
 }
 const liveCompileSlices = new WeakMap();
 const COMPILE_CLEANUP_MS = 30000;
+export function macCensusCleanupMs(milliseconds) {
+  assert(
+    positive(milliseconds) && milliseconds <= LIMITS.maxCompileMs,
+    "CENSUS_REQUEST_BOUND",
+  );
+  // The native helper caps work plus cleanup at 180 minutes and 30 seconds.
+  // Leave the full original cleanup interval even for a maximum-length slice.
+  return Math.min(
+    90000,
+    LIMITS.maxCompileMs + COMPILE_CLEANUP_MS - milliseconds,
+  );
+}
 async function compileWithin(operation, deadline) {
   const remaining = Math.floor(deadline - performance.now());
   assert(
@@ -4965,6 +4978,12 @@ export async function compileSlice(
   const loggerIdentity = sisoLoggerIdentity(hostname(), owner.username);
   const beginWallMs = Date.now(),
     workDeadline = performance.now() + milliseconds;
+  // Keep the worker within its native maximum and the original factory
+  // deadline. Only a production Mac census may use the additional grace.
+  const cleanupMs =
+    censusBinding && !censusBinding.proofOnly
+      ? macCensusCleanupMs(milliseconds)
+      : COMPILE_CLEANUP_MS;
   let firstError,
     hasFailure = false,
     failureStage = "none",
@@ -5030,14 +5049,11 @@ export async function compileSlice(
     if (hasFailure) throw firstError;
     if (censusBinding) {
       assert(
-        workDeadline + COMPILE_CLEANUP_MS <= censusBinding.deadline,
+        workDeadline + cleanupMs <= censusBinding.deadline,
         "CENSUS_DEADLINE",
       );
       censusSession = await openCensusSession(censusFactory, {
-        deadline: Math.min(
-          censusBinding.deadline,
-          workDeadline + COMPILE_CLEANUP_MS,
-        ),
+        deadline: Math.min(censusBinding.deadline, workDeadline + cleanupMs),
         workMilliseconds: milliseconds,
         phase: "compile",
         startupDeadline: workDeadline,
@@ -5192,7 +5208,7 @@ export async function compileSlice(
     // already gone when this link appeared cannot mint this witness.
     snapshotPending = true;
     const rows = await processSnapshot({
-      deadline: workDeadline + COMPILE_CLEANUP_MS,
+      deadline: workDeadline + cleanupMs,
       signal: observer.signal,
       probeJoins,
       censusSession,
@@ -5233,7 +5249,7 @@ export async function compileSlice(
     });
   };
   const initial = processSnapshot({
-    deadline: workDeadline + COMPILE_CLEANUP_MS,
+    deadline: workDeadline + cleanupMs,
     signal: observer.signal,
     probeJoins,
     censusSession,
@@ -5294,7 +5310,7 @@ export async function compileSlice(
       const rows = await slowTolerance(
         () =>
           processSnapshot({
-            deadline: workDeadline + COMPILE_CLEANUP_MS,
+            deadline: workDeadline + cleanupMs,
             signal: observer.signal,
             probeJoins,
             censusSession,
@@ -5351,8 +5367,8 @@ export async function compileSlice(
     // Exit, not close: descendants can retain inherited pipes after root exit.
     await Promise.race([rootExit, closed, stopRequested]);
     cleanupDeadline = Math.min(
-      performance.now() + COMPILE_CLEANUP_MS,
-      workDeadline + COMPILE_CLEANUP_MS,
+      performance.now() + cleanupMs,
+      workDeadline + cleanupMs,
     );
     clearTimeout(timer);
     monitoring = false;
@@ -5611,9 +5627,7 @@ export async function compileSlice(
             ? 0
             : Math.max(
                 0,
-                Math.floor(
-                  performance.now() - (cleanupDeadline - COMPILE_CLEANUP_MS),
-                ),
+                Math.floor(performance.now() - (cleanupDeadline - cleanupMs)),
               ),
         failure: hasFailure ? "UNCONFIRMED" : "NONE",
         failureStage,
