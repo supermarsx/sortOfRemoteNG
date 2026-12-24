@@ -1,3 +1,4 @@
+import { beforeReaderFile } from "./cefWindowsReaderHistory.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -149,6 +150,8 @@ export function hooksBudgetInput(text, file) {
   return text;
 }
 export function withoutHooksBudget(text, file) {
+  if (file === "scripts/lib/cef-windows-arm-sdk-origin.mjs")
+    text = beforeReaderFile(Buffer.from(text), file).toString("utf8");
   if (file === "workflow") file = ".github/workflows/windows-arm-full-sdk.yml";
   text = hooksBudgetInput(text, file);
   const spec = hooksSpecs[file];
