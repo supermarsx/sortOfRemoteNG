@@ -336,6 +336,27 @@ function freshEnvironment(root) {
     GIT_OPTIONAL_LOCKS: "0",
   };
 }
+function commandEnvironment(role, root, base) {
+  if (role === "cef-engine") {
+    // At Chromium build efbbe7f1, Siso defaults to 512 in-flight steps
+    // per CPU independently of -j. Run 51530454737 queued 2048 steps
+    // behind just two local executors in the same 8 GiB Windows Job.
+    return {
+      ...base,
+      SISO_LIMITS: "step=32,preproc=16,scandeps=2",
+      GOMEMLIMIT: "3072MiB",
+    };
+  }
+  return role.startsWith("probe-")
+    ? {
+        SystemRoot: "C:/Windows",
+        WINDIR: "C:/Windows",
+        PATH: "C:/Windows/System32",
+        TEMP: path.join(root, "tmp"),
+        TMP: path.join(root, "tmp"),
+      }
+    : base;
+}
 function vectors(
   root,
   recipe,
@@ -1173,15 +1194,7 @@ async function execute(job) {
     );
     output = { ...result, result: { bytes: raw.length, sha256: hash(raw) } };
   } else {
-    const environment = role.startsWith("probe-")
-      ? {
-          SystemRoot: "C:/Windows",
-          WINDIR: "C:/Windows",
-          PATH: "C:/Windows/System32",
-          TEMP: path.join(s.root, "tmp"),
-          TMP: path.join(s.root, "tmp"),
-        }
-      : job.environment;
+    const environment = commandEnvironment(role, s.root, job.environment);
     await runFixed(token, job.vector[role], environment);
     if (role === "probe-clang" || role === "probe-link") {
       const file = path.join(

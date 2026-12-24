@@ -68,6 +68,37 @@ test("reviewed engine attempt rejects caller objects before any property or IO",
   );
 });
 
+test("only the CEF compiler gets the bounded Siso queue and Go heap target", () => {
+  const env = vm.runInNewContext(
+    "(" + functionText("commandEnvironment") + ")",
+    { path },
+  );
+  const base = Object.freeze({
+    PATH: "fixed",
+    SISO_LIMITS: "step=2048",
+    GOMEMLIMIT: "off",
+  });
+  assert.deepEqual(
+    { ...env("cef-engine", root, base) },
+    {
+      PATH: "fixed",
+      SISO_LIMITS: "step=32,preproc=16,scandeps=2",
+      GOMEMLIMIT: "3072MiB",
+    },
+  );
+  assert.equal(env("package", root, base), base);
+  assert.equal(env("checkpoint-seal", root, base), base);
+  for (const role of ["probe-clang", "probe-link"]) {
+    const probe = env(role, root, base);
+    assert.equal(probe.SISO_LIMITS, undefined);
+    assert.equal(probe.GOMEMLIMIT, undefined);
+    assert.equal(probe.TEMP, path.join(root, "tmp"));
+  }
+  assert.ok(
+    source.includes("commandEnvironment(role, s.root, job.environment)"),
+  );
+});
+
 test("actual existing recipe and probe policy produce exact fixed engine package clang and link vectors", async () => {
   const prefix = "native/windows-arm-full-sdk/";
   const selected = JSON.parse(

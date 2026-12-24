@@ -973,10 +973,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "abca73755799edd434f6eb7b4cfc7296e08850aa5c974633e33e197f292930c4",
+    "sha256": "95d0468b25969c3f23f2e8d6ba389b547c854218dbb6936c8306611c2728efd8",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":42866,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc\"}",
+        "previous": "{\"bytes\":42424,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"b53331064868fa32c6efa170d44d76de83dc08360e2b2bdfd02cec0dfe392e2b\"}"
+      },
       {
         "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634\"}",
         "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be\"}"
@@ -1696,11 +1700,19 @@
     ]
   },
   "native/windows-arm-full-sdk/full-sdk-engine-worker.mjs": {
-    "bytes": 42424,
-    "sha256": "b53331064868fa32c6efa170d44d76de83dc08360e2b2bdfd02cec0dfe392e2b",
+    "bytes": 42866,
+    "sha256": "6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc",
     "beforeBytes": 42282,
     "beforeSha256": "4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c",
     "pairs": [
+      {
+        "current": "    GIT_PROTOCOL_FROM_USER: \"0\",\n    GIT_OPTIONAL_LOCKS: \"0\",\n  };\n}\nfunction commandEnvironment(role, root, base) {\n  if (role === \"cef-engine\") {\n    // At Chromium build efbbe7f1, Siso defaults to 512 in-flight steps\n    // per CPU independently of -j. Run 51530454737 queued 2048 steps\n    // behind just two local executors in the same 8 GiB Windows Job.\n    return {\n      ...base,\n      SISO_LIMITS: \"step=32,preproc=16,scandeps=2\",\n      GOMEMLIMIT: \"3072MiB\",\n    };\n  }\n  return role.startsWith(\"probe-\")\n    ? {\n        SystemRoot: \"C:/Windows\",\n        WINDIR: \"C:/Windows\",\n        PATH: \"C:/Windows/System32\",\n        TEMP: path.join(root, \"tmp\"),\n        TMP: path.join(root, \"tmp\"),\n      }\n    : base;\n}\nfunction vectors(\n  root,\n",
+        "previous": "    GIT_PROTOCOL_FROM_USER: \"0\",\n    GIT_OPTIONAL_LOCKS: \"0\",\n  };\n}\nfunction vectors(\n  root,\n"
+      },
+      {
+        "current": "    );\n    output = { ...result, result: { bytes: raw.length, sha256: hash(raw) } };\n  } else {\n    const environment = commandEnvironment(role, s.root, job.environment);\n    await runFixed(token, job.vector[role], environment);\n    if (role === \"probe-clang\" || role === \"probe-link\") {\n      const file = path.join(\n",
+        "previous": "    );\n    output = { ...result, result: { bytes: raw.length, sha256: hash(raw) } };\n  } else {\n    const environment = role.startsWith(\"probe-\")\n      ? {\n          SystemRoot: \"C:/Windows\",\n          WINDIR: \"C:/Windows\",\n          PATH: \"C:/Windows/System32\",\n          TEMP: path.join(s.root, \"tmp\"),\n          TMP: path.join(s.root, \"tmp\"),\n        }\n      : job.environment;\n    await runFixed(token, job.vector[role], environment);\n    if (role === \"probe-clang\" || role === \"probe-link\") {\n      const file = path.join(\n"
+      },
       {
         "current": "      checkouts,\n    });\n    check(token);\n    // Siso, clang and generated binding tools share one 8 GiB Job.\n    // Four concurrent workers exhausted it on the Mojo generation phase.\n    const commands = runtime.boundedBuildCommands(recipe, 2),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n",
         "previous": "      checkouts,\n    });\n    check(token);\n    const commands = runtime.boundedBuildCommands(recipe, 4),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n"
