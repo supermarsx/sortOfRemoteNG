@@ -42,7 +42,7 @@ test("engine Job CPU cap is 7500 end to end and only small source stages keep 25
   assert.match(checkpoint, /cpuRate=cpu_rate, inheritedHandles=3/);
   assert.match(
     checkpoint,
-    /source_cpu = 2500 if record\['identity'\]\['producerSha256'\] == REVIEWED_RESTORE\['producerSha256'\] else 7500\n    _job\(parsed\['sourceJob'\], output_cap=131072, cpu_rate=source_cpu\)/,
+    /_job\(parsed\['sourceJob'\], output_cap=131072, cpu_rate=7500\)/,
   );
   // The shared Job kernel applies the policy it reads back, never a literal.
   const job = await read("job.py");

@@ -754,7 +754,9 @@ async function load(role, root, sha, began) {
       checkouts,
     });
     check(token);
-    const commands = runtime.boundedBuildCommands(recipe, 4),
+    // Siso, clang and generated binding tools share one 8 GiB Job.
+    // Four concurrent workers exhausted it on the Mojo generation phase.
+    const commands = runtime.boundedBuildCommands(recipe, 2),
       env = {
         ...sourceDriver.sourceEnvironment(root, p, recipe),
         ...freshEnvironment(root),

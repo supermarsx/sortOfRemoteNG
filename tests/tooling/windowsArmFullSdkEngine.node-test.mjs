@@ -99,7 +99,11 @@ test("actual existing recipe and probe policy produce exact fixed engine package
       depotTools: path.join(owned, "depot_tools"),
     },
   });
-  const commands = boundedBuildCommands(recipe, 4),
+  assert.equal(
+    source.match(/runtime\.boundedBuildCommands\(recipe, 2\)/g)?.length,
+    1,
+  );
+  const commands = boundedBuildCommands(recipe, 2),
     actual = vm.runInNewContext("(" + functionText("vectors") + ")", scope)(
       owned,
       recipe,
@@ -120,7 +124,7 @@ test("actual existing recipe and probe policy produce exact fixed engine package
     "bootstrap",
     "bootstrapc",
   ]);
-  assert.deepEqual(commands[1].args.slice(1, 3), ["-j", "4"]);
+  assert.deepEqual(commands[1].args.slice(1, 3), ["-j", "2"]);
   assert.deepEqual(Array.from(actual.package.args), recipe.commands[2].args);
   assert.deepEqual(recipe.commands[2].args, [
     "tools/make_distrib.py",

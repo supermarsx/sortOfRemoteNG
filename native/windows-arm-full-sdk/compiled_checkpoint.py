@@ -1198,9 +1198,8 @@ def validate_evidence(record, evidence):
     validate_packet(packet, 'cef-engine', source)
     deadline = record['rawChain']['outcome'] == 'quiet-deadline'
     _job(job, deadline)
-    # The exact prior restore producer closed its source Job at 25% CPU.
-    source_cpu = 2500 if record['identity']['producerSha256'] == REVIEWED_RESTORE['producerSha256'] else 7500
-    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=source_cpu)
+    # Both the pinned prior source Job and the current source Job use 75%.
+    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=7500)
     need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and
          source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and
          source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and
@@ -1318,23 +1317,18 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
     return seal, dict(id=artifact['id'], **expected)
 
 
-# One download-only handoff across the restore-tool update. Compiler sources,
+# One download-only handoff across the compiler concurrency change. Compiler sources,
 # archives, graph and tool identity are still validated against the old seal.
 REVIEWED_RESTORE = dict(
-    run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',
-    producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',
-    workflowPin=dict(bytes=12353, sha256='885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae'),
-    record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),
-    artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))
+    run='51443586478', attempt='1', image='20261213.340.1', head='32a0ecc3724e81d3ed25344cbca68c9150e5b9bb',
+    producerSha256='509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b',
+    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),
+    record=dict(bytes=29223, sha256='eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8'),
+    artifact=dict(id=17729115680, bytes=1311, sha256='1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19'))
 REVIEWED_RESTORE_FILES = {
-    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),
-    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),
+    'native/windows-arm-full-sdk/compiled_checkpoint.py': (127603, 'd764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a'),
     'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),
-    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (306889, '96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812'),
-    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),
-    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),
-    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),
-    'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),
+    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be'),
 }
 
 

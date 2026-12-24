@@ -575,9 +575,12 @@ class CodecTests(unittest.TestCase):
         policy = json.loads((Path(__file__).parent / 'sdk-origin-review.json').read_bytes())
         current = policy['producerInputs']
         self.assertIn('20261213.340.1', policy['sources'])
-        self.assertNotIn(reviewed['image'], policy['sources'])
-        with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):
-            subject._reviewed_prior_inputs(current)
+        self.assertIn(reviewed['image'], policy['sources'])
+        prior = subject._reviewed_prior_inputs(current)
+        self.assertEqual(subject.producer_digest(prior), reviewed['producerSha256'])
+        self.assertEqual({a['path'] for a,b in zip(current, prior) if a != b}, set(subject.REVIEWED_RESTORE_FILES))
+        for key in ('priorRunId', 'priorAttempt', 'head', 'record'):
+            self.assertFalse(subject._reviewed_restore_handoff({**ready, key: None}))
         unrelated = next(row for row in current if row['path'] not in subject.REVIEWED_RESTORE_FILES)
         unrelated['sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'PRIOR_BINDING'):

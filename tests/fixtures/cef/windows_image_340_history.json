@@ -313,10 +313,14 @@
   },
   "native/windows-arm-full-sdk/full_sdk_control.mjs": {
     "bytes": 204481,
-    "sha256": "7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be",
+    "sha256": "08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634",
     "beforeBytes": 199390,
     "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
     "pairs": [
+      {
+        "current": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51443586478\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"32a0ecc3724e81d3ed25344cbca68c9150e5b9bb\" &&\n    ready.record?.bytes === 29223 &&\n    ready.record?.sha256 ===\n      \"eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8\" &&\n    ready.sealArtifact.id === 17729115680 &&\n    ready.sealArtifact.bytes === 1311 &&\n    ready.sealArtifact.sha256 ===\n      \"1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19\" &&\n    source.producerSha256 ===\n      \"509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n",
+        "previous": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"47545037919\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261129.326.1\" &&\n    ready.head === \"c62dbb0cd8df362f3923848b29cf36037e441699\" &&\n    ready.record?.bytes === 29094 &&\n    ready.record?.sha256 ===\n      \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\" &&\n    ready.sealArtifact.id === 15957391451 &&\n    ready.sealArtifact.bytes === 1232 &&\n    ready.sealArtifact.sha256 ===\n      \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\" &&\n    source.producerSha256 ===\n      \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n"
+      },
       {
         "current": "}\n// BEGIN OWNED SISO METADATA CACHE PRECISION\n// Cache DATA only. The nine live metadata identities and raw pins never change.\nfunction metadataSisoCacheData(\n  raw,\n  root,\n  records,\n  fence,\n  moduleMap = null,\n  headerTime = null,\n) {\n  const deny = (ok, code) => need(ok, \"SOURCE_SISO_CACHE_\" + code);\n  deny(\n    Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,\n",
         "previous": "}\n// BEGIN OWNED SISO METADATA CACHE PRECISION\n// Cache DATA only. The nine live metadata identities and raw pins never change.\nfunction metadataSisoCacheData(raw, root, records, fence, moduleMap = null) {\n  const deny = (ok, code) => need(ok, \"SOURCE_SISO_CACHE_\" + code);\n  deny(\n    Buffer.isBuffer(raw) && raw.length > 21 && raw.length <= 67108864,\n"
@@ -969,10 +973,22 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "52e881b2e349d0e6fb8bdfc09b9409f06c06ad053d35fddba88280c5304a77a0",
+    "sha256": "abca73755799edd434f6eb7b4cfc7296e08850aa5c974633e33e197f292930c4",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634\"}",
+        "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be\"}"
+      },
+      {
+        "current": "{\"bytes\":126825,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf\"}",
+        "previous": "{\"bytes\":127603,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"d764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a\"}"
+      },
+      {
+        "current": "{\"bytes\":42424,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"b53331064868fa32c6efa170d44d76de83dc08360e2b2bdfd02cec0dfe392e2b\"}",
+        "previous": "{\"bytes\":42282,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c\"}"
+      },
       {
         "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be\"}",
         "previous": "{\"bytes\":201899,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"e67289ebe3970a9c4a29292ab005ac819eeb021633e3c7ee52547d6bb6c83ab7\"}"
@@ -1608,11 +1624,19 @@
     ]
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
-    "bytes": 127603,
-    "sha256": "d764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a",
+    "bytes": 126825,
+    "sha256": "ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    # Both the pinned prior source Job and the current source Job use 75%.\n    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=7500)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n",
+        "previous": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    # The exact prior restore producer closed its source Job at 25% CPU.\n    source_cpu = 2500 if record['identity']['producerSha256'] == REVIEWED_RESTORE['producerSha256'] else 7500\n    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=source_cpu)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n"
+      },
+      {
+        "current": "    return seal, dict(id=artifact['id'], **expected)\n\n\n# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51443586478', attempt='1', image='20261213.340.1', head='32a0ecc3724e81d3ed25344cbca68c9150e5b9bb',\n    producerSha256='509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29223, sha256='eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8'),\n    artifact=dict(id=17729115680, bytes=1311, sha256='1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (127603, 'd764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be'),\n}\n\n\n",
+        "previous": "    return seal, dict(id=artifact['id'], **expected)\n\n\n# One download-only handoff across the restore-tool update. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='47545037919', attempt='1', image='20261129.326.1', head='c62dbb0cd8df362f3923848b29cf36037e441699',\n    producerSha256='bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be',\n    workflowPin=dict(bytes=12353, sha256='885196da089ade6566232ff18c478241551533a4ba23e22488986a905ed71fae'),\n    record=dict(bytes=29094, sha256='cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944'),\n    artifact=dict(id=15957391451, bytes=1232, sha256='4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/checkpoint_inputs.py': (44768, 'b6275d6257638d013bee30f6830226f7c1cf58b9ba9f0708e15ad4b460e85c37'),\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (120755, 'ed19978cca2d0e2ca0c867d55cd882ed748acaa79e8f143769f5174607fd4b2d'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (306889, '96452166f5f4b8f3170fe2bc0239bb04230e6b4f6462f585dc3bae494f5e9812'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (199321, '355781de407de3c62430f0e36cb8642478c763d1972e70e3ded913a22dfce9fb'),\n    'native/windows-arm-full-sdk/full_sdk_source.py': (36016, 'a0deb46be84bc3064064c8b23b53bc5a0130a8bb362668351835e5de96b957e4'),\n    'native/windows-arm-full-sdk/test_full_sdk_source.py': (526768, 'f21718f1a27af1e482fbc557cb452815fa94ce8a96e84af6e21386b62967c47a'),\n    'tests/tooling/windowsArmFullSdk.node-test.mjs': (862977, 'a36228ba85b1105ed7592a16db4dba2c98aeec983b24c8ff1ba6b98ad97ef42a'),\n}\n\n\n"
+      },
       {
         "current": "                checkpointAdmission=False, executionAdmitted=False)\n\n\nMODULE_MAP = 'gen/build/modules/module.modulemap'\n\n\ndef _restore_module_map_time(guard, inventory_pin):\n    # GN regenerates this input under out/ after the verified archive restore.\n    # A new timestamp alone invalidates module.pcm and nearly every C++ object.\n    maximum = 128 * 1024**2\n    expected = {key: inventory_pin[key] for key in ('bytes', 'sha256')}\n    _, raw = held(guard, 'full-sdk-checkpoint-import/inventory.json', maximum, expected)\n    inventory = strict_json(raw, maximum)\n    entries = [r for r in inventory['entries'] if r['path'] == MODULE_MAP]\n    files = [r for r in inventory['files'] if r['path'] == MODULE_MAP]\n    if not entries and not files:\n        return\n    need(len(entries) == len(files) == 1 and entries[0]['kind'] == 'file', 'MODULE_MAP_RECORD')\n    stamp = entries[0]['stamp']\n    ns = int(stamp[1])\n    path = guard.root / OUT / MODULE_MAP\n    for parent in reversed(inputs._ancestor_paths(str(path.parent), str(guard.root))):\n        directory, relative = parent\n        guard.check()\n        guard.directories[relative] = inputs._directory(directory.lstat())\n    # Hash and set the time on one handle. Never backdate a changed input.\n    with inputs._hash(path, guard, timestamp=True) as (stream, before, digest):\n        if before[3] != stamp[0] or digest != files[0]['sha256'] or before[4] == ns:\n            return\n        guard.check()\n        inputs._set_mtime(stream, ns)\n        after = inputs._shared(inputs._signature(os.fstat(stream.fileno())))\n        original = inputs._shared(before)\n        need(after == original[:4] + (ns,) + original[5:] and\n             after == inputs._shared(inputs._signature(path.lstat())), 'MODULE_MAP_CHANGED')\n\n\ndef apply_restored_inputs(root, identity, source_context_sha256, ready_pin, clock, fence):\n    \"\"\"Verify the complete re-created input tree against the restored sidecar, then restore its mtimes.\n\n",
         "previous": "                checkpointAdmission=False, executionAdmitted=False)\n\n\ndef apply_restored_inputs(root, identity, source_context_sha256, ready_pin, clock, fence):\n    \"\"\"Verify the complete re-created input tree against the restored sidecar, then restore its mtimes.\n\n"
@@ -1668,6 +1692,18 @@
       {
         "current": "          $ErrorActionPreference = 'Stop'\n          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)\n          if ($runnerRoot -cnotmatch '^[A-Z]:\\\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }\n          # clang-tblgen uses legacy Win32 paths for the host DXC dependency files.\n          $shortCheckout = Join-Path (Split-Path -Parent $runnerRoot) 'r'\n          if (Test-Path -LiteralPath $shortCheckout) { throw 'FULL_SDK_CHECKOUT_EXISTS' }\n          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          \"path=$shortCheckout\" >> $env:GITHUB_OUTPUT\n",
         "previous": "          $ErrorActionPreference = 'Stop'\n          $runnerRoot = Split-Path -Parent (Split-Path -Parent $env:GITHUB_WORKSPACE)\n          if ($runnerRoot -cnotmatch '^[A-Z]:\\\\a$') { throw 'FULL_SDK_RUNNER_ROOT' }\n          $shortParent = Join-Path $runnerRoot 's'\n          New-Item -ItemType Directory -Path $shortParent | Out-Null\n          $shortCheckout = Join-Path $shortParent 'r'\n          git -c core.autocrlf=false worktree add --detach $shortCheckout $env:GITHUB_SHA\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n          \"path=$shortCheckout\" >> $env:GITHUB_OUTPUT\n"
+      }
+    ]
+  },
+  "native/windows-arm-full-sdk/full-sdk-engine-worker.mjs": {
+    "bytes": 42424,
+    "sha256": "b53331064868fa32c6efa170d44d76de83dc08360e2b2bdfd02cec0dfe392e2b",
+    "beforeBytes": 42282,
+    "beforeSha256": "4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c",
+    "pairs": [
+      {
+        "current": "      checkouts,\n    });\n    check(token);\n    // Siso, clang and generated binding tools share one 8 GiB Job.\n    // Four concurrent workers exhausted it on the Mojo generation phase.\n    const commands = runtime.boundedBuildCommands(recipe, 2),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n",
+        "previous": "      checkouts,\n    });\n    check(token);\n    const commands = runtime.boundedBuildCommands(recipe, 4),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n"
       }
     ]
   }
