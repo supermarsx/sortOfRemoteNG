@@ -131,10 +131,10 @@ test("actual existing recipe and probe policy produce exact fixed engine package
     },
   });
   assert.equal(
-    source.match(/runtime\.boundedBuildCommands\(recipe, 2\)/g)?.length,
+    source.match(/runtime\.boundedBuildCommands\(recipe, 1\)/g)?.length,
     1,
   );
-  const commands = boundedBuildCommands(recipe, 2),
+  const commands = boundedBuildCommands(recipe, 1),
     actual = vm.runInNewContext("(" + functionText("vectors") + ")", scope)(
       owned,
       recipe,
@@ -155,7 +155,7 @@ test("actual existing recipe and probe policy produce exact fixed engine package
     "bootstrap",
     "bootstrapc",
   ]);
-  assert.deepEqual(commands[1].args.slice(1, 3), ["-j", "2"]);
+  assert.deepEqual(commands[1].args.slice(1, 3), ["-j", "1"]);
   assert.deepEqual(Array.from(actual.package.args), recipe.commands[2].args);
   assert.deepEqual(recipe.commands[2].args, [
     "tools/make_distrib.py",

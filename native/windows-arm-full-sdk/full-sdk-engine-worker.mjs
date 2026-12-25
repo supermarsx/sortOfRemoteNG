@@ -776,8 +776,8 @@ async function load(role, root, sha, began) {
     });
     check(token);
     // Siso, clang and generated binding tools share one 8 GiB Job.
-    // Four concurrent workers exhausted it on the Mojo generation phase.
-    const commands = runtime.boundedBuildCommands(recipe, 2),
+    // Blink document.cc and element.cc together exhausted it even at -j2.
+    const commands = runtime.boundedBuildCommands(recipe, 1),
       env = {
         ...sourceDriver.sourceEnvironment(root, p, recipe),
         ...freshEnvironment(root),

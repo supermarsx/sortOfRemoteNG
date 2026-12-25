@@ -1320,15 +1320,15 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
 # One download-only handoff across the compiler concurrency change. Compiler sources,
 # archives, graph and tool identity are still validated against the old seal.
 REVIEWED_RESTORE = dict(
-    run='51443586478', attempt='1', image='20261213.340.1', head='32a0ecc3724e81d3ed25344cbca68c9150e5b9bb',
-    producerSha256='509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b',
+    run='51709481696', attempt='1', image='20261213.340.1', head='250de9b16e085ec00709e915feee003a13564cd5',
+    producerSha256='f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5',
     workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),
-    record=dict(bytes=29223, sha256='eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8'),
-    artifact=dict(id=17729115680, bytes=1311, sha256='1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19'))
+    record=dict(bytes=29350, sha256='7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe'),
+    artifact=dict(id=17832561130, bytes=1331, sha256='d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8'))
 REVIEWED_RESTORE_FILES = {
-    'native/windows-arm-full-sdk/compiled_checkpoint.py': (127603, 'd764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a'),
-    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),
-    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be'),
+    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf'),
+    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42866, '6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc'),
+    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634'),
 }
 
 

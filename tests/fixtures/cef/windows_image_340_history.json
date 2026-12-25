@@ -313,10 +313,14 @@
   },
   "native/windows-arm-full-sdk/full_sdk_control.mjs": {
     "bytes": 204481,
-    "sha256": "08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634",
+    "sha256": "92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83",
     "beforeBytes": 199390,
     "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
     "pairs": [
+      {
+        "current": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51709481696\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"250de9b16e085ec00709e915feee003a13564cd5\" &&\n    ready.record?.bytes === 29350 &&\n    ready.record?.sha256 ===\n      \"7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe\" &&\n    ready.sealArtifact.id === 17832561130 &&\n    ready.sealArtifact.bytes === 1331 &&\n    ready.sealArtifact.sha256 ===\n      \"d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8\" &&\n    source.producerSha256 ===\n      \"f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n",
+        "previous": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51443586478\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"32a0ecc3724e81d3ed25344cbca68c9150e5b9bb\" &&\n    ready.record?.bytes === 29223 &&\n    ready.record?.sha256 ===\n      \"eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8\" &&\n    ready.sealArtifact.id === 17729115680 &&\n    ready.sealArtifact.bytes === 1311 &&\n    ready.sealArtifact.sha256 ===\n      \"1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19\" &&\n    source.producerSha256 ===\n      \"509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n"
+      },
       {
         "current": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51443586478\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"32a0ecc3724e81d3ed25344cbca68c9150e5b9bb\" &&\n    ready.record?.bytes === 29223 &&\n    ready.record?.sha256 ===\n      \"eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8\" &&\n    ready.sealArtifact.id === 17729115680 &&\n    ready.sealArtifact.bytes === 1311 &&\n    ready.sealArtifact.sha256 ===\n      \"1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19\" &&\n    source.producerSha256 ===\n      \"509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n",
         "previous": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"47545037919\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261129.326.1\" &&\n    ready.head === \"c62dbb0cd8df362f3923848b29cf36037e441699\" &&\n    ready.record?.bytes === 29094 &&\n    ready.record?.sha256 ===\n      \"cacc9ada13c37404b7f402443812be06a035e8e23c00dc681df767ae5fd92944\" &&\n    ready.sealArtifact.id === 15957391451 &&\n    ready.sealArtifact.bytes === 1232 &&\n    ready.sealArtifact.sha256 ===\n      \"4e0a9f5f3bf55574fbeeb077ee36552d55f9d3cfa135fccdf9829476cc683f00\" &&\n    source.producerSha256 ===\n      \"bcb81fe724a7d9cff3180546688cead2039c002db7fa579e7a079e0a607223be\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n"
@@ -973,10 +977,22 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "95d0468b25969c3f23f2e8d6ba389b547c854218dbb6936c8306611c2728efd8",
+    "sha256": "9f86ff9d7642ae8b70ac5daee51e20e901eb06f9ade6815c933fb23caccbbe13",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83\"}",
+        "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634\"}"
+      },
+      {
+        "current": "{\"bytes\":126825,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a\"}",
+        "previous": "{\"bytes\":126825,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf\"}"
+      },
+      {
+        "current": "{\"bytes\":42867,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"26f2c562c8e8c4197a55254a0b2e6553f3b2f37027644218659afc0c9cdb19e3\"}",
+        "previous": "{\"bytes\":42866,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc\"}"
+      },
       {
         "current": "{\"bytes\":42866,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc\"}",
         "previous": "{\"bytes\":42424,\"path\":\"native/windows-arm-full-sdk/full-sdk-engine-worker.mjs\",\"sha256\":\"b53331064868fa32c6efa170d44d76de83dc08360e2b2bdfd02cec0dfe392e2b\"}"
@@ -1629,10 +1645,14 @@
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
     "bytes": 126825,
-    "sha256": "ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf",
+    "sha256": "ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51709481696', attempt='1', image='20261213.340.1', head='250de9b16e085ec00709e915feee003a13564cd5',\n    producerSha256='f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29350, sha256='7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe'),\n    artifact=dict(id=17832561130, bytes=1331, sha256='d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42866, '6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634'),\n}\n\n\n",
+        "previous": "# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51443586478', attempt='1', image='20261213.340.1', head='32a0ecc3724e81d3ed25344cbca68c9150e5b9bb',\n    producerSha256='509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29223, sha256='eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8'),\n    artifact=dict(id=17729115680, bytes=1311, sha256='1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (127603, 'd764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be'),\n}\n\n\n"
+      },
       {
         "current": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    # Both the pinned prior source Job and the current source Job use 75%.\n    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=7500)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n",
         "previous": "    validate_packet(packet, 'cef-engine', source)\n    deadline = record['rawChain']['outcome'] == 'quiet-deadline'\n    _job(job, deadline)\n    # The exact prior restore producer closed its source Job at 25% CPU.\n    source_cpu = 2500 if record['identity']['producerSha256'] == REVIEWED_RESTORE['producerSha256'] else 7500\n    _job(parsed['sourceJob'], output_cap=131072, cpu_rate=source_cpu)\n    need(source.get('head') == record['workflow']['head'] and source.get('runId') == record['workflow']['runId'] and\n         source.get('attempt') == record['workflow']['attempt'] and source.get('workflow') == WORKFLOW and\n         source.get('ref') == 'refs/heads/main' and source.get('image') == record['identity']['image'] and\n"
@@ -1700,11 +1720,15 @@
     ]
   },
   "native/windows-arm-full-sdk/full-sdk-engine-worker.mjs": {
-    "bytes": 42866,
-    "sha256": "6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc",
+    "bytes": 42867,
+    "sha256": "26f2c562c8e8c4197a55254a0b2e6553f3b2f37027644218659afc0c9cdb19e3",
     "beforeBytes": 42282,
     "beforeSha256": "4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c",
     "pairs": [
+      {
+        "current": "    });\n    check(token);\n    // Siso, clang and generated binding tools share one 8 GiB Job.\n    // Blink document.cc and element.cc together exhausted it even at -j2.\n    const commands = runtime.boundedBuildCommands(recipe, 1),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n",
+        "previous": "    });\n    check(token);\n    // Siso, clang and generated binding tools share one 8 GiB Job.\n    // Four concurrent workers exhausted it on the Mojo generation phase.\n    const commands = runtime.boundedBuildCommands(recipe, 2),\n      env = {\n        ...sourceDriver.sourceEnvironment(root, p, recipe),\n        ...freshEnvironment(root),\n"
+      },
       {
         "current": "    GIT_PROTOCOL_FROM_USER: \"0\",\n    GIT_OPTIONAL_LOCKS: \"0\",\n  };\n}\nfunction commandEnvironment(role, root, base) {\n  if (role === \"cef-engine\") {\n    // At Chromium build efbbe7f1, Siso defaults to 512 in-flight steps\n    // per CPU independently of -j. Run 51530454737 queued 2048 steps\n    // behind just two local executors in the same 8 GiB Windows Job.\n    return {\n      ...base,\n      SISO_LIMITS: \"step=32,preproc=16,scandeps=2\",\n      GOMEMLIMIT: \"3072MiB\",\n    };\n  }\n  return role.startsWith(\"probe-\")\n    ? {\n        SystemRoot: \"C:/Windows\",\n        WINDIR: \"C:/Windows\",\n        PATH: \"C:/Windows/System32\",\n        TEMP: path.join(root, \"tmp\"),\n        TMP: path.join(root, \"tmp\"),\n      }\n    : base;\n}\nfunction vectors(\n  root,\n",
         "previous": "    GIT_PROTOCOL_FROM_USER: \"0\",\n    GIT_OPTIONAL_LOCKS: \"0\",\n  };\n}\nfunction vectors(\n  root,\n"
