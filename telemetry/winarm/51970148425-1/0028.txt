@@ -1,0 +1,1 @@
+seq=28 utc=2026-12-26T18:06:12.6003302+00:00 elapsedMin=141 diskCFreeGB=24.5 diskDFreeGB=158.7 diskTempFreeGB=24.5 ramFreeMB=12178 ramTotalMB=16379 virtFreeMB=14323 procCount=141 RunnerListener=1 RunnerWorker=1 node=1 python=1 siso=0 clangcl=0 lldlink=0 topMem=explorer:155MB|python:139MB|StartMenuExperienceHost:128MB
