@@ -8368,7 +8368,6 @@ async function compileSupervisorModel(options = {}) {
       )
       .getText(ast)
       .replace(/^export /, "");
-  const cleanupMs = 80;
   let clockOffset = 0;
   // Non-time contracts advance the original work clock through its actual
   // asynchronous work event, not through host scheduling or filesystem delay.
@@ -8470,7 +8469,7 @@ async function compileSupervisorModel(options = {}) {
     else if (modelClock) {
       // Let the supervisor enter its pipe-close wait before the modeled
       // cleanup deadline expires. No EOF is delivered by this child.
-      setImmediate(() => modelClock.advance(cleanupMs));
+      setImmediate(() => modelClock.advance(dependencies.COMPILE_CLEANUP_MS));
     }
     return true;
   };
@@ -8486,7 +8485,7 @@ async function compileSupervisorModel(options = {}) {
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
-    COMPILE_CLEANUP_MS: cleanupMs,
+    COMPILE_CLEANUP_MS: 80,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
     hostname: () => "model.host",
