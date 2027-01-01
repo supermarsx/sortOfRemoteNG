@@ -356,6 +356,113 @@ async function migrateSelectedLinuxSource(
   }
 }
 // END closed Linux migration CLI helpers
+
+// The last 2026 Mac seals predate the translator year fix. Their manifest
+// hashes pin the full identity, producer run, inventory and all archive chunks.
+const MAC_YEAR_SEALS = {
+  "aarch64-apple-darwin": {
+    run: 51893419785,
+    artifact: {
+      id: 17903499125,
+      sha256:
+        "dc73f2c68008e1f484763e1207e4e688aaeaac00813e8cef19444025f8329f3a",
+    },
+    manifest:
+      "ccccdc27c0ab63f3ae970a8452ea36856b0a027767873b8aafad5b487c7a1d30",
+    sidecar: {
+      bytes: 288553908,
+      sha256:
+        "426bdbb9219d81bdf08e4430347f784b05d08286ea05b3b5c280c454657dc668",
+    },
+  },
+  "x86_64-apple-darwin": {
+    run: 51959395254,
+    artifact: {
+      id: 17930609741,
+      sha256:
+        "6ddfb98a6e203def9bc7ae69617dde9e2ac585bf962e3f410621413cf4b4a780",
+    },
+    manifest:
+      "d430684a731a275d3012d4638e73b1e5869f395159a63b06cb377bf70646a8ab",
+    sidecar: {
+      bytes: 288553910,
+      sha256:
+        "c69b05935cde2d1756ad41be94ef42453dc42694b3611dafd5836473db6585e0",
+    },
+  },
+};
+
+// Keep the destination digest outside the scripts tree it measures. Read it
+// from the exact dispatched commit, never the build workspace or an input.
+export function macYearTransition(prior, identity, producer, proofSha) {
+  const seal = MAC_YEAR_SEALS[identity.target];
+  const old = prior.manifest;
+  fail(
+    seal &&
+      old.producer.runId === seal.run &&
+      canonical(prior.producer) === canonical(old.producer) &&
+      canonical(prior.sealArtifact) === canonical(seal.artifact) &&
+      sha(canonical(old) + "\n") === seal.manifest &&
+      sha(canonical(prior) + "\n") === proofSha &&
+      producer.repository === old.producer.repository &&
+      producer.repositoryId === old.producer.repositoryId &&
+      producer.branch === old.producer.branch &&
+      producer.workflow === old.producer.workflow &&
+      producer.head ===
+        execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd: ROOT,
+          encoding: "utf8",
+        }).trim(),
+    "Mac year migration requires the exact successful sealed download",
+  );
+  const policy = JSON.parse(
+    execFileSync(
+      "git",
+      [
+        "--no-replace-objects",
+        "show",
+        producer.head + ":native/cef-checkpoint-migrations/mac-year-2027.json",
+      ],
+      { cwd: ROOT, maxBuffer: 4096 },
+    ),
+  );
+  const next = policy.sidecars[identity.target];
+  fail(
+    /^[a-f0-9]{64}$/.test(next) &&
+      identity.producer !== old.identity.producer &&
+      identity.producer === policy.producer &&
+      canonical(identity) ===
+        canonical({ ...old.identity, producer: policy.producer }),
+    "Mac year migration requires exact destination and unchanged build identity",
+  );
+  validateIdentity(identity);
+  validateManifest(old, validateIdentity(old.identity));
+  return {
+    before: seal.sidecar,
+    after: { bytes: seal.sidecar.bytes, sha256: next },
+  };
+}
+
+// Only the installed private copy is changed. All source rows, digests and
+// timestamps remain byte-identical. Both normal source-apply passes, the
+// authoritative GN regeneration and final source-verify are still mandatory.
+async function rebindMacYearSidecar(file, old, identity, pins) {
+  const raw = await migrationBytes(file, pins.before.bytes, pins.before);
+  const prefix = Buffer.from('{"identity":' + canonical(old) + ",");
+  const at = prefix.indexOf(old.producer);
+  fail(
+    at > 0 && raw.subarray(0, prefix.length).equals(prefix),
+    "Mac year sidecar identity",
+  );
+  raw.write(identity.producer, at, 64, "ascii");
+  fail(sha(raw) === pins.after.sha256, "Mac year sidecar output pin");
+  const scratch = file + "." + randomUUID();
+  await writeFile(scratch, raw, { flag: "wx", mode: 0o600 });
+  await migrationBytes(scratch, pins.after.bytes, pins.after);
+  await rename(scratch, file);
+  await migrationBytes(file, pins.after.bytes, pins.after);
+}
+
 // Every GN revalidation opens its logs exclusively under one fixed name. A Mac resume revalidates GN
 // twice (the fresh-source authoritative GN, then the restored graph's fresh GN), so the earlier
 // logs are renamed aside, never deleted or overwritten, before the next one starts.
@@ -634,6 +741,14 @@ async function checkpointMain(argv, env, observer) {
         )
       : await operation();
     // END closed Linux migration download route
+    const macYear = MAC_YEAR_SEALS[TARGET]?.run === result.producer.runId;
+    if (macYear) {
+      const run = await verifyProducer(api, result.producer);
+      fail(
+        run.status === "completed" && run.conclusion === "success",
+        "Mac year migration requires successful producer",
+      );
+    }
     if (env.GITHUB_OUTPUT)
       await appendFile(
         env.GITHUB_OUTPUT,
@@ -645,7 +760,7 @@ async function checkpointMain(argv, env, observer) {
       { flag: "wx" },
     );
     // BEGIN closed Linux migration trusted download output
-    if (selected && env.GITHUB_OUTPUT)
+    if ((selected || macYear) && env.GITHUB_OUTPUT)
       await appendFile(
         env.GITHUB_OUTPUT,
         `download_proof_sha=${sha(await readFile(path.join(download, "download-proof.json")))}\n`,
@@ -1141,8 +1256,19 @@ async function checkpointMain(argv, env, observer) {
                         "Restore proof differs from pinned manifest",
                       ),
                     );
+                    const macYear =
+                      macSource &&
+                      prior.manifest.identity.producer !== identity.producer
+                        ? macYearTransition(
+                            prior,
+                            identity,
+                            producer,
+                            env.CEF_RESTORE_DOWNLOAD_PROOF_SHA,
+                          )
+                        : null;
                     // BEGIN closed Linux migration source route
                     if (
+                      !macYear &&
                       prior.manifest.identity.producer !== identity.producer
                     ) {
                       fail(
@@ -1167,7 +1293,12 @@ async function checkpointMain(argv, env, observer) {
                       "manifest-validation",
                       async () => {
                         try {
-                          return validateManifest(prior.manifest, digest);
+                          return validateManifest(
+                            prior.manifest,
+                            macYear
+                              ? validateIdentity(prior.manifest.identity)
+                              : digest,
+                          );
                         } finally {
                           await restoreObserver({
                             stage: "identity-comparison",
@@ -1226,8 +1357,20 @@ async function checkpointMain(argv, env, observer) {
                       expectedGraph: identity.graph,
                       ...(sourceMetadata
                         ? {
-                            beforeAuthoritativeGn: () =>
-                              sourceMetadata("source-apply"),
+                            beforeAuthoritativeGn: async () => {
+                              if (macYear)
+                                await rebindMacYearSidecar(
+                                  sourceMetadataPlan(
+                                    identity,
+                                    out,
+                                    "source-apply",
+                                  ).sidecar,
+                                  prior.manifest.identity,
+                                  identity,
+                                  macYear,
+                                );
+                              await sourceMetadata("source-apply");
+                            },
                             afterAuthoritativeGn: () =>
                               sourceMetadata("source-apply"),
                           }

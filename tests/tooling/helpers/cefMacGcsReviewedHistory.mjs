@@ -1,3 +1,4 @@
+import { beforeReaderFile } from "./cefWindowsReaderHistory.mjs";
 import { beforeAvfCompatRowsForHistory } from "./cefAvfCompatibilityReviewedHistory.mjs";
 import { beforeCompilerCompatFileForHistory } from "./cefCompilerCompatibilityReviewedHistory.mjs";
 import assert from "node:assert/strict";
@@ -20,6 +21,10 @@ const PHASES_BEFORE =
 const PHASES_AFTER =
   'const PREPARATION_PHASES = new Set([\n  "environment",\n  "metal",\n  "external-inputs",\n  "mac-gcs-preparation",\n]);\n';
 export function withoutMacGcsPreparationRuntime(text) {
+  text = beforeReaderFile(
+    Buffer.from(text),
+    "scripts/cef-runtime-ci.mjs",
+  ).toString("utf8");
   assert.equal(Buffer.byteLength(text), 79231);
   assert.equal(
     sha(text),

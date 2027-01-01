@@ -43,6 +43,151 @@ async function cliMigrationFunctions(names, scope) {
 const checkpointTimeout =
   "${{ (inputs.target == 'x86_64-apple-darwin' || inputs.target == 'aarch64-apple-darwin') && 360 || 300 }}";
 
+test("Mac translator migration admits only the two exact sealed downloads and reviewed code", async () => {
+  const { macYearTransition } =
+    await import("../../scripts/cef-engineering-checkpoint.mjs");
+  const fixtures = JSON.parse(
+    await readFile(path.join(ROOT, "tests/fixtures/cef/mac_year_seals.json")),
+  );
+  const head = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  }).trim();
+  const rows = execFileSync(
+    "git",
+    [
+      "ls-tree",
+      "-r",
+      "HEAD",
+      "--",
+      "scripts",
+      "native/cef-hosted-recipe.json",
+      WORKFLOW,
+      ".node-version",
+    ],
+    { cwd: ROOT, encoding: "utf8" },
+  )
+    .trim()
+    .split("\n")
+    .map((line) => {
+      const [attributes, path] = line.split("\t");
+      const [mode, type, sha] = attributes.split(" ");
+      return { path, mode, type, sha };
+    });
+  assert.deepEqual(
+    fixtures.map((x) => x.manifest.producer.runId),
+    [51893419785, 51959395254],
+  );
+  for (const { manifest, sealArtifact } of fixtures) {
+    const prior = {
+      manifest,
+      producer: manifest.producer,
+      sealArtifact,
+      nativeAcceptance: false,
+      runtimeReady: false,
+    };
+    const identity = { ...manifest.identity, producer: codeTreeDigest(rows) };
+    const producer = { ...manifest.producer, head, runId: 123 };
+    const select = (
+      download = prior,
+      fresh = identity,
+      current = producer,
+      proof = sha(canonical(download) + "\n"),
+    ) => macYearTransition(download, fresh, current, proof);
+    const pins = select();
+    assert.equal(pins.before.bytes, pins.after.bytes);
+    assert.notEqual(pins.before.sha256, pins.after.sha256);
+    for (const key of Object.keys(identity)) {
+      assert.throws(
+        () => select(prior, { ...identity, [key]: "f".repeat(64) }),
+        /Mac year migration/,
+      );
+    }
+    for (const key of [
+      "head",
+      "repository",
+      "repositoryId",
+      "branch",
+      "workflow",
+    ]) {
+      assert.throws(
+        () => select(prior, identity, { ...producer, [key]: "other" }),
+        /Mac year migration/,
+      );
+    }
+    assert.throws(
+      () => select(prior, identity, producer, "0".repeat(64)),
+      /Mac year migration/,
+    );
+    assert.throws(
+      () => select({ ...prior, sealArtifact: { ...sealArtifact, id: 1 } }),
+      /Mac year migration/,
+    );
+    assert.throws(
+      () =>
+        select({
+          ...prior,
+          manifest: {
+            ...manifest,
+            archive: { ...manifest.archive, entries: 1 },
+          },
+        }),
+      /Mac year migration/,
+    );
+    assert.throws(
+      () => select({ ...prior, producer: { ...prior.producer, attempt: 2 } }),
+      /Mac year migration/,
+    );
+  }
+});
+
+test("Mac year sidecar replaces only the verified identity digest in a private file", async (t) => {
+  const { noLinks } =
+    await import("../../scripts/lib/cef-engineering-checkpoint.mjs");
+  const { constants } = await import("node:fs");
+  const io = await import("node:fs/promises");
+  const { rebindMacYearSidecar } = await cliMigrationFunctions(
+    ["migrationBytes", "rebindMacYearSidecar"],
+    { ...io, noLinks, constants, randomUUID },
+  );
+  const dir = await io.realpath(
+    await io.mkdtemp(path.join(tmpdir(), "cef-mac-year-")),
+  );
+  t.after(() => io.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, ".siso_sorng_source_metadata.json");
+  const old = { producer: "a".repeat(64) },
+    fresh = { producer: "b".repeat(64) };
+  const payload = (identity) =>
+    Buffer.from(
+      canonical({
+        identity,
+        snapshot: { entries: [{ sha256: old.producer }] },
+      }) + "\n",
+    );
+  const pin = (raw) => ({ bytes: raw.length, sha256: sha(raw) });
+  const before = payload(old),
+    after = payload(fresh);
+  const pins = { before: pin(before), after: pin(after) };
+  await io.writeFile(file, before, { flag: "wx" });
+  for (const bad of [
+    { ...pins, before: pin(after) },
+    { ...pins, after: pin(before) },
+  ]) {
+    await assert.rejects(
+      rebindMacYearSidecar(file, old, fresh, bad),
+      /changed|output pin/,
+    );
+    assert.deepEqual(await io.readFile(file), before);
+  }
+  await assert.rejects(
+    rebindMacYearSidecar(file, fresh, old, pins),
+    /sidecar identity/,
+  );
+  await rebindMacYearSidecar(file, old, fresh, pins);
+  assert.deepEqual(await io.readFile(file), after);
+  await assert.rejects(rebindMacYearSidecar(file, old, fresh, pins), /changed/);
+});
+
 test("migration CLI selected download requires actual producer success before and after download and exact artifact metadata", async () => {
   const { verifyProducer } =
     await import("../../scripts/lib/cef-engineering-checkpoint.mjs");
@@ -252,6 +397,7 @@ test("migration CLI consumes completion only after all awaited cleanup and immed
       TARGET:
         mode === "mac" ? "aarch64-apple-darwin" : "aarch64-unknown-linux-gnu",
       prior,
+      macYear: null,
       identity: { producer: mode === "ordinary" ? "old" : "new" },
       context,
       download: "/model/download",
@@ -9425,6 +9571,7 @@ async function actualRestoreBlock(overrides = {}) {
     recipePath: "/owned/recipe",
     context: { revalidateGn: async () => {} },
     sourceMetadata: undefined,
+    macSource: null,
     resumedSource: false,
     archiveCommand: async () => {
       calls.push("archive");

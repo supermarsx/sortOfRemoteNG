@@ -6,6 +6,12 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { codeTreeDigest } from "../../../scripts/lib/cef-engineering-checkpoint.mjs";
 const specs = {
+  ...JSON.parse(
+    readFileSync(
+      new URL("../../fixtures/cef/mac_year_inverse.json", import.meta.url),
+      "utf8",
+    ),
+  ),
   ".github/workflows/cef-engineering-checkpoint.yml": {
     current: "c8093d5d286de17c64451fa49181f445991ad214c255a32f44201e3b273fb4ac",
     previous:
@@ -229,7 +235,7 @@ const specs = {
   },
 };
 export const WINDOWS_READER_PRODUCER =
-  "2619e5cb6008ca1278b25f3662d3df6e95b03f7c910c14feeb63d136793d198e";
+  "51390777170ab28dbafbe2c950d61f297cdee94ea0f4c4fdb3d83128ad241184";
 const digest = (rows) =>
   codeTreeDigest(rows.map((row) => ({ type: "blob", ...row })));
 const sha = (raw) => createHash("sha256").update(raw).digest("hex");
