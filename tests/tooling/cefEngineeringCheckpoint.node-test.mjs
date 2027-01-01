@@ -8368,6 +8368,7 @@ async function compileSupervisorModel(options = {}) {
       )
       .getText(ast)
       .replace(/^export /, "");
+  const cleanupMs = 80;
   let clockOffset = 0;
   // Non-time contracts advance the original work clock through its actual
   // asynchronous work event, not through host scheduling or filesystem delay.
@@ -8466,6 +8467,11 @@ async function compileSupervisorModel(options = {}) {
     child.signalCode = "SIGKILL";
     child.emit("exit", null, "SIGKILL");
     if (!options.holdPipes) close();
+    else if (modelClock) {
+      // Let the supervisor enter its pipe-close wait before the modeled
+      // cleanup deadline expires. No EOF is delivered by this child.
+      setImmediate(() => modelClock.advance(cleanupMs));
+    }
     return true;
   };
   child.unref = () => state.unrefs++;
@@ -8480,7 +8486,7 @@ async function compileSupervisorModel(options = {}) {
     },
     positive: (n) => Number.isSafeInteger(n) && n > 0,
     LIMITS: { compileMs: 20, maxCompileMs: 1000 },
-    COMPILE_CLEANUP_MS: 80,
+    COMPILE_CLEANUP_MS: cleanupMs,
     performance: clock,
     userInfo: () => ({ uid: 10, username: "Model" }),
     hostname: () => "model.host",
@@ -8677,7 +8683,7 @@ async function compileSupervisorModel(options = {}) {
 
 test("single supervisor returns finite original cleanup failure despite inherited open pipes", async () => {
   const state = await compileSupervisorModel({
-    realClock: true,
+    modelClock: outputLifecycleClock({ workTimer: true }),
     stopError: true,
     holdPipes: true,
   });
