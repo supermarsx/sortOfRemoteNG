@@ -4269,19 +4269,19 @@ async function readRestoreHandoff(bootstrap, rows, image, sourceId) {
     "RESTORE_IDENTITY_FIELDS",
   );
   const reviewedPrior =
-    ready.priorRunId === "51709481696" &&
+    ready.priorRunId === "51970148425" &&
     ready.priorAttempt === "1" &&
     source.image === "20261213.340.1" &&
-    ready.head === "250de9b16e085ec00709e915feee003a13564cd5" &&
-    ready.record?.bytes === 29350 &&
+    ready.head === "f4c886488b2b96c2b82eb039169965c6b6094703" &&
+    ready.record?.bytes === 29351 &&
     ready.record?.sha256 ===
-      "7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe" &&
-    ready.sealArtifact.id === 17832561130 &&
-    ready.sealArtifact.bytes === 1331 &&
+      "36230b509d5f347ba6657b1277f0dd020750c15ba4c2d18c6f88a83c285c6e1c" &&
+    ready.sealArtifact.id === 17933758298 &&
+    ready.sealArtifact.bytes === 1333 &&
     ready.sealArtifact.sha256 ===
-      "d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8" &&
+      "e31865c30624e1a8093ff713a0cb95ad2804fa21320707a8eafade0bb115d5b1" &&
     source.producerSha256 ===
-      "f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5";
+      "41da387414ae68b738781ec60e15ff47cd62800dc60c13b4dc0ac46bea8fda7c";
   need(
     source.image === image &&
       source.sourceId === sourceId &&

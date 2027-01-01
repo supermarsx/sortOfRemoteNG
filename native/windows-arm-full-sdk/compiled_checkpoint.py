@@ -1317,18 +1317,18 @@ def authenticated_seal(client, prior, run_id, attempt, destination):
     return seal, dict(id=artifact['id'], **expected)
 
 
-# One download-only handoff across the compiler concurrency change. Compiler sources,
+# One download-only handoff across the CEF translator year pin. Compiler sources,
 # archives, graph and tool identity are still validated against the old seal.
 REVIEWED_RESTORE = dict(
-    run='51709481696', attempt='1', image='20261213.340.1', head='250de9b16e085ec00709e915feee003a13564cd5',
-    producerSha256='f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5',
+    run='51970148425', attempt='1', image='20261213.340.1', head='f4c886488b2b96c2b82eb039169965c6b6094703',
+    producerSha256='41da387414ae68b738781ec60e15ff47cd62800dc60c13b4dc0ac46bea8fda7c',
     workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),
-    record=dict(bytes=29350, sha256='7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe'),
-    artifact=dict(id=17832561130, bytes=1331, sha256='d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8'))
+    record=dict(bytes=29351, sha256='36230b509d5f347ba6657b1277f0dd020750c15ba4c2d18c6f88a83c285c6e1c'),
+    artifact=dict(id=17933758298, bytes=1333, sha256='e31865c30624e1a8093ff713a0cb95ad2804fa21320707a8eafade0bb115d5b1'))
 REVIEWED_RESTORE_FILES = {
-    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf'),
-    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42866, '6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc'),
-    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634'),
+    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a'),
+    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (307219, '0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68'),
+    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83'),
 }
 
 

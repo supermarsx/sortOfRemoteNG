@@ -1854,6 +1854,26 @@ export function boundGnArguments(hooks, expected, pin) {
       /^[a-f0-9]{64}$/.test(pin.sha256),
     "FULL_GN_PIN",
   );
+  // The pinned translator hashes the copyright year into 953 generated
+  // files. Keep the 2026 source release reproducible across calendar years.
+  // Limit this to version_manager's process and leave get_date intact.
+  const translator = `import hashlib,os,runpy,sys,types
+sys.argv=sys.argv[1:]
+script=os.path.abspath(sys.argv[0])
+tools=os.path.dirname(script)
+sys.path.insert(0,tools)
+helper=os.path.join(tools,'date_util.py')
+with open(helper,'rb') as stream:
+ raw=stream.read(448)
+if hashlib.sha256(raw).hexdigest()!='d825886264c03088c7790ccee5a71ceca1d742e350ec92980be96606060b6143':raise RuntimeError('FULL_CEF_DATE_SOURCE')
+dates=types.ModuleType('date_util')
+dates.__file__=helper
+exec(compile(raw,helper,'exec'),dates.__dict__)
+dates.get_year=lambda:'2026'
+sys.modules['date_util']=dates
+runpy.run_path(script,run_name='__main__')
+`;
+  const translatorTransport = `exec( bytes.fromhex('${Buffer.from(translator, "utf8").toString("hex")}') )`;
   const runner = `import sys,os,hashlib,stat
 script,expected,size,digest=sys.argv[1:5]
 sys.path.insert(0,os.path.dirname(script))
@@ -1962,6 +1982,8 @@ import gclient_util
 original=gclient_util.RunAction
 import subprocess
 def reviewed_action(directory,command):
+ if command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:
+  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]
  if command and command[0]=='gn':
   if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')
   if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')

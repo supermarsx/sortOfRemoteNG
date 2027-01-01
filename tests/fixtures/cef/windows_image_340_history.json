@@ -224,11 +224,19 @@
     ]
   },
   "native/windows-arm-full-sdk/full-sdk-source-driver.mjs": {
-    "bytes": 307219,
-    "sha256": "0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68",
+    "bytes": 308341,
+    "sha256": "d5240715de6302b699d6af19e2ed7b50cec2c12a65a2170215e8e74e2aabd760",
     "beforeBytes": 306898,
     "beforeSha256": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca",
     "pairs": [
+      {
+        "current": "      /^[a-f0-9]{64}$/.test(pin.sha256),\n    \"FULL_GN_PIN\",\n  );\n  // The pinned translator hashes the copyright year into 953 generated\n  // files. Keep the 2026 source release reproducible across calendar years.\n  // Limit this to version_manager's process and leave get_date intact.\n  const translator = `import hashlib,os,runpy,sys,types\nsys.argv=sys.argv[1:]\nscript=os.path.abspath(sys.argv[0])\ntools=os.path.dirname(script)\nsys.path.insert(0,tools)\nhelper=os.path.join(tools,'date_util.py')\nwith open(helper,'rb') as stream:\n raw=stream.read(448)\nif hashlib.sha256(raw).hexdigest()!='d825886264c03088c7790ccee5a71ceca1d742e350ec92980be96606060b6143':raise RuntimeError('FULL_CEF_DATE_SOURCE')\ndates=types.ModuleType('date_util')\ndates.__file__=helper\nexec(compile(raw,helper,'exec'),dates.__dict__)\ndates.get_year=lambda:'2026'\nsys.modules['date_util']=dates\nrunpy.run_path(script,run_name='__main__')\n`;\n  const translatorTransport = `exec( bytes.fromhex('${Buffer.from(translator, \"utf8\").toString(\"hex\")}') )`;\n  const runner = `import sys,os,hashlib,stat\nscript,expected,size,digest=sys.argv[1:5]\nsys.path.insert(0,os.path.dirname(script))\n",
+        "previous": "      /^[a-f0-9]{64}$/.test(pin.sha256),\n    \"FULL_GN_PIN\",\n  );\n  const runner = `import sys,os,hashlib,stat\nscript,expected,size,digest=sys.argv[1:5]\nsys.path.insert(0,os.path.dirname(script))\n"
+      },
+      {
+        "current": "original=gclient_util.RunAction\nimport subprocess\ndef reviewed_action(directory,command):\n if command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:\n  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]\n if command and command[0]=='gn':\n  if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')\n  if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')\n",
+        "previous": "original=gclient_util.RunAction\nimport subprocess\ndef reviewed_action(directory,command):\n if command and command[0]=='gn':\n  if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')\n  if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')\n"
+      },
       {
         "current": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/(?:r|a\\/sortOfRemoteNG\\/sortOfRemoteNG)\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n",
         "previous": "  \"qual-link-probe\",\n]);\nconst PRIVATE_ROOT =\n  /^[A-Z]:\\/a\\/(?:s\\/r|sortOfRemoteNG\\/sortOfRemoteNG)\\/\\.artifacts\\/windows-arm-full-sdk-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;\nconst hash = (raw) => createHash(\"sha256\").update(raw).digest(\"hex\");\n\nexport function requirePrivateScope(context) {\n"
@@ -313,10 +321,14 @@
   },
   "native/windows-arm-full-sdk/full_sdk_control.mjs": {
     "bytes": 204481,
-    "sha256": "92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83",
+    "sha256": "2967c8395531c0f30700cdcc982b06819dcd8447c86ef9cb6684ea185b523655",
     "beforeBytes": 199390,
     "beforeSha256": "cbcdf584e1217592b925be113c3bcf2ff851a6dd31d451164524f6bd6cdbf539",
     "pairs": [
+      {
+        "current": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51970148425\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"f4c886488b2b96c2b82eb039169965c6b6094703\" &&\n    ready.record?.bytes === 29351 &&\n    ready.record?.sha256 ===\n      \"36230b509d5f347ba6657b1277f0dd020750c15ba4c2d18c6f88a83c285c6e1c\" &&\n    ready.sealArtifact.id === 17933758298 &&\n    ready.sealArtifact.bytes === 1333 &&\n    ready.sealArtifact.sha256 ===\n      \"e31865c30624e1a8093ff713a0cb95ad2804fa21320707a8eafade0bb115d5b1\" &&\n    source.producerSha256 ===\n      \"41da387414ae68b738781ec60e15ff47cd62800dc60c13b4dc0ac46bea8fda7c\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n",
+        "previous": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51709481696\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"250de9b16e085ec00709e915feee003a13564cd5\" &&\n    ready.record?.bytes === 29350 &&\n    ready.record?.sha256 ===\n      \"7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe\" &&\n    ready.sealArtifact.id === 17832561130 &&\n    ready.sealArtifact.bytes === 1331 &&\n    ready.sealArtifact.sha256 ===\n      \"d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8\" &&\n    source.producerSha256 ===\n      \"f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n"
+      },
       {
         "current": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51709481696\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"250de9b16e085ec00709e915feee003a13564cd5\" &&\n    ready.record?.bytes === 29350 &&\n    ready.record?.sha256 ===\n      \"7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe\" &&\n    ready.sealArtifact.id === 17832561130 &&\n    ready.sealArtifact.bytes === 1331 &&\n    ready.sealArtifact.sha256 ===\n      \"d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8\" &&\n    source.producerSha256 ===\n      \"f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n",
         "previous": "    \"RESTORE_IDENTITY_FIELDS\",\n  );\n  const reviewedPrior =\n    ready.priorRunId === \"51443586478\" &&\n    ready.priorAttempt === \"1\" &&\n    source.image === \"20261213.340.1\" &&\n    ready.head === \"32a0ecc3724e81d3ed25344cbca68c9150e5b9bb\" &&\n    ready.record?.bytes === 29223 &&\n    ready.record?.sha256 ===\n      \"eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8\" &&\n    ready.sealArtifact.id === 17729115680 &&\n    ready.sealArtifact.bytes === 1311 &&\n    ready.sealArtifact.sha256 ===\n      \"1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19\" &&\n    source.producerSha256 ===\n      \"509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b\";\n  need(\n    source.image === image &&\n      source.sourceId === sourceId &&\n"
@@ -977,10 +989,22 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "9f86ff9d7642ae8b70ac5daee51e20e901eb06f9ade6815c933fb23caccbbe13",
+    "sha256": "b2ee1d87b6b051fefea0ce460eb4f4da51881eada7b957ae3c124967d5b32847",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"2967c8395531c0f30700cdcc982b06819dcd8447c86ef9cb6684ea185b523655\"}",
+        "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83\"}"
+      },
+      {
+        "current": "{\"bytes\":126822,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"053180aefd5cda4153ecfbe830900bb6c6f043d91f7d288bd7fc88edcc57b331\"}",
+        "previous": "{\"bytes\":126825,\"path\":\"native/windows-arm-full-sdk/compiled_checkpoint.py\",\"sha256\":\"ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a\"}"
+      },
+      {
+        "current": "{\"bytes\":308341,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"d5240715de6302b699d6af19e2ed7b50cec2c12a65a2170215e8e74e2aabd760\"}",
+        "previous": "{\"bytes\":307219,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68\"}"
+      },
       {
         "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83\"}",
         "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634\"}"
@@ -1644,11 +1668,15 @@
     ]
   },
   "native/windows-arm-full-sdk/compiled_checkpoint.py": {
-    "bytes": 126825,
-    "sha256": "ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a",
+    "bytes": 126822,
+    "sha256": "053180aefd5cda4153ecfbe830900bb6c6f043d91f7d288bd7fc88edcc57b331",
     "beforeBytes": 123788,
     "beforeSha256": "68a732381f2a255da4487e4b8b61a6dd9c42165edc35c12120f6512d383405cf",
     "pairs": [
+      {
+        "current": "    return seal, dict(id=artifact['id'], **expected)\n\n\n# One download-only handoff across the CEF translator year pin. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51970148425', attempt='1', image='20261213.340.1', head='f4c886488b2b96c2b82eb039169965c6b6094703',\n    producerSha256='41da387414ae68b738781ec60e15ff47cd62800dc60c13b4dc0ac46bea8fda7c',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29351, sha256='36230b509d5f347ba6657b1277f0dd020750c15ba4c2d18c6f88a83c285c6e1c'),\n    artifact=dict(id=17933758298, bytes=1333, sha256='e31865c30624e1a8093ff713a0cb95ad2804fa21320707a8eafade0bb115d5b1'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ed8499d300baf4a43a5a6602cf8da8c4470326d5f96891453fadacd570c3380a'),\n    'native/windows-arm-full-sdk/full-sdk-source-driver.mjs': (307219, '0f2a8e45bc50f1d2dd4795d4ff7e66cc425b8f4ef0b81ea136e06f5b8da99d68'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83'),\n}\n\n\n",
+        "previous": "    return seal, dict(id=artifact['id'], **expected)\n\n\n# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51709481696', attempt='1', image='20261213.340.1', head='250de9b16e085ec00709e915feee003a13564cd5',\n    producerSha256='f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29350, sha256='7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe'),\n    artifact=dict(id=17832561130, bytes=1331, sha256='d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42866, '6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634'),\n}\n\n\n"
+      },
       {
         "current": "# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51709481696', attempt='1', image='20261213.340.1', head='250de9b16e085ec00709e915feee003a13564cd5',\n    producerSha256='f31b762dbdab686b81530dd135a1395a420c3ad13fcadb522a6b4780fd7ef1c5',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29350, sha256='7ac3f4b57dbf0693c0129a9944411d2b9345fc201f81d8a39f7ffe16b62c53fe'),\n    artifact=dict(id=17832561130, bytes=1331, sha256='d7bf6af48f75f1fcdb7a9baa6f5fcc8aa9124556c134dd2107eb3f62395571f8'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (126825, 'ebaf7722917aca217d21d7b57b1b9908793a7ee25394980bf716f78c8687ecaf'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42866, '6c04c253a4844dc0d19bb0f0787fb43c3204fd3404540c8853b0eee8124484dc'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '08bf2eb587749d4198f493652bb2b63d2bdfe88fc7c1ef532bcec921d7c42634'),\n}\n\n\n",
         "previous": "# One download-only handoff across the compiler concurrency change. Compiler sources,\n# archives, graph and tool identity are still validated against the old seal.\nREVIEWED_RESTORE = dict(\n    run='51443586478', attempt='1', image='20261213.340.1', head='32a0ecc3724e81d3ed25344cbca68c9150e5b9bb',\n    producerSha256='509616f15bd6b31acd4df0640096baeb3879a3a523a0d101bf673495d94da18b',\n    workflowPin=dict(bytes=15701, sha256='4e2fffc48222d6edf7571c323a3b1f9e5e3498a50eb578d10db896f9a64a071b'),\n    record=dict(bytes=29223, sha256='eeb0cf494dc2b1a6fe0707df34d6782b88c63dac059acec6c90c1d318d788ab8'),\n    artifact=dict(id=17729115680, bytes=1311, sha256='1fdcf45a62fff80038b9532e71efba22b62828f2d3acd5be80831acf7b46cd19'))\nREVIEWED_RESTORE_FILES = {\n    'native/windows-arm-full-sdk/compiled_checkpoint.py': (127603, 'd764a722bf213a57f87fe457eb829848d4fb917f7d4b3faf6354d597de53828a'),\n    'native/windows-arm-full-sdk/full-sdk-engine-worker.mjs': (42282, '4223ca59b47270e485eaa1ff22b6e1e980c2cf790b13b28af9dad99f5b38b74c'),\n    'native/windows-arm-full-sdk/full_sdk_control.mjs': (204481, '7afad3018c4c70fc35d48a75392d2f63139269cab4fbafd587584a22c4cc79be'),\n}\n\n\n"
