@@ -1982,13 +1982,13 @@ import gclient_util
 original=gclient_util.RunAction
 import subprocess
 def reviewed_action(directory,command):
- if command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:
-  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]
  if command and command[0]=='gn':
   if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')
   if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')
   command=[sys.executable,'-B','-c',${JSON.stringify(runnerTransport)},gn,expected,size,digest,*command[1:]]
   if len(subprocess.list2cmdline(command))+64>8191:raise RuntimeError('FULL_GN_COMMAND_BOUND')
+ elif command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:
+  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]
  return original(directory,command)
 gclient_util.RunAction=reviewed_action
 sys.argv=[hook]

@@ -224,11 +224,15 @@
     ]
   },
   "native/windows-arm-full-sdk/full-sdk-source-driver.mjs": {
-    "bytes": 308341,
-    "sha256": "d5240715de6302b699d6af19e2ed7b50cec2c12a65a2170215e8e74e2aabd760",
+    "bytes": 308343,
+    "sha256": "0e7558dc4384f63f18628ae3c318b741621a54fad4f65f8be18d9709ceb162a7",
     "beforeBytes": 306898,
     "beforeSha256": "842d2e8ed93fc189b4d34dfdf2d004c9ae209168fd2d082016e56a5709dbceca",
     "pairs": [
+      {
+        "current": "original=gclient_util.RunAction\nimport subprocess\ndef reviewed_action(directory,command):\n if command and command[0]=='gn':\n  if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')\n  if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')\n  command=[sys.executable,'-B','-c',${JSON.stringify(runnerTransport)},gn,expected,size,digest,*command[1:]]\n  if len(subprocess.list2cmdline(command))+64>8191:raise RuntimeError('FULL_GN_COMMAND_BOUND')\n elif command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:\n  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]\n return original(directory,command)\ngclient_util.RunAction=reviewed_action\nsys.argv=[hook]\n",
+        "previous": "original=gclient_util.RunAction\nimport subprocess\ndef reviewed_action(directory,command):\n if command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:\n  command=[sys.executable,'-B','-c',${JSON.stringify(translatorTransport)},*command[1:]]\n if command and command[0]=='gn':\n  if gn_projection_calls!=1:raise RuntimeError('FULL_GN_PROJECTION_COMPLETION')\n  if len(command)<3 or command[1]!='gen': raise RuntimeError('FULL_GN_COMMAND')\n  command=[sys.executable,'-B','-c',${JSON.stringify(runnerTransport)},gn,expected,size,digest,*command[1:]]\n  if len(subprocess.list2cmdline(command))+64>8191:raise RuntimeError('FULL_GN_COMMAND_BOUND')\n return original(directory,command)\ngclient_util.RunAction=reviewed_action\nsys.argv=[hook]\n"
+      },
       {
         "current": "      /^[a-f0-9]{64}$/.test(pin.sha256),\n    \"FULL_GN_PIN\",\n  );\n  // The pinned translator hashes the copyright year into 953 generated\n  // files. Keep the 2026 source release reproducible across calendar years.\n  // Limit this to version_manager's process and leave get_date intact.\n  const translator = `import hashlib,os,runpy,sys,types\nsys.argv=sys.argv[1:]\nscript=os.path.abspath(sys.argv[0])\ntools=os.path.dirname(script)\nsys.path.insert(0,tools)\nhelper=os.path.join(tools,'date_util.py')\nwith open(helper,'rb') as stream:\n raw=stream.read(448)\nif hashlib.sha256(raw).hexdigest()!='d825886264c03088c7790ccee5a71ceca1d742e350ec92980be96606060b6143':raise RuntimeError('FULL_CEF_DATE_SOURCE')\ndates=types.ModuleType('date_util')\ndates.__file__=helper\nexec(compile(raw,helper,'exec'),dates.__dict__)\ndates.get_year=lambda:'2026'\nsys.modules['date_util']=dates\nrunpy.run_path(script,run_name='__main__')\n`;\n  const translatorTransport = `exec( bytes.fromhex('${Buffer.from(translator, \"utf8\").toString(\"hex\")}') )`;\n  const runner = `import sys,os,hashlib,stat\nscript,expected,size,digest=sys.argv[1:5]\nsys.path.insert(0,os.path.dirname(script))\n",
         "previous": "      /^[a-f0-9]{64}$/.test(pin.sha256),\n    \"FULL_GN_PIN\",\n  );\n  const runner = `import sys,os,hashlib,stat\nscript,expected,size,digest=sys.argv[1:5]\nsys.path.insert(0,os.path.dirname(script))\n"
@@ -989,10 +993,14 @@
   },
   "native/windows-arm-full-sdk/sdk-origin-review.json": {
     "bytes": 27528,
-    "sha256": "b2ee1d87b6b051fefea0ce460eb4f4da51881eada7b957ae3c124967d5b32847",
+    "sha256": "f55631cbb3a790840daada5c287d62679095dd9cadda05b20df0ef3d0dad248d",
     "beforeBytes": 27528,
     "beforeSha256": "ed26cdf64a912151e258627f2b0a5cfaf115959300692ce4e26fce627a79f12e",
     "pairs": [
+      {
+        "current": "{\"bytes\":308343,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"0e7558dc4384f63f18628ae3c318b741621a54fad4f65f8be18d9709ceb162a7\"}",
+        "previous": "{\"bytes\":308341,\"path\":\"native/windows-arm-full-sdk/full-sdk-source-driver.mjs\",\"sha256\":\"d5240715de6302b699d6af19e2ed7b50cec2c12a65a2170215e8e74e2aabd760\"}"
+      },
       {
         "current": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"2967c8395531c0f30700cdcc982b06819dcd8447c86ef9cb6684ea185b523655\"}",
         "previous": "{\"bytes\":204481,\"path\":\"native/windows-arm-full-sdk/full_sdk_control.mjs\",\"sha256\":\"92d30cfabfa5d81917530827f439897cc46cd01fd9f287446b76d24910a05c83\"}"
