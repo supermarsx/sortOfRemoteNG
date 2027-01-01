@@ -986,12 +986,40 @@ async function output(key, value) {
     await appendFile(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
 
+// CEF 682c378d's translator hashes the wall-clock year into its generated
+// sources despite SOURCE_DATE_EPOCH. Reproduce the Mac checkpoint's release
+// year only inside that generator. Leave get_date and the checkout untouched.
+const macTranslator = `import hashlib,os,runpy,sys,types
+sys.argv=sys.argv[1:]
+script=os.path.abspath(sys.argv[0])
+tools=os.path.dirname(script)
+sys.path.insert(0,tools)
+helper=os.path.join(tools,'date_util.py')
+with open(helper,'rb') as stream:
+ raw=stream.read(448)
+if hashlib.sha256(raw).hexdigest()!='d825886264c03088c7790ccee5a71ceca1d742e350ec92980be96606060b6143':
+ raise RuntimeError('Unexpected CEF date helper')
+dates=types.ModuleType('date_util')
+dates.__file__=helper
+exec(compile(raw,helper,'exec'),dates.__dict__)
+dates.get_year=lambda:'2026'
+sys.modules['date_util']=dates
+runpy.run_path(script,run_name='__main__')`;
+
 // The pinned CEF hook invokes `gn` by name, whose depot_tools shell/batch
 // launcher requires a separately bootstrapped Python. Keep using the reviewed
 // interpreter, including for that one nested invocation; do not modify sources.
-export function cefHookArguments(cef, depot) {
+export function cefHookArguments(cef, depot, sourceMetadata = false) {
   if (!path.isAbsolute(cef) || !path.isAbsolute(depot))
     fail("CEF hook requires absolute pinned checkout paths");
+  const translatorAction =
+    sourceMetadata === "mac-arm" || sourceMetadata === "mac-intel"
+      ? ` if command==[sys.executable,'tools/version_manager.py','-u','--fast-check']:
+  if directory!=os.path.dirname(os.path.dirname(hook)):
+   raise RuntimeError('Unexpected CEF translator directory')
+  command=[sys.executable,'-B','-P','-c',${JSON.stringify(macTranslator)},*command[1:]]
+`
+      : "";
   return [
     "-B",
     "-c",
@@ -1001,7 +1029,7 @@ sys.path.insert(0,os.path.dirname(hook))
 import gclient_util
 original=gclient_util.RunAction
 def reviewed_action(directory,command):
- if command and command[0]=='gn':
+${translatorAction} if command and command[0]=='gn':
   if len(command)<3 or command[1]!='gen':
    raise RuntimeError('Unsupported CEF GN invocation')
   command=[sys.executable,'-B',gn,*command[1:]]
@@ -1901,7 +1929,7 @@ export async function build(
     revalidateGn: () =>
       call(
         python,
-        cefHookArguments(cef, depot),
+        cefHookArguments(cef, depot, engineering?.sourceMetadata),
         "checkpoint-gn-revalidation",
         commands[0].cwd,
       ),
@@ -1961,7 +1989,9 @@ export async function build(
     if (!(engineering && index === 0 && target === "aarch64-unknown-linux-gnu"))
       await call(
         python,
-        index === 0 ? cefHookArguments(cef, depot) : step.args,
+        index === 0
+          ? cefHookArguments(cef, depot, engineering?.sourceMetadata)
+          : step.args,
         `build-${index}`,
         step.cwd,
       );
