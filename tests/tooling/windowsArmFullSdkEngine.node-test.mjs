@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { boundGnArguments } from "../../native/windows-arm-full-sdk/full-sdk-source-driver.mjs";
+
 import { engineHostArchitecturePrefix } from "./helpers/cefWindowsEngineHostHistory.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -793,4 +796,66 @@ test("finite engine assembly inverse rejects modified and duplicate branch bytes
     );
     assert.throws(() => assemblyBeforeWorkerChanges(reviewed + row.newRaw));
   }
+});
+
+test("Windows CEF year pin is confined to the verified translator child", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cef-year-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.mkdir(path.join(dir, "tools"));
+  const file = path.join(dir, "tools/date_util.py");
+  const helper =
+    "def get_year(): return '2027'\ndef get_date(): return 'unchanged'\n";
+  await fs.writeFile(file, helper);
+  await fs.writeFile(
+    path.join(dir, "tools/version_manager.py"),
+    "from date_util import get_year, get_date\nimport sys\nassert sys.argv[1:] == ['-u', '--fast-check']\nprint(get_year(), get_date())\n",
+  );
+  const hook = boundGnArguments([null, null, null, "hook", "gn"], "fixed", {
+    bytes: 1,
+    sha256: "a".repeat(64),
+  })[2];
+  const action = hook.slice(
+    hook.indexOf("def reviewed_action("),
+    hook.indexOf("gclient_util.RunAction="),
+  );
+  const run = (body) =>
+    execFileSync(
+      process.platform === "win32" ? "python" : "python3",
+      ["-B", "-c", body],
+      { cwd: dir, encoding: "utf8", stdio: "pipe" },
+    ).trim();
+  const vector = JSON.parse(
+    run(
+      "import sys, json\noriginal=lambda directory, command: command\n" +
+        action +
+        "args=[sys.executable,'tools/version_manager.py','-u','--fast-check']\nassert reviewed_action('.',args[:-1])==args[:-1]\nprint(json.dumps(reviewed_action('.',args)))",
+    ),
+  );
+  assert.deepEqual(vector.slice(1, 3), ["-B", "-c"]);
+  assert.deepEqual(vector.slice(4), [
+    "tools/version_manager.py",
+    "-u",
+    "--fast-check",
+  ]);
+  const child = (code) =>
+    execFileSync(vector[0], ["-B", "-c", code, ...vector.slice(4)], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: "pipe",
+    }).trim();
+  assert.throws(() => child(vector[3]), /FULL_CEF_DATE_SOURCE/);
+  const pin =
+    "d825886264c03088c7790ccee5a71ceca1d742e350ec92980be96606060b6143";
+  const code = vector[3].replace(
+    Buffer.from(pin).toString("hex"),
+    Buffer.from(createHash("sha256").update(helper).digest("hex")).toString(
+      "hex",
+    ),
+  );
+  assert.equal(child(code), "2026 unchanged");
+  assert.equal(await fs.readFile(file, "utf8"), helper);
+  assert.equal(
+    run("import tools.date_util as dates; print(dates.get_year())"),
+    "2027",
+  );
 });
