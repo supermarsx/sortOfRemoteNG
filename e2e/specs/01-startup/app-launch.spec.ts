@@ -47,7 +47,9 @@ describe('App Launch', () => {
 
   it('should display the app version in splash or status bar', async () => {
     const body = await $('body');
-    const html = await body.getHTML();
+    // The status bar lives in the light DOM. WDIO’s shadow traversal uses
+    // Cheerio selectors that rely on guards removed in domutils 4.
+    const html = await body.getHTML({ pierceShadowRoot: false });
     expect(html).toContain(APP_VERSION);
   });
 });
