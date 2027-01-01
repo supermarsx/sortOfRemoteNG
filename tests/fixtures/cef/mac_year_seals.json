@@ -1,0 +1,196 @@
+[
+  {
+    "manifest": {
+      "archive": {
+        "chunks": [
+          {
+            "bytes": 1073741824,
+            "name": "checkpoint-00000.bin",
+            "sha256": "06f34c5ab350c34abb8e887f57a0ee02c565a9bf1ed70150392c3edb4c9620c0"
+          },
+          {
+            "bytes": 970952873,
+            "name": "checkpoint-00001.bin",
+            "sha256": "7f9334122c11539f233d2ab33ab4ef1a775a40d398a5840e8362305c0128374a"
+          }
+        ],
+        "complete": true,
+        "compressedBytes": 2044694697,
+        "entries": 184599,
+        "inventory": {
+          "bytes": 56733411,
+          "name": "inventory.json",
+          "sha256": "988abc17febd742784d365aa9c61b90a982685b9e3ad9ab329c5cd28ebc28116"
+        },
+        "linksIncluded": false,
+        "rawBytes": 8598234397
+      },
+      "compile": {
+        "exitCode": null,
+        "groupId": 9910,
+        "observed": [
+          {
+            "pid": 9910,
+            "start": "darwin-v1:1798266779:936939"
+          },
+          {
+            "pid": 10000,
+            "start": "darwin-v1:1798266782:232435"
+          },
+          {
+            "pid": 10001,
+            "start": "darwin-v1:1798266782:268033"
+          },
+          {
+            "pid": 10002,
+            "start": "darwin-v1:1798266782:366922"
+          },
+          {
+            "pid": 5961,
+            "start": "darwin-v1:1798275649:302527"
+          },
+          {
+            "pid": 5970,
+            "start": "darwin-v1:1798275650:769374"
+          },
+          {
+            "pid": 6699,
+            "start": "darwin-v1:1798275671:928998"
+          },
+          {
+            "pid": 7134,
+            "start": "darwin-v1:1798275687:814861"
+          }
+        ],
+        "outcome": "slice-ended",
+        "quiescence": "observed-lineage-and-root-group",
+        "quiescent": true
+      },
+      "identity": {
+        "canonicalRoot": "/Users/runner/work/_temp/sorng-cef-engineering/aarch64-apple-darwin/fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
+        "graph": "916e6c305c3290801a8a188b58356534214c176f05ce499d4d82b3d8f7451f7b",
+        "image": "20261215.0925.1",
+        "producer": "2619e5cb6008ca1278b25f3662d3df6e95b03f7c910c14feeb63d136793d198e",
+        "siso": "470367b491702bb805e33cec867febafce8feb2018e34c14631372682952015b",
+        "source": "fd529869614b0c0e591f1d5ad10230e8deee860a231304a75448c10e6382251a",
+        "target": "aarch64-apple-darwin",
+        "tools": "36157f83b182f5a1b4b1dd1139c6032834d2c1e31d277cf118a8975df873c303"
+      },
+      "identitySha256": "9fcc7d44cca3a918244d9e55a364fc7c18135cb29e4dce090a62550fa1a8c611",
+      "kind": "sorng-cef-engineering-checkpoint",
+      "nativeAcceptance": false,
+      "producer": {
+        "attempt": 1,
+        "branch": "main",
+        "head": "f4c886488b2b96c2b82eb039169965c6b6094703",
+        "repository": "supermarsx/sortOfRemoteNG",
+        "repositoryId": 1010282954,
+        "runId": 51893419785,
+        "workflow": ".github/workflows/cef-engineering-checkpoint.yml"
+      },
+      "runtimeReady": false,
+      "schemaVersion": 1
+    },
+    "sealArtifact": {
+      "id": 17903499125,
+      "sha256": "dc73f2c68008e1f484763e1207e4e688aaeaac00813e8cef19444025f8329f3a"
+    }
+  },
+  {
+    "manifest": {
+      "archive": {
+        "chunks": [
+          {
+            "bytes": 1073741824,
+            "name": "checkpoint-00000.bin",
+            "sha256": "e939557a75b27a43ef1c52d0d0007be17de6f9eb104c841dc065c16279477456"
+          },
+          {
+            "bytes": 608786876,
+            "name": "checkpoint-00001.bin",
+            "sha256": "3a47e5079337278451722513b49687c8a2925022b46699a015b677a4158cbe04"
+          }
+        ],
+        "complete": true,
+        "compressedBytes": 1682528700,
+        "entries": 141096,
+        "inventory": {
+          "bytes": 42534950,
+          "name": "inventory.json",
+          "sha256": "bb0da546c7a4952e134976bc5fc62f6d853a0d6bee99c813211805ebed8d2db8"
+        },
+        "linksIncluded": false,
+        "rawBytes": 7665569446
+      },
+      "compile": {
+        "exitCode": null,
+        "groupId": 90502,
+        "observed": [
+          {
+            "pid": 90502,
+            "start": "darwin-v1:1798303062:194857"
+          },
+          {
+            "pid": 90715,
+            "start": "darwin-v1:1798303063:673052"
+          },
+          {
+            "pid": 90720,
+            "start": "darwin-v1:1798303063:705985"
+          },
+          {
+            "pid": 90735,
+            "start": "darwin-v1:1798303063:822699"
+          },
+          {
+            "pid": 89535,
+            "start": "darwin-v1:1798312309:82809"
+          },
+          {
+            "pid": 90634,
+            "start": "darwin-v1:1798312335:252753"
+          },
+          {
+            "pid": 90887,
+            "start": "darwin-v1:1798312342:668605"
+          },
+          {
+            "pid": 90970,
+            "start": "darwin-v1:1798312347:949749"
+          }
+        ],
+        "outcome": "slice-ended",
+        "quiescence": "observed-lineage-and-root-group",
+        "quiescent": true
+      },
+      "identity": {
+        "canonicalRoot": "/Users/runner/work/_temp/sorng-cef-engineering/x86_64-apple-darwin/1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
+        "graph": "a9fabc84c11f46e2cde80328488250560b03cbeca0bfb380b718a4b88f12133a",
+        "image": "20261215.0925.1",
+        "producer": "2619e5cb6008ca1278b25f3662d3df6e95b03f7c910c14feeb63d136793d198e",
+        "siso": "470367b491702bb805e33cec867febafce8feb2018e34c14631372682952015b",
+        "source": "1bac1646e8e275a3175574a0672a7056531cc23aa7a8591f239dfd5b6680bb45",
+        "target": "x86_64-apple-darwin",
+        "tools": "24b3c8b7a46aacb12ea6b4b5d47e56ebdfe30154d7bd9a314c2d5d8641e8d229"
+      },
+      "identitySha256": "617451caaede7a9d316e6383ef587033b3b3707583b88c6d6412b8bd960929ed",
+      "kind": "sorng-cef-engineering-checkpoint",
+      "nativeAcceptance": false,
+      "producer": {
+        "attempt": 1,
+        "branch": "main",
+        "head": "f4c886488b2b96c2b82eb039169965c6b6094703",
+        "repository": "supermarsx/sortOfRemoteNG",
+        "repositoryId": 1010282954,
+        "runId": 51959395254,
+        "workflow": ".github/workflows/cef-engineering-checkpoint.yml"
+      },
+      "runtimeReady": false,
+      "schemaVersion": 1
+    },
+    "sealArtifact": {
+      "id": 17930609741,
+      "sha256": "6ddfb98a6e203def9bc7ae69617dde9e2ac585bf962e3f410621413cf4b4a780"
+    }
+  }
+]

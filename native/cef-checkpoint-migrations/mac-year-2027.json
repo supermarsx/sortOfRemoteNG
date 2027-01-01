@@ -1,0 +1,7 @@
+{
+  "producer": "51390777170ab28dbafbe2c950d61f297cdee94ea0f4c4fdb3d83128ad241184",
+  "sidecars": {
+    "aarch64-apple-darwin": "9b03dadb6751d6979db0b4d11c43d149287e3b63ef9b4ae2ce8d0bb3770f0659",
+    "x86_64-apple-darwin": "3efe42487cbed80125c7ee89972a1fde0df90f34ce61205f037162bf6cbcb1b3"
+  }
+}
