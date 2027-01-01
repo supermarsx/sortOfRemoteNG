@@ -230,12 +230,18 @@ test("setup keeps its fatal steps fatal and lets the browser route services, the
     /letSome\(routes\)=super::recoverable\(STAGE,EFFECT,services\(app,app_dir\)\)else\{super::report_startup_failure\(app\.handle\(\),"native_browser_routes",NOTICE\.to_owned\(\)\);return;\};/u,
   );
   assert.doesNotMatch(bind, /\?;|returnErr|panic!|unwrap\(\)|expect\(/u);
-  // The browser route and API session controls are the only registrations
-  // owned here. Both session operations must use the live service monitor.
-  assert.equal(registry.split(".manage(").length - 1, 2);
+  // Only the browser route adapter belongs to the root. Both session
+  // operations must use the live service monitor in the API registrar.
+  assert.equal(registry.split(".manage(").length - 1, 1);
   assert.match(bind, /if!app\.manage\(routes\)\{/u);
   assert.ok(
-    dense(registry).includes(
+    dense(
+      between(
+        await read("src-tauri/crates/sorng-app-startup-state/src/lib.rs"),
+        "pub fn register_api_service(",
+        "\n}\n",
+      ),
+    ).includes(
       "letsession_list=api_service.session_monitor.clone();" +
         "letsession_revoke=session_list.clone();" +
         "app.manage(sorng_commands_core::api_server_commands::ApiSessionCommands{" +
