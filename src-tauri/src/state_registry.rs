@@ -643,12 +643,6 @@ pub(crate) fn register(app: &mut tauri::App<tauri::Wry>) -> Result<(), FatalStep
     // listener, then spawns the ready axum server and hands back its actual
     // secret-free launch snapshot. Mirrors the DisabledCapsSetter bridge used
     // for live capability updates above.
-    let session_list = api_service.session_monitor.clone();
-    let session_revoke = session_list.clone();
-    app.manage(sorng_commands_core::api_server_commands::ApiSessionCommands {
-        list: Box::new(move || serde_json::json!(session_list.list())),
-        revoke: Box::new(move |id| session_revoke.revoke(id)),
-    });
     let services_for_launcher = Arc::new(api_service.clone());
     let app_handle_for_launcher = app.app_handle().clone();
     let launcher =

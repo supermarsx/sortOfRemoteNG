@@ -254,12 +254,16 @@ pub const COLLAB_REGISTRATION_ORDER: &[&str] = &[
     "ExtensionsServiceState",
 ];
 
-pub const API_REGISTRATION_ORDER: &[&str] =
-    &["ApiService", "DisabledCapsSetter", "ApiServerController"];
+pub const API_REGISTRATION_ORDER: &[&str] = &[
+    "ApiService",
+    "DisabledCapsSetter",
+    "ApiSessionCommands",
+    "ApiServerController",
+];
 
-/// Maximum moved inventory: 12 infrastructure/API + 43 security/data + 5
+/// Maximum moved inventory: 13 infrastructure/API + 43 security/data + 5
 /// access + 14 platform (including Docker for ops/platform) + 11 collaboration registrations.
-pub const MAX_MANAGED_STATE_REGISTRATIONS: usize = 85;
+pub const MAX_MANAGED_STATE_REGISTRATIONS: usize = 86;
 
 pub struct InfrastructureHandles {
     pub app_dir: std::path::PathBuf,
@@ -433,7 +437,7 @@ pub fn register_collab(app: &mut tauri::App<tauri::Wry>, app_dir: &std::path::Pa
     collab::register(app, app_dir);
 }
 
-/// Register the concrete REST API service and capability setter states.
+/// Register the concrete REST API service, capability setter and session commands.
 pub fn register_api_service(
     app: &mut tauri::App<tauri::Wry>,
     auth_service: AuthServiceState,
@@ -467,6 +471,15 @@ pub fn register_api_service(
             move |ids: Vec<String>| svc_for_setter.set_disabled_capabilities(ids),
         )),
     );
+
+    let session_list = api_service.session_monitor.clone();
+    let session_revoke = session_list.clone();
+    app.manage(
+        sorng_commands_core::api_server_commands::ApiSessionCommands {
+            list: Box::new(move || serde_json::json!(session_list.list())),
+            revoke: Box::new(move |id| session_revoke.revoke(id)),
+        },
+    );
     api_service
 }
 
@@ -486,9 +499,9 @@ mod tests {
         assert_eq!(ACCESS_REGISTRATION_ORDER.len(), 5);
         assert_eq!(PLATFORM_REGISTRATION_ORDER.len(), 14);
         assert_eq!(COLLAB_REGISTRATION_ORDER.len(), 11);
-        assert_eq!(API_REGISTRATION_ORDER.len(), 3);
+        assert_eq!(API_REGISTRATION_ORDER.len(), 4);
         assert_eq!(37 + 6, 43);
-        assert_eq!(9 + 3 + 43 + 5 + 14 + 11, MAX_MANAGED_STATE_REGISTRATIONS);
+        assert_eq!(9 + 4 + 43 + 5 + 14 + 11, MAX_MANAGED_STATE_REGISTRATIONS);
     }
 
     #[test]
