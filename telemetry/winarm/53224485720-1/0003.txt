@@ -1,0 +1,1 @@
+seq=3 utc=2027-01-02T01:00:11.3270585+00:00 elapsedMin=15 diskCFreeGB=27.5 diskDFreeGB=132.9 diskTempFreeGB=27.5 ramFreeMB=11267 ramTotalMB=16379 virtFreeMB=15063 procCount=146 RunnerListener=1 RunnerWorker=1 node=2 python=2 siso=0 clangcl=0 lldlink=0 topMem=git:944MB|MsMpEng:169MB|explorer:157MB
